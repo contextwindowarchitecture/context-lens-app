@@ -1,8 +1,12 @@
 // Serves a directory of static files, resolving paths the way the production
 // web server does. Used by the browser tests. No dependencies.
 //
-// Usage: node scripts/serve-static.mjs <directory> <port> [--csp "<policy>"]
+// Usage: node scripts/serve-static.mjs <directory> <port> [--csp-file <path>]
+//
+// With --csp-file, every response carries the policy in that file as its
+// Content-Security-Policy header.
 
+import { readFileSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
@@ -22,13 +26,15 @@ const CONTENT_TYPES = {
 
 const [directory, portArgument, ...flags] = process.argv.slice(2);
 if (!directory || !portArgument) {
-  console.error('usage: serve-static.mjs <directory> <port> [--csp "<policy>"]');
+  console.error("usage: serve-static.mjs <directory> <port> [--csp-file <path>]");
   process.exit(1);
 }
 const root = resolve(directory);
 const port = Number(portArgument);
-const cspIndex = flags.indexOf("--csp");
-const contentSecurityPolicy = cspIndex === -1 ? undefined : flags[cspIndex + 1];
+const cspFile = flags[flags.indexOf("--csp-file") + 1];
+const contentSecurityPolicy = flags.includes("--csp-file")
+  ? readFileSync(cspFile, "utf8").trim()
+  : undefined;
 
 async function isFile(path) {
   try {

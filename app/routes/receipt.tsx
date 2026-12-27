@@ -1,4 +1,7 @@
+import type { RouteHandle } from "../route-handle";
 import type { Route } from "./+types/receipt";
+
+export const handle = { staticPage: true } satisfies RouteHandle;
 
 // Runs at build time for each prerendered path. It will load the scenario's
 // run file when receipts are built.

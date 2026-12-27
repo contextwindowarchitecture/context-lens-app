@@ -41,13 +41,9 @@ The font tokens changed to include the fallback families:
 
 `schema/`, `fixtures/` and `tools/check-run-files.mjs` were copied in unmodified so that `pnpm check:runs` checks real files from the first CI run and `NOTICE` describes files that exist.
 
-## Open issues
+## 2026-12-27 · Prerendered pages ship without scripts; the policy allows the fallback page's scripts by hash
 
-### Inline scripts and the Content Security Policy
-
-The planned document policy is `script-src 'self'`. React Router's framework mode writes inline scripts into every HTML file it generates: four in the fallback page and five in each prerendered page. One of them carries the page's loader data, so its content differs per page.
-
-Checked on 2026-12-27 by serving `build/client` with the planned policy (`node scripts/serve-static.mjs build/client 4199 --csp "<policy>"`) and loading three paths in Chromium:
+The document policy is `script-src 'self'` plus hashes. React Router's framework mode writes inline scripts into every HTML file it generates, and a policy of `script-src 'self'` alone blocks them. Measured before this change by serving the build with that policy and loading three paths in Chromium:
 
 | Path                      | Inline scripts blocked | Result                                       |
 | ------------------------- | ---------------------- | -------------------------------------------- |
@@ -55,12 +51,28 @@ Checked on 2026-12-27 by serving `build/client` with the planned policy (`node s
 | `/receipts/placeholder/1` | 5                      | Static HTML shows; the page does not hydrate |
 | `/run/anything`           | 4                      | Stays on "Loading…"                          |
 
-Under that policy the client-rendered run view cannot start. Options:
+Options considered:
 
-| Option | Change                                                                                                                                                                                                                                                   | Cost                                                                                                                                |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| A      | Keep framework mode. A build step hashes every inline script and writes the hashes into the policy the web server sends.                                                                                                                                 | The policy is generated per build and grows by one hash per prerendered page.                                                       |
-| B      | Keep framework mode. Prerendered pages omit React Router's scripts and ship as static HTML with a small external script for the copy buttons. Only the fallback page hydrates; its four inline script hashes are fixed per build and go into the policy. | Prerendered pages do not hydrate, so links between them are full page loads. Receipt HTML does not carry a second copy of its data. |
-| C      | Replace framework mode with a plain Vite single-page app and a script that writes one static HTML file per prerendered page.                                                                                                                             | No inline scripts and no generated policy. The prerender script and client-side data loading are written by hand.                   |
+| Option | Change                                                                           | Outcome                                                     |
+| ------ | -------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| A      | Hash every inline script in every page                                           | Rejected: the policy grows by one hash per prerendered page |
+| B      | Prerendered pages omit the router's scripts; only the fallback page hydrates     | Chosen                                                      |
+| C      | Replace framework mode with a plain Vite app and a hand-written prerender script | Rejected: discards the working prerender setup              |
 
-No option has been chosen.
+How it works:
+
+1. A prerendered route exports `handle = { staticPage: true }` (`app/route-handle.ts`). The root layout leaves out `<Scripts />` and `<ScrollRestoration />` for such a route.
+2. The build also writes `__spa-fallback.html`, which the web server returns for every path that is not a file. It keeps its four inline scripts. `app/fallback-page.ts` carries the flag that tells the layout it is rendering that page.
+3. `scripts/build-csp.mjs` runs after the build. It hashes the fallback page's inline scripts and writes the policy to `build/csp/document-policy.txt`. It exits with status 1 when any other page contains an inline script, when any page contains an inline style, or when the fallback page is missing.
+4. The browser tests serve `build/client` with that policy as a response header.
+
+Checked with `pnpm test:e2e`: both prerendered pages contain zero script elements, `/run/placeholder` renders in the browser with no console error, and the policy contains no `unsafe` keyword.
+
+Consequences:
+
+| Consequence                                                 | Rule                                                                                                                                                                                                                                                                       |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prerendered pages run no application code                   | A link to a prerendered page is a full page load. Behavior on such a page, for example a copy button, comes from an external script file.                                                                                                                                  |
+| `style-src 'self'` blocks `style` attributes in served HTML | A component rendered on a prerendered page must not use the `style` prop. A value computed from data, such as a bar segment width, is set with an SVG attribute or by a script. In the client-rendered app React sets styles through the DOM API, which the policy allows. |
+| The policy changes with each build                          | The web server must send the contents of `build/csp/document-policy.txt`. The deployment configuration has to read that file when the image is built. Not done yet.                                                                                                        |
+| The development server keeps the scripts on static pages    | Edits reload during development. Only the built files show production behavior, so the browser tests run against the build.                                                                                                                                                |

@@ -1,4 +1,7 @@
+import type { RouteHandle } from "../route-handle";
 import type { Route } from "./+types/landing";
+
+export const handle = { staticPage: true } satisfies RouteHandle;
 
 export const meta: Route.MetaFunction = () => [{ title: "Context Lens" }];
 

@@ -1,8 +1,10 @@
-import type { ReactNode } from "react";
-import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
+import { type ReactNode, useContext } from "react";
+import { Links, Meta, Outlet, Scripts, ScrollRestoration, useMatches } from "react-router";
 import tokensHref from "../tokens/tokens.css?url";
 import type { Route } from "./+types/root";
+import { FallbackPageContext } from "./fallback-page";
 import geistHref from "./fonts/Geist-Variable.woff2?url";
+import type { RouteHandle } from "./route-handle";
 import baseHref from "./styles/base.css?url";
 import fontsHref from "./styles/fonts.css?url";
 
@@ -21,6 +23,14 @@ export const links: Route.LinksFunction = () => [
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
+  const staticPage = useMatches().some(
+    (match) => (match.handle as RouteHandle | undefined)?.staticPage === true,
+  );
+  const fallbackPage = useContext(FallbackPageContext);
+  // A static page ships without the router's scripts. The development server
+  // keeps them so that edits reload; the browser tests check the built files.
+  const withScripts = import.meta.env.DEV || fallbackPage || !staticPage;
+
   return (
     <html lang="en">
       <head>
@@ -31,8 +41,12 @@ export function Layout({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
-        <ScrollRestoration />
-        <Scripts />
+        {withScripts ? (
+          <>
+            <ScrollRestoration />
+            <Scripts />
+          </>
+        ) : null}
       </body>
     </html>
   );

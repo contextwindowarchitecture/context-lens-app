@@ -4,7 +4,8 @@ const port = 4173;
 const baseURL = `http://127.0.0.1:${port}`;
 
 // Browser tests run against the built static files, served by a plain file
-// server. Build first: `pnpm test:e2e` does both.
+// server with the Content-Security-Policy the build wrote. Build first:
+// `pnpm test:e2e` does both.
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
@@ -18,7 +19,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `node scripts/serve-static.mjs build/client ${port}`,
+    command: `node scripts/serve-static.mjs build/client ${port} --csp-file build/csp/document-policy.txt`,
     url: `${baseURL}/healthz`,
     reuseExistingServer: !process.env.CI,
   },

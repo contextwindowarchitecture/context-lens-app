@@ -11,12 +11,12 @@
   },
   "scripts": {
     "dev": "react-router dev",
-    "build": "react-router build",
+    "build": "react-router build && node scripts/build-csp.mjs",
     "typecheck": "react-router typegen && tsc",
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",
-    "test:e2e": "react-router build && playwright test",
+    "test:e2e": "pnpm build && playwright test",
     "check:runs": "node tools/check-run-files.mjs fixtures/*.run.json"
   },
   "dependencies": {

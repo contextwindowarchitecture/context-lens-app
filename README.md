@@ -6,7 +6,7 @@ The app compares [Pi](https://pi.dev) alone with Pi running a CWA assembler. It 
 
 ## Status
 
-The project scaffold is in place: routing, static prerendering, design tokens, fonts, and the lint, test and CI setup. The two routes render placeholders.
+The project scaffold is in place: routing, static prerendering, design tokens, fonts, a generated Content-Security-Policy, and the lint, test and CI setup. The three routes render placeholders.
 
 ## Prerequisites
 
@@ -27,15 +27,24 @@ pnpm exec playwright install chromium
 | ----------------- | ------------------------------------------------------------ |
 | `pnpm install`    | Installs dependencies                                        |
 | `pnpm dev`        | Starts the development server                                |
-| `pnpm build`      | Writes the static site to `build/client`                     |
+| `pnpm build` | Writes the static site to `build/client` and its Content-Security-Policy to `build/csp/document-policy.txt` |
 | `pnpm typecheck`  | Generates route types, then runs the TypeScript compiler     |
 | `pnpm lint`       | Checks linting and formatting with Biome                     |
 | `pnpm format`     | Applies Biome's formatting and safe fixes                    |
 | `pnpm test`       | Runs the unit tests with Vitest                              |
-| `pnpm test:e2e`   | Builds the site, then runs the browser tests with Playwright |
+| `pnpm test:e2e` | Builds the site, then runs the browser tests with Playwright against the built files, served with the generated policy |
 | `pnpm check:runs` | Checks the invariants of every run file in `fixtures/`       |
 
 `pnpm build` prints one line for each prerendered page, for example `Prerender (html): / -> build/client/index.html`.
+
+## Pages and scripts
+
+| Kind of page | Routes | Scripts |
+|---|---|---|
+| Prerendered | `/`, `/receipts/:scenarioId/:turn` | None. The page is static HTML. Its route exports `handle = { staticPage: true }`. |
+| Rendered in the browser | `/run/:scenarioId` and any path that is not a file | The web server returns `build/client/__spa-fallback.html`, which starts the app. |
+
+The policy allows inline scripts only by hash, and only the fallback page has any. `pnpm build` fails when another page contains an inline script or when any page contains an inline style. The reasons are in `docs/decisions.md`.
 
 ## Layout
 

@@ -130,17 +130,17 @@ Not built in the loader: fetching a payload stored by `payload.href`, and a read
 
 `app/features/run/derive.ts` computes values from one turn and stores none. Points the rules left open, and how each was settled:
 
-| Point                                           | Decision                                                                                                                                                                               |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A repeated item id in a snapshot                | `candidates` keeps the first item with that id                                                                                                                                         |
-| A slot rendered more than once                  | One group per slot. `itemCount` counts distinct item ids; `tokens` counts every occurrence.                                                                                            |
-| "all included" in a group's meta                | Shown for a closed group only when no row in it is compressed and no excluded row names its slot. A group closed by hand can hold a compressed item, and the text would then be false. |
-| A bar part with zero tokens                     | No segment                                                                                                                                                                             |
-| A refused turn                                  | No segments and null totals. The marker position and label are still computed from the budget.                                                                                         |
-| An unknown reason code, slot or authority value | The lookup returns `undefined` and the caller shows the raw value                                                                                                                      |
-| Reason lines                                    | Returned as parts (`code`, `text`, `rule`, the authority role) so a component can style each part                                                                                      |
+| Point                                           | Decision                                                                                                                                                                                                               |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A repeated item id in a snapshot                | `candidates` keeps the first item with that id                                                                                                                                                                         |
+| A slot rendered more than once                  | One group per slot. `itemCount` counts distinct item ids; `tokens` counts every occurrence.                                                                                                                            |
+| "all included" in a group's meta                | Shown for a closed group only when no row in it is compressed and no excluded row names its slot. A group closed by hand can hold a compressed item, and the text would then be false.                                 |
+| A bar part with zero tokens                     | No segment                                                                                                                                                                                                             |
+| A refused turn                                  | The Reserved output segment only, and null totals. The marker position and label are still computed from the budget. Changed on 2026-12-27 from no segments: the bar keeps its scale and the marker keeps its meaning. |
+| An unknown reason code, slot or authority value | The lookup returns `undefined` and the caller shows the raw value                                                                                                                                                      |
+| Reason lines                                    | Returned as parts (`code`, `text`, `rule`, the authority role) so a component can style each part                                                                                                                      |
 
-Not built: the effective tier of an item (its own, the route's upgrade, or the slot default). It is first needed by the inspector.
+`effectiveTier` returns an item's own tier, else the higher of the route's `tier_upgrades` value for the slot and the slot default. The CWA route-policy schema states that an upgrade at or below the default changes nothing.
 
 ## 2026-12-27 · Run-file checks and the production gate
 
@@ -152,4 +152,91 @@ Not built: the effective tier of an item (its own, the route's upgrade, or the s
 | Index                     | `scripts/build-index.mjs` writes `index.json` from the run files, sorted by file name. Its output for `fixtures/` is byte-identical to the file that was copied in.                                         |
 | Scripts import the loader | The scripts import `app/lib/runfile/load.ts` directly. Node strips the types; the loader uses erasable syntax only. This needs Node 22.18 or later, which `engines` already requires.                       |
 
-Open: the development server and the browser tests have to read `fixtures/`, while a production build must refuse them. No route reads a run file yet. Decide how a non-production build selects its run directory when the first such route is built.
+The development server and the browser tests read `fixtures/` through a separate fixture build. See "Fixture build" below.
+
+## 2026-12-27 · Fixture build
+
+`CONTEXT_LENS_RUNS=fixtures` selects a fixture build. `build-mode.ts` reads the variable; `react-router.config.ts`, `app/routes.ts` and `vite.config.ts` import it.
+
+| Topic             | Production build (`pnpm build`)             | Fixture build (`pnpm build:fixtures`, `pnpm dev`)                                                          |
+| ----------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Run files         | `public/runs`, each required to be recorded | `fixtures/`, served at `/runs/`: read from disk by the development server, copied into a build             |
+| Output directory  | `build/`                                    | `build-fixtures/`, ignored by git                                                                          |
+| `/dev/components` | Not registered                              | Registered                                                                                                 |
+| Browser tests     | Not run against it                          | `pnpm test:e2e` builds it and serves `build-fixtures/client` with `build-fixtures/csp/document-policy.txt` |
+
+Checked: after `pnpm build`, no file under `build/` contains the gallery's text or the path `dev/components`, and `build/client/runs` does not exist. No deploy step may copy `build-fixtures/`.
+
+Rejected: letting the production build read `fixtures/` behind a flag. One output directory would then hold either kind of build, and a deploy could ship fixtures.
+
+## 2026-12-27 · Component styling rules
+
+| Rule                                  | Reason                                                                                                                                                               | Check                                 |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| CSS Modules, one folder               | Class names are scoped per file. A prerendered page links each module's stylesheet; checked on the built landing page.                                               | `pnpm build`                          |
+| No `style` attribute on any component | The policy is `style-src 'self'`, which blocks `style` attributes in served HTML. A component with none works on a prerendered page and in the browser alike.        | `tests/unit/component-styles.test.ts` |
+| Tokens only                           | No color, size or duration literal in a stylesheet under `app/`. Percentages, zero, `0s`, unitless numbers and `vh` are allowed: they are ratios, not design values. | `tests/unit/component-styles.test.ts` |
+| Run-time geometry                     | A value that changes while the page runs is a CSS custom property set from an effect. The policy allows a script to set a style; it blocks the attribute in markup.  | `tests/e2e/components.spec.ts`        |
+| Durations read by scripts             | `tokenMs` and `tokenPx` read the token from the stylesheet, so the 2 second copy feedback and the minimum pane width have one source.                                |                                       |
+
+## 2026-12-27 · The context bar is drawn with SVG
+
+Segment positions and widths are data, and a component may not set a `style` attribute. SVG geometry attributes (`x`, `width`) take percentages, so each segment is a `rect` placed by attribute.
+
+| Part                    | Drawn as                                                                                                         |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Slot segment, Wrappers  | `rect`, filled from the slot's token through a class                                                             |
+| Margin, Reserved output | `foreignObject` holding a `div` whose background is the token gradient. An SVG shape cannot take a CSS gradient. |
+| 2 pixel gaps            | A line in the track color over each shared edge                                                                  |
+| Marker                  | A second SVG over the track, 4 pixels taller above and below                                                     |
+| Selectable segment      | `foreignObject` holding a real `button`, named "interaction.history: 46 tokens", with `aria-pressed`             |
+| Numbers as text         | A visually hidden table: one row per segment with tokens and share of the window                                 |
+
+Reserved output is placed against the right edge. On a refused turn it is the only segment, and it still starts at the input-budget marker.
+
+Not checked: the bar in Safari and Firefox. The browser tests run in Chromium only.
+
+## 2026-12-27 · Points the component specification left open
+
+| Point                                     | Decision                                                                                                                                                                                                      |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The design canvas                         | Not redrawn. It is a reference for layout, spacing, type and color; vocabulary and data follow the component specification.                                                                                   |
+| Feedback after a copy                     | The button's name and icon read "Copied" for 2 seconds and a polite live region announces it. When the browser refuses the clipboard write, the region announces "Copy failed" and the button keeps its name. |
+| Tooltips                                  | Shown on hover after 300 ms and on focus at once; Escape hides one until the pointer or the focus leaves. Showing and hiding is CSS, so a tooltip also works on a page without scripts.                       |
+| Hover and pressed states                  | One surface step lighter on hover, one more when pressed. Tokens are listed below.                                                                                                                            |
+| Slot colors of one plane                  | Kept as designed. Neighbouring slots are told apart by the fixed order, the 2 pixel gaps, the legend with counts, and a name on every segment.                                                                |
+| The bar on a refused turn                 | Reserved output and the input-budget marker stay. No slot, Wrappers or Margin segment.                                                                                                                        |
+| The reason line of an annotated item      | The role's published name, its published text in full, then "Wording gives no authority (R-7)."                                                                                                               |
+| Mode toggle height                        | Segments are 44 pixels, and 36 in the compact form, as the component specification states. The canvas draws 38.                                                                                               |
+| Kill button while unavailable             | `aria-disabled` and still focusable, so its title can be read from the keyboard. The Live segment does the same.                                                                                              |
+| State of a language chip                  | The mark is an icon; a visually hidden word (match, mismatch, checking, not checked, refused) states it in text.                                                                                              |
+| Bodies over 40 lines                      | The first 40 lines show; the rest sit in a native `<details>` whose summary states the line counts. No script is needed.                                                                                      |
+| The Raw view of a payload                 | A checkbox and a CSS `:has()` rule switch the views. No script is needed, so it works on the prerendered receipt.                                                                                             |
+| Tokens of an item rendered more than once | The inspector shows the sum over its occurrences, as the slot totals do.                                                                                                                                      |
+| The marker on a scenario card             | `scenarioMarker`: the first of crash, refusal and injection that any turn carries. A compaction marker selects no icon.                                                                                       |
+| Word-level diff                           | Words are runs of digits, runs of letters, runs of white space, or single other characters. The changed range is what remains after the shared words at the start and the end.                                |
+| Scrolling regions                         | A table box, and the inspector details, take keyboard focus (`tabindex="0"`, `role="group"`, a name), because a region that scrolls must be reachable without a pointer.                                      |
+| Landmarks                                 | The inspector is a `div` with an `h2`, not an `aside`: a complementary landmark inside `main` is an axe violation.                                                                                            |
+| Verify status sentences                   | The six sentences exist only in the gallery's sample data. The verification feature will own them when it is built.                                                                                           |
+
+## 2026-12-27 · Tokens added for the components
+
+Each token is in `tokens/tokens.json` and `tokens/tokens.css`. `tests/unit/tokens.test.ts` now also compares the opacity and font-weight groups.
+
+| Group                    | Tokens                                                                                                                                                                                                                                                                                                                                                                                                                                                | Used for                                                                                                                                                       |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hover and pressed        | `--cl-state-hover`, `--cl-state-pressed`, `--cl-accent-solid-hover`, `--cl-accent-solid-pressed`, `--cl-inverse-bg-hover`, `--cl-inverse-bg-pressed`                                                                                                                                                                                                                                                                                                  | States the design does not draw. A transparent control gains a 4% white layer on hover and 7% when pressed; a filled control moves one step lighter or darker. |
+| Status borders and tints | `--cl-status-included-border-strong`, `--cl-status-included-tint-soft`, `--cl-status-compressed-border-strong`, `--cl-status-refused-border-soft`, `--cl-status-refused-border-strong`, `--cl-status-refused-border-emphasis`, `--cl-status-refused-tint-soft`, `--cl-status-injection-border-strong`                                                                                                                                                 | Alpha steps the design uses that had no token: 0.45, 0.5, 0.55 and 0.6 borders, 0.06 and 0.07 tints                                                            |
+| Fills                    | `--cl-bg-progress-track`, `--cl-slot-reserved-swatch-a`, `--cl-slot-reserved-swatch`                                                                                                                                                                                                                                                                                                                                                                  | The progress track and the finer hatch of the Reserved output legend square                                                                                    |
+| Font weight              | `--cl-font-weight-medium`, `--cl-font-weight-semibold`                                                                                                                                                                                                                                                                                                                                                                                                | Weight 500 and 600 on text whose size and line height come from a type token                                                                                   |
+| Space                    | `--cl-space-px`, `-0_75`, `-1_25`, `-1_75`, `-2_25`, `-4_5`                                                                                                                                                                                                                                                                                                                                                                                           | 1, 3, 5, 7, 9 and 18 pixel paddings the design uses                                                                                                            |
+| Radius                   | `--cl-radius-progress`                                                                                                                                                                                                                                                                                                                                                                                                                                | The 3 pixel radius of the progress bar                                                                                                                         |
+| Size                     | `--cl-size-border`, `-border-thick`, `-border-ring`, `-icon-xs` to `-icon-xl`, `-dot`, `-swatch`, `-ring`, `-spinner`, `-halo`, `-copy-button`, `-group-heading`, `-excluded-toggle`, `-ghost-button`, `-progress`, `-skeleton`, `-sign-column`, `-grip-width`, `-grip-height`, `-marker-overshoot`, `-marker-legend`, `-row-indent`, `-label-column`, `-pane-min`, `-overlay-card`, `-icon-tile`, `-item-flex-basis`, `-tooltip-gap`, `-tooltip-max` | Dimensions the component specification states as numbers                                                                                                       |
+| Opacity                  | `--cl-opacity-dimmed`                                                                                                                                                                                                                                                                                                                                                                                                                                 | 0.3 on bar segments of slots that are not selected                                                                                                             |
+| Motion                   | `--cl-motion-tooltip-delay`, `--cl-motion-copied-feedback`                                                                                                                                                                                                                                                                                                                                                                                            | 300 ms before a tooltip shows on hover; 2000 ms of "Copied"                                                                                                    |
+
+The hover and pressed colors are new values. Every other token names a value the design or the component specification already used.
+
+## 2026-12-27 · A second module reads JSON
+
+`app/lib/runfile/payload.ts` parses `payload.text` to show a structured payload as sections. It is inside `lib/runfile`, it returns display entries only, and hashing and the Raw view use the exact text. `tests/unit/boundaries.test.ts` allows JSON parsing in `load.ts` and `payload.ts` and nowhere else.

@@ -6,7 +6,7 @@ The app compares [Pi](https://pi.dev) alone with Pi running a CWA assembler. It 
 
 ## Status
 
-The scaffold and the data layer are in place. The scaffold covers routing, static prerendering, design tokens, fonts, a generated Content-Security-Policy, and the lint, test and CI setup. The data layer loads and validates run files and computes every displayed value from them. The three routes still render placeholders.
+The scaffold, the data layer and the component library are in place. The scaffold covers routing, static prerendering, design tokens, fonts, a generated Content-Security-Policy, and the lint, test and CI setup. The data layer loads and validates run files and computes every displayed value from them. The component library is in `app/components/`; the gallery at `/dev/components` shows each component in each state. The three product routes still render placeholders.
 
 ## Prerequisites
 
@@ -26,13 +26,14 @@ pnpm exec playwright install chromium
 | Command                | What it does                                                                                                                                                                             |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm install`         | Installs dependencies                                                                                                                                                                    |
-| `pnpm dev`             | Starts the development server                                                                                                                                                            |
+| `pnpm dev`             | Starts the development server in fixture mode: run files come from `fixtures/` and `/dev/components` exists                                                                              |
 | `pnpm build`           | Checks the run files in `public/runs` and requires them to be recorded, then writes the static site to `build/client` and its Content-Security-Policy to `build/csp/document-policy.txt` |
+| `pnpm build:fixtures`  | Writes a fixture build to `build-fixtures/`: run files from `fixtures/` at `/runs/`, plus the `/dev/components` route. For development and tests; never deployed.                        |
 | `pnpm typecheck`       | Generates route types, then runs the TypeScript compiler                                                                                                                                 |
 | `pnpm lint`            | Checks linting and formatting with Biome                                                                                                                                                 |
 | `pnpm format`          | Applies Biome's formatting and safe fixes                                                                                                                                                |
 | `pnpm test`            | Runs the unit tests with Vitest                                                                                                                                                          |
-| `pnpm test:e2e`        | Builds the site, then runs the browser tests with Playwright against the built files, served with the generated policy                                                                   |
+| `pnpm test:e2e`        | Runs `pnpm build:fixtures`, then the browser tests with Playwright against `build-fixtures/client`, served with the generated policy                                                     |
 | `pnpm check:runs`      | Checks every run file in `fixtures/`: schemas, invariants, and that `index.json` matches                                                                                                 |
 | `pnpm generate`        | Regenerates the types and validators in `app/lib/runfile/generated/` from `schema/`                                                                                                      |
 | `pnpm check:generated` | Exits with status 1 when the generated files differ from what `schema/` produces                                                                                                         |
@@ -42,10 +43,11 @@ pnpm exec playwright install chromium
 
 ## Pages and scripts
 
-| Kind of page            | Routes                                             | Scripts                                                                           |
-| ----------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Prerendered             | `/`, `/receipts/:scenarioId/:turn`                 | None. The page is static HTML. Its route exports `handle = { staticPage: true }`. |
-| Rendered in the browser | `/run/:scenarioId` and any path that is not a file | The web server returns `build/client/__spa-fallback.html`, which starts the app.  |
+| Kind of page            | Routes                                             | Scripts                                                                                                                              |
+| ----------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Prerendered             | `/`, `/receipts/:scenarioId/:turn`                 | None. The page is static HTML. Its route exports `handle = { staticPage: true }`.                                                    |
+| Rendered in the browser | `/run/:scenarioId` and any path that is not a file | The web server returns `build/client/__spa-fallback.html`, which starts the app.                                                     |
+| Fixture build only      | `/dev/components`                                  | As rendered in the browser. The route is registered only when `CONTEXT_LENS_RUNS=fixtures`; `pnpm build` output does not contain it. |
 
 The policy allows inline scripts only by hash, and only the fallback page has any. `pnpm build` fails when another page contains an inline script or when any page contains an inline style. The reasons are in `docs/decisions.md`.
 
@@ -55,7 +57,10 @@ The policy allows inline scripts only by hash, and only the fallback page has an
 | ----------------------------- | --------------------------------------------------------------------------------- |
 | `app/`                        | Routes, root layout, stylesheets and fonts                                        |
 | `app/lib/runfile/`            | Run-file types, loader, CWA contract lookups and formatting                       |
+| `app/components/`             | Components, each with a CSS Module                                                |
+| `app/features/dev/`           | The component gallery and its sample data. Fixture builds only.                   |
 | `app/features/run/derive.ts`  | Functions that compute displayed values from one turn                             |
+| `build-mode.ts`               | Selects a production or fixture build from `CONTEXT_LENS_RUNS`                    |
 | `tokens/`                     | Design tokens: `tokens.json` is the source, `tokens.css` is what the app loads    |
 | `schema/run-file.schema.json` | JSON Schema for the run-file format                                               |
 | `schema/cwa/`                 | CWA schemas and contract data, copied unmodified at the commit in `cwa.lock.json` |
@@ -87,14 +92,17 @@ Text inside run files is untrusted input. One fixture contains a prompt-injectio
 
 ## Data layer
 
-| Module                        | Contents                                                                                                                  |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `app/lib/runfile/generated/`  | TypeScript types and precompiled validators, generated from `schema/`. Do not edit; run `pnpm generate`.                  |
-| `app/lib/runfile/types.ts`    | The run file as the loader returns it. CWA snapshots and traces keep CWA's field names.                                   |
-| `app/lib/runfile/load.ts`     | `loadRunFile(url)` and `parseRunFile(text)`. The only module that parses JSON.                                            |
-| `app/lib/runfile/contract.ts` | Reason text and requirement, slot defaults, authority roles and planes, read from `schema/cwa/contract/`                  |
-| `app/lib/runfile/format.ts`   | Grouped numbers, truncated hashes, slot labels, counts. Locale `en-US`.                                                   |
-| `app/features/run/derive.ts`  | Slot totals, wrappers, margin, bar segments, groups, reason lines and statuses, computed from a turn's snapshot and trace |
+| Module                        | Contents                                                                                                                                  |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/lib/runfile/generated/`  | TypeScript types and precompiled validators, generated from `schema/`. Do not edit; run `pnpm generate`.                                  |
+| `app/lib/runfile/types.ts`    | The run file as the loader returns it. CWA snapshots and traces keep CWA's field names.                                                   |
+| `app/lib/runfile/load.ts`     | `loadRunFile(url)` and `parseRunFile(text)`. The only module that parses a run file.                                                      |
+| `app/lib/runfile/contract.ts` | Reason text and requirement, slot defaults, authority roles and planes, read from `schema/cwa/contract/`                                  |
+| `app/lib/runfile/format.ts`   | Grouped numbers, truncated hashes, slot labels, counts. Locale `en-US`.                                                                   |
+| `app/lib/runfile/payload.ts`  | `payloadSections(text, renderer)`: a structured payload as System, Tools and Messages entries, for display only                           |
+| `app/lib/paths.ts`            | Paths of run files, run views and receipts, built from a validated scenario id                                                            |
+| `app/features/run/derive.ts`  | Slot totals, wrappers, margin, bar segments, groups, reason lines, effective tier and statuses, computed from a turn's snapshot and trace |
+| `app/features/run/diff.ts`    | Word-level change ranges for a line diff                                                                                                  |
 
 The loader returns `{ ok: true, run }` with a frozen run, or `{ ok: false, error }`. An error has a `kind`, a JSON Pointer `path` to the field, and a `message` that starts with the field name:
 
@@ -105,6 +113,30 @@ version: "0.1.0" is not supported. This build reads 0.2.x.
 ```
 
 After a change to a file in `schema/`, run `pnpm generate` and commit the result. After a change to a run file in `fixtures/`, run `pnpm build:index`. CI fails when either output is out of date.
+
+## Components
+
+`app/components/` holds every component of the app. Components are styled with CSS Modules in the same folder.
+
+View them with the development server:
+
+```bash
+pnpm dev
+```
+
+Then open `http://localhost:5173/dev/components`. The gallery reads the three fixture run files through the loader. Where the fixtures lack a state, such as a hash mismatch or a check in progress, the gallery changes a copy of fixture data and names the sample as changed. The sample data is in `app/features/dev/samples.ts`.
+
+Rules for a component, each checked by a test:
+
+| Rule                                                                                     | Check                                                                                                                                                  |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Every color, size and duration in a stylesheet is a token from `tokens/tokens.css`       | `tests/unit/component-styles.test.ts` scans every stylesheet under `app/` for literal values                                                           |
+| No component sets a `style` attribute, so each one works on a page that ships no scripts | The same test scans every `.tsx` file; `tests/unit/components.test.tsx` scans the rendered markup                                                      |
+| Text from a run file is rendered as text nodes                                           | Biome reports `dangerouslySetInnerHTML` as an error; `tests/unit/components.test.tsx` checks that fixture text containing `<` is not written as markup |
+| A status has an icon and a visible text label                                            | `tests/unit/components.test.tsx`                                                                                                                       |
+| The gallery has no axe violations                                                        | `tests/e2e/components.spec.ts`                                                                                                                         |
+
+A value that must change at run time, such as a pane width, is set as a CSS custom property from an effect. The Content-Security-Policy allows that and blocks `style` attributes in served HTML.
 
 ## License
 

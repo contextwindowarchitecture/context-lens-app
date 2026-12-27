@@ -223,6 +223,25 @@ test.describe("the kill overlay", () => {
 });
 
 test.describe("the keyboard", () => {
+  test("a shortcut works from the moment the view appears", async ({ page }) => {
+    // Presses Right in the page, in the first microtask after the view is put on screen. A
+    // listener attached any later than that would miss it.
+    await page.addInitScript(() => {
+      const observer = new MutationObserver(() => {
+        if (!document.querySelector('button[aria-label="Keyboard shortcuts"]')) return;
+        observer.disconnect();
+        document.body.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
+        );
+      });
+      observer.observe(document, { childList: true, subtree: true });
+    });
+    await page.goto("/run/prompt-injection");
+
+    await expect(turnLine(page, 2, 4)).toBeVisible();
+    await expect(page).toHaveURL(/\?turn=2$/);
+  });
+
   test("arrows change the turn, Space plays, V verifies, Escape clears the selection", async ({
     page,
   }) => {

@@ -1,6 +1,6 @@
 // The run view's effects: loading the file, the address, the playback timer, verification and
 // keyboard shortcuts. Each hook connects the reducer to one part of the browser.
-import { type Dispatch, useCallback, useEffect, useRef, useState } from "react";
+import { type Dispatch, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { tokenMs } from "../../components/token-value";
 import { runFileUrl } from "../../lib/paths";
@@ -164,9 +164,12 @@ const SPACE_OWNERS = `${FIELDS}, button, a[href], summary, [role="tab"], [role="
 /**
  * Left and Right step through turns, Space plays or pauses, V verifies, Escape clears the
  * selection. A shortcut is ignored while a modifier key is held or a field has the focus.
+ *
+ * The listener is attached in a layout effect, in the same task that puts the view on screen. A
+ * passive effect runs about a frame later, and a key pressed in between was lost.
  */
 export function useShortcuts(dispatch: Dispatch<RunViewAction>) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target instanceof Element ? event.target : null;

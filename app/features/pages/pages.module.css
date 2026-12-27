@@ -277,6 +277,13 @@
   min-width: 0;
 }
 
+/* The title and text of the error page. Unlike .titleBlock it sits in a column and must not grow. */
+.messageBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-2);
+}
+
 .pageTitle {
   font: var(--cl-type-title);
   letter-spacing: var(--cl-type-title-tracking);

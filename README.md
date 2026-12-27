@@ -43,15 +43,18 @@ pnpm exec playwright install chromium firefox webkit
 
 ## Pages and scripts
 
-| Kind of page            | Routes                                                        | Scripts                                                                                                                                                                                |
-| ----------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prerendered             | `/`, `/scenarios`, `/receipts`, `/receipts/:scenarioId/:turn` | No router scripts. The page is static HTML. Its route exports `handle = { staticPage: true }`. A receipt loads one script file, `assets/copy-buttons-<hash>.js`, for its copy buttons. |
-| Rendered in the browser | `/run/:scenarioId` and any path that is not a file            | The web server returns `build/client/__spa-fallback.html`, which starts the app.                                                                                                       |
-| Fixture build only      | `/dev/components`                                             | As rendered in the browser. The route is registered only when `CONTEXT_LENS_RUNS=fixtures`; `pnpm build` output does not contain it.                                                   |
+| Kind of page            | Routes                                                                        | Scripts                                                                                                                                                                                     |
+| ----------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prerendered             | `/`, `/scenarios`, `/receipts`, `/receipts/:scenarioId/:turn`                 | No router scripts. The page is static HTML. Its route exports `handle = { staticPage: true }`. A receipt loads one script file, `assets/copy-buttons-<hash>.js`, for its copy buttons.      |
+| Rendered in the browser | `/run/:scenarioId` and any path that is not a file                            | The web server returns `build/client/__spa-fallback.html`, which starts the app.                                                                                                            |
+| Not found               | Any other path that is not a file, and a `/receipts/` path that was not built | Rendered in the browser from the fallback page. Shows "Receipt not found" or "Page not found" with links to `/receipts` and `/scenarios`, and asks search engines not to index the address. |
+| Fixture build only      | `/dev/components`                                                             | As rendered in the browser. The route is registered only when `CONTEXT_LENS_RUNS=fixtures`; `pnpm build` output does not contain it.                                                        |
 
 The verification worker script, `assets/verify-worker-<hash>.js`, is served with the policy in `build/csp/worker-policy.txt`; every other response gets `build/csp/document-policy.txt`. The Verification section gives the reason.
 
 The policy allows inline scripts only by hash, and only the fallback page has any. `pnpm build` fails when another page contains an inline script or when any page contains an inline style. The reasons are in `docs/decisions.md`.
+
+The web server must answer 404 for a missing file under `/assets/`, `/runs/` and `/og/`, and for a missing file whose name ends in `.data`. The app reads a 404 for a page's `.data` file as "this page was not built". When the server returns the fallback page for it instead, the visitor sees "This page could not be shown". A path that is not a file is served with status 200, because the fallback page is what the server returns for it.
 
 ## Layout
 

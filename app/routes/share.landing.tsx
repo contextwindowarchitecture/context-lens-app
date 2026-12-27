@@ -11,10 +11,11 @@ export function loader() {
   return { hero: landingData().hero };
 }
 
-export const meta: Route.MetaFunction = () => [
-  { title: "Share image · Context Lens" },
-  { name: "robots", content: "noindex" },
-];
+// No data: the page was removed after its picture was taken. The error page sets the title.
+export const meta: Route.MetaFunction = ({ loaderData }) =>
+  loaderData
+    ? [{ title: "Share image · Context Lens" }, { name: "robots", content: "noindex" }]
+    : [];
 
 /** The landing page's share image, as a page. The build captures it and removes the page. */
 export default function ShareLanding({ loaderData }: Route.ComponentProps) {

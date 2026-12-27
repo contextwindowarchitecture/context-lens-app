@@ -1,5 +1,6 @@
 // The landing page, the scenario picker, the receipts and their index, against the fixture build.
 // Expected values are read from the served run files, so the tests follow the fixtures.
+import AxeBuilder from "@axe-core/playwright";
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
 import { collectErrors, turnButton } from "./run-view";
 
@@ -432,5 +433,67 @@ test.describe("a receipt's buttons", () => {
     await expect(page).toHaveURL(/\/run\/prompt-injection\?turn=3$/);
     await expect(page.getByRole("button", { name: "Verify replay" })).toBeVisible();
     await expect(turnButton(page, 3)).toHaveAttribute("aria-current", "step");
+  });
+});
+
+test.describe("an address that was not built", () => {
+  for (const [path, title] of [
+    ["/receipts/nope/1", "Receipt not found"],
+    ["/receipts/prompt-injection/9", "Receipt not found"],
+    ["/receipts/prompt-injection/3/extra", "Receipt not found"],
+    ["/share/prompt-injection/3", "Page not found"],
+    ["/share/landing", "Page not found"],
+    ["/nope", "Page not found"],
+  ] as const) {
+    test(`${path} shows "${title}"`, async ({ page }) => {
+      await page.goto(path);
+
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+      await expect(page).toHaveTitle(`${title} · Context Lens`);
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+      await expect(page.getByRole("link", { name: "All receipts" })).toHaveAttribute(
+        "href",
+        "/receipts",
+      );
+      await expect(page.getByRole("link", { name: "Scenarios" })).toHaveAttribute(
+        "href",
+        "/scenarios",
+      );
+      // The router's own error screen prints the error and its stack.
+      await expect(page.getByText(/Application Error|turbo-stream|\bat http/)).toHaveCount(0);
+    });
+  }
+
+  test("a page whose data cannot be fetched says so, without the error's text", async ({
+    page,
+  }) => {
+    await page.route("**/receipts/nope/1.data", (route) => route.abort());
+    await page.goto("/receipts/nope/1");
+
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "This page could not be shown",
+    );
+    await expect(page).toHaveTitle("This page could not be shown · Context Lens");
+    await expect(page.getByRole("link", { name: "All receipts" })).toBeVisible();
+    await expect(page.getByText(/Failed to fetch|Application Error|\bat http/)).toHaveCount(0);
+  });
+
+  test("the not-found page has no accessibility violations", async ({ page }) => {
+    await page.goto("/receipts/nope/1");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Receipt not found");
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toEqual([]);
+  });
+
+  test("a missing data file, run file, asset or share image is a 404", async ({ request }) => {
+    for (const path of [
+      "/receipts/nope/1.data",
+      "/runs/nope.run.json",
+      "/assets/nope.js",
+      "/og/nope/1.png",
+    ]) {
+      expect((await request.get(path)).status(), path).toBe(404);
+    }
+    expect((await request.get("/receipts/prompt-injection/3.data")).status()).toBe(200);
   });
 });

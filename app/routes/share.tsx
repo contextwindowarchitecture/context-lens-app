@@ -10,10 +10,11 @@ export function loader({ params }: Route.LoaderArgs) {
   return turnView(params.scenarioId, params.turn);
 }
 
-export const meta: Route.MetaFunction = () => [
-  { title: "Share image · Context Lens" },
-  { name: "robots", content: "noindex" },
-];
+// No data: the page was removed after its picture was taken. The error page sets the title.
+export const meta: Route.MetaFunction = ({ loaderData }) =>
+  loaderData
+    ? [{ title: "Share image · Context Lens" }, { name: "robots", content: "noindex" }]
+    : [];
 
 /** The share image of one receipt, as a page. The build captures it and removes the page. */
 export default function Share({ loaderData }: Route.ComponentProps) {

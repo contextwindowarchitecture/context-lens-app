@@ -1,9 +1,19 @@
-import { type ReactNode, useContext } from "react";
-import { Links, Meta, Outlet, Scripts, ScrollRestoration, useMatches } from "react-router";
+import { type ReactNode, useContext, useSyncExternalStore } from "react";
+import {
+  isRouteErrorResponse,
+  Links,
+  Meta,
+  Outlet,
+  Scripts,
+  ScrollRestoration,
+  useLocation,
+  useMatches,
+} from "react-router";
 import tokensHref from "../tokens/tokens.css?url";
 import type { Route } from "./+types/root";
 import faviconHref from "./assets/favicon.svg?url&no-inline";
 import { FallbackPageContext } from "./fallback-page";
+import { ErrorPage } from "./features/pages/ErrorPage";
 import geistHref from "./fonts/Geist-Variable.woff2?url";
 import type { RouteHandle } from "./route-handle";
 import baseHref from "./styles/base.css?url";
@@ -62,4 +72,30 @@ export function HydrateFallback() {
 
 export default function App() {
   return <Outlet />;
+}
+
+const subscribeToNothing = () => () => {};
+
+/**
+ * Shown when no route matches the address or a route fails. A prerendered page never gets here:
+ * this renders in the browser, from the fallback page. An address under /receipts/ that was not
+ * built matches the receipt route, whose data file the server answers with status 404.
+ */
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const { pathname } = useLocation();
+  // An address no route matches is in error from the first render. The fallback page's HTML holds
+  // the loading text, so the first render repeats it and the error page follows.
+  const hydrated = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
+  if (!hydrated) return <HydrateFallback />;
+  if (isRouteErrorResponse(error) && error.status === 404) {
+    return (
+      <ErrorPage kind={pathname.startsWith("/receipts/") ? "receipt-not-found" : "not-found"} />
+    );
+  }
+  const detail = import.meta.env.DEV && error instanceof Error ? error.message : undefined;
+  return <ErrorPage kind="failed" detail={detail} />;
 }

@@ -2,6 +2,7 @@
 // a page will follow, and what a page renders from hostile or missing run files.
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ErrorPage } from "../../app/features/pages/ErrorPage";
 import {
   deterministicTurn,
   firstAssemblerExclusion,
@@ -234,5 +235,24 @@ describe("the pages as built", () => {
     expect(html).toContain("javascript:alert(1)");
     const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((match) => match[1]);
     expect(hrefs).toEqual(["/", "/run/prompt-injection?turn=3", "/runs/prompt-injection.run.json"]);
+  });
+});
+
+describe("the error page", () => {
+  it("names what is missing and links to both lists", () => {
+    const receipt = renderToStaticMarkup(<ErrorPage kind="receipt-not-found" />);
+    expect(receipt).toContain("<h1");
+    expect(receipt).toContain("Receipt not found");
+    expect(receipt).toContain('href="/receipts"');
+    expect(receipt).toContain('href="/scenarios"');
+    expect(receipt).toContain('<meta name="robots" content="noindex"/>');
+    expect(renderToStaticMarkup(<ErrorPage kind="not-found" />)).toContain("Page not found");
+  });
+
+  it("shows an error's message only when one is passed, as text", () => {
+    expect(renderToStaticMarkup(<ErrorPage kind="failed" />)).not.toContain("boom");
+    const html = renderToStaticMarkup(<ErrorPage kind="failed" detail="<b>boom</b>" />);
+    expect(html).toContain("This page could not be shown");
+    expect(html).toContain("&lt;b&gt;boom&lt;/b&gt;");
   });
 });

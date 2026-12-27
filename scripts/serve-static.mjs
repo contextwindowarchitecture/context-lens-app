@@ -55,8 +55,11 @@ async function resolveFile(pathname) {
   const target = join(root, relative);
   if (target !== root && !target.startsWith(root + sep)) return undefined;
   const candidates = [target, join(target, "index.html"), `${target}.html`];
-  // A missing asset or run file is a 404, never the fallback page.
-  if (!/^\/(assets|runs)\//.test(pathname)) candidates.push(join(root, "__spa-fallback.html"));
+  // A missing asset, run file, share image or route data file is a 404, never the fallback page.
+  // The router reads a 404 for a data file as "this page does not exist".
+  if (!/^\/(assets|runs|og)\//.test(pathname) && !pathname.endsWith(".data")) {
+    candidates.push(join(root, "__spa-fallback.html"));
+  }
   for (const candidate of candidates) {
     if (await isFile(candidate)) return candidate;
   }

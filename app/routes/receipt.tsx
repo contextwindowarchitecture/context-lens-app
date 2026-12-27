@@ -34,7 +34,8 @@ export function loader({ params }: Route.LoaderArgs) {
 }
 
 export const meta: Route.MetaFunction = ({ loaderData }) => {
-  if (!loaderData) return [{ title: "Receipt · Context Lens" }];
+  // No data: the address was not built. The error page sets the title.
+  if (!loaderData) return [];
   const { scenario, turn, turnCount, tokens, pageUrl, imageUrl } = loaderData;
   return shareMeta({
     title: `${scenario.title} · turn ${turn.index} of ${turnCount}`,

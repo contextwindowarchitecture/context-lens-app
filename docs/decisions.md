@@ -420,3 +420,26 @@ A refused turn's receipt lists its offered candidates under the trace table, as 
 | `--cl-size-grid-card`, `--cl-size-grid-claim`, `--cl-size-grid-step` | 320px, 300px, 240px | The minimum column widths of the picker, claim and step grids |
 
 The side padding of a page container is `min(var(--cl-space-8), 5vw)`. `5vw` is the one viewport length in the stylesheets; it narrows the padding on a phone without a media query.
+
+## 2026-12-27 · Addresses that were not built
+
+Before this change a path under `/receipts/` or `/share/` that the build did not write showed the router's default error screen, with the error's text and stack. Any other unknown path showed the bare text "404 Not Found".
+
+`app/root.tsx` exports an error boundary that renders `ErrorPage` (`app/features/pages/ErrorPage.tsx`).
+
+| Point                         | Decision                                                                                                                                                                                                                                            |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A path no route matches       | "Page not found", or "Receipt not found" when the path starts with `/receipts/`. The wording is chosen by the path, so a build with no run files, where the receipt route is not registered, gives the same answer.                                 |
+| A receipt that was not built  | The path matches the receipt route, so the app requests its `.data` file. A 404 for that file shows "Receipt not found". The router turns a status of 400 or more on a data request into an error response; this was read in the installed version. |
+| A share page                  | "Page not found". The build deletes share pages after their picture is taken.                                                                                                                                                                       |
+| Any other error               | "This page could not be shown". The error's message is shown only by the development server; a built site shows none. It is rendered as text.                                                                                                       |
+| Links                         | `/receipts` and `/scenarios`, on every form of the page.                                                                                                                                                                                            |
+| Title and indexing            | The page sets the document title and `<meta name="robots" content="noindex">`. The receipt and share routes return no meta entries when they have no data, so the page's title is the only one.                                                     |
+| Status code                   | 200. The web server returns the fallback page for a path that is not a file, and a static host cannot tell an unknown path from the run view's. The `noindex` entry is the answer to that.                                                          |
+| The first render              | The boundary renders the loading text first, then the page. An unknown path is in error from the first render, and the fallback page's HTML holds the loading text; without this step React reported a hydration mismatch.                          |
+| Requirement on the web server | 404 for a missing file whose name ends in `.data`, as for a missing file under `/assets/`, `/runs/` and `/og/`. `scripts/serve-static.mjs` does this. A server that returns the fallback page instead produces "This page could not be shown".      |
+| Console                       | The browser logs the 404 of the `.data` request. The app cannot suppress that line.                                                                                                                                                                 |
+
+The run view keeps its own message for an unknown scenario id.
+
+Token use: no new token. `.messageBlock` in `pages.module.css` holds the page's title and text.

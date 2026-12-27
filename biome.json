@@ -7,7 +7,14 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!tokens/tokens.css", "!fixtures", "!schema", "!pnpm-lock.yaml"]
+    "includes": [
+      "**",
+      "!tokens/tokens.css",
+      "!fixtures",
+      "!schema",
+      "!app/lib/runfile/generated",
+      "!pnpm-lock.yaml"
+    ]
   },
   "formatter": {
     "enabled": true,

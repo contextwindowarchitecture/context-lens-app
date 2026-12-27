@@ -32,6 +32,10 @@ jobs:
       - name: Lint and format check
         run: pnpm lint
 
+      # Fails when the types or validators differ from what the schemas generate.
+      - name: Generated code is up to date
+        run: pnpm check:generated
+
       - name: Type check
         run: pnpm typecheck
 

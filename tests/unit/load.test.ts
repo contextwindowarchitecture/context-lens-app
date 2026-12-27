@@ -1,0 +1,229 @@
+import { describe, expect, it } from "vitest";
+import {
+  fieldName,
+  loadRunFile,
+  MAX_RUN_FILE_BYTES,
+  parseRunFile,
+} from "../../app/lib/runfile/load";
+import { brokenFixture, fixtureText, scenarioIds } from "./fixtures";
+
+/** Parses text that must be rejected and returns the error. */
+function rejection(text: string) {
+  const result = parseRunFile(text);
+  if (result.ok) throw new Error("the file was accepted");
+  return result.error;
+}
+
+describe("valid files", () => {
+  it.each(scenarioIds)("loads %s and freezes it", (id) => {
+    const result = parseRunFile(fixtureText(id));
+    if (!result.ok) throw new Error(result.error.message);
+    const { run } = result;
+    expect(run.scenario.id).toBe(id);
+    expect(Object.isFrozen(run)).toBe(true);
+    expect(Object.isFrozen(run.turns[0]?.cwa.snapshot.batches[0]?.items[0])).toBe(true);
+    expect(Object.isFrozen(run.turns[0]?.cwa.trace.included)).toBe(true);
+  });
+
+  it("keeps CWA's field names", () => {
+    const result = parseRunFile(fixtureText("overflow"));
+    if (!result.ok) throw new Error(result.error.message);
+    const { trace, snapshot } = result.run.turns[1]?.cwa ?? {};
+    expect(trace?.compressed[0]).toHaveProperty("variant_id");
+    expect(trace?.context).toHaveProperty("snapshot_digest");
+    expect(snapshot?.budget).toHaveProperty("reserved_output");
+  });
+});
+
+describe("six broken files, each rejected with a message that names the field", () => {
+  it("an old version", () => {
+    const error = rejection(brokenFixture("overflow", (run) => (run.version = "0.1.0")));
+    expect(error).toMatchObject({ kind: "version", path: "/version" });
+    expect(error.message).toBe('version: "0.1.0" is not supported. This build reads 0.2.x.');
+  });
+
+  it("a missing snapshot", () => {
+    const error = rejection(brokenFixture("overflow", (run) => delete run.turns[2].cwa.snapshot));
+    expect(error).toMatchObject({ kind: "wrapper", path: "/turns/2/cwa/snapshot" });
+    expect(error.message).toBe("turns[2].cwa.snapshot: is missing");
+  });
+
+  it("a malformed payload hash", () => {
+    const error = rejection(
+      brokenFixture("overflow", (run) => (run.turns[0].cwa.payload.sha256 = "not-a-hash")),
+    );
+    expect(error).toMatchObject({ kind: "wrapper", path: "/turns/0/cwa/payload/sha256" });
+    expect(error.message).toBe('turns[0].cwa.payload.sha256: must match pattern "^[0-9a-f]{64}$"');
+  });
+
+  it("an unknown Pi provenance", () => {
+    const error = rejection(
+      brokenFixture("overflow", (run) => (run.provenance.pi.kind = "imagined")),
+    );
+    expect(error).toMatchObject({ kind: "wrapper", path: "/provenance/pi/kind" });
+    expect(error.message).toBe('provenance.pi.kind: must be one of "authored", "recorded"');
+  });
+
+  it("a compaction block without a count", () => {
+    const text = brokenFixture("overflow", (run) => {
+      const block = run.turns[1].pi.blocks[2];
+      if (block.kind !== "compaction") throw new Error("fixture changed");
+      delete block.summarizedMessages;
+    });
+    const error = rejection(text);
+    expect(error).toMatchObject({
+      kind: "wrapper",
+      path: "/turns/1/pi/blocks/2/summarizedMessages",
+    });
+    expect(error.message).toBe("turns[1].pi.blocks[2].summarizedMessages: is missing");
+  });
+
+  it("an assembler without a commit", () => {
+    const error = rejection(brokenFixture("overflow", (run) => delete run.assemblers[1].commit));
+    expect(error).toMatchObject({ kind: "wrapper", path: "/assemblers/1/commit" });
+    expect(error.message).toBe("assemblers[1].commit: is missing");
+  });
+});
+
+describe("CWA objects are checked against CWA's own schemas", () => {
+  it("rejects a snapshot with the path CWA's schema reports", () => {
+    const error = rejection(
+      brokenFixture("overflow", (run) => delete run.turns[1].cwa.snapshot.budget.input),
+    );
+    expect(error).toEqual({
+      kind: "snapshot",
+      path: "/turns/1/cwa/snapshot/budget/input",
+      message:
+        "turns[1].cwa.snapshot.budget.input: is missing (CWA snapshot schema, #/properties/budget/required)",
+      cwa: { instancePath: "/budget", schemaPath: "#/properties/budget/required" },
+    });
+  });
+
+  it("rejects a snapshot whose route policy breaks a referenced CWA schema", () => {
+    const error = rejection(
+      brokenFixture("overflow", (run) => {
+        run.turns[0].cwa.snapshot.route_policy.producers["tool-runner"].kind = "wizard";
+      }),
+    );
+    expect(error.kind).toBe("snapshot");
+    expect(error.path).toBe("/turns/0/cwa/snapshot/route_policy/producers/tool-runner/kind");
+    expect(error.message).toMatch(
+      /^turns\[0\]\.cwa\.snapshot\.route_policy\.producers\["tool-runner"\]\.kind: must be one of /,
+    );
+    // The path is relative to the referenced schema, route_policy.schema.json.
+    expect(error.cwa?.schemaPath).toBe(
+      "#/properties/producers/additionalProperties/properties/kind/enum",
+    );
+  });
+
+  it("rejects a trace with the path CWA's schema reports", () => {
+    const error = rejection(
+      brokenFixture("overflow", (run) => (run.turns[1].cwa.trace.excluded[0].stage = "reviewer")),
+    );
+    expect(error).toMatchObject({
+      kind: "trace",
+      path: "/turns/1/cwa/trace/excluded/0/stage",
+      cwa: { instancePath: "/excluded/0/stage" },
+    });
+    expect(error.message).toContain('must be one of "producer", "assembler"');
+    expect(error.message).toContain("CWA trace schema");
+  });
+});
+
+describe("files that are not run files", () => {
+  it("rejects text that is not JSON", () => {
+    expect(rejection("{ not json")).toMatchObject({ kind: "json", path: "" });
+  });
+
+  it("rejects JSON that is not an object", () => {
+    expect(rejection("[]")).toMatchObject({ kind: "format", path: "" });
+  });
+
+  it("rejects another format", () => {
+    expect(rejection('{"format":"context-lens.index","version":"0.2.0"}')).toMatchObject({
+      kind: "format",
+      path: "/format",
+    });
+  });
+
+  it("rejects a missing or newer version", () => {
+    expect(rejection('{"format":"context-lens.run"}').message).toBe(
+      "version: is missing. This build reads 0.2.x.",
+    );
+    expect(rejection('{"format":"context-lens.run","version":"0.3.0"}').kind).toBe("version");
+    expect(rejection('{"format":"context-lens.run","version":"1.2.0"}').kind).toBe("version");
+  });
+
+  it("rejects a field the format does not define", () => {
+    const error = rejection(brokenFixture("overflow", (run) => (run.turns[0].extra = true)));
+    expect(error).toMatchObject({ kind: "wrapper", path: "/turns/0/extra" });
+  });
+});
+
+describe("fetching", () => {
+  const serve =
+    (body: BodyInit | null, init?: ResponseInit): typeof fetch =>
+    async () =>
+      new Response(body, init);
+
+  it("loads a file through fetch", async () => {
+    const result = await loadRunFile("/runs/overflow.run.json", {
+      fetch: serve(fixtureText("overflow")),
+    });
+    expect(result.ok && result.run.turns).toHaveLength(4);
+  });
+
+  it("reports a missing file with its status", async () => {
+    const result = await loadRunFile("/runs/none.run.json", {
+      fetch: serve("Not found", { status: 404 }),
+    });
+    expect(result).toMatchObject({ ok: false, error: { kind: "fetch", status: 404 } });
+  });
+
+  it("reports a network failure", async () => {
+    const result = await loadRunFile("/runs/overflow.run.json", {
+      fetch: async () => {
+        throw new TypeError("network");
+      },
+    });
+    expect(result).toMatchObject({ ok: false, error: { kind: "fetch" } });
+  });
+
+  it("rejects a file over the size limit before parsing it", async () => {
+    const result = await loadRunFile("/runs/large.run.json", {
+      fetch: serve(new Uint8Array(MAX_RUN_FILE_BYTES + 1)),
+    });
+    expect(result).toMatchObject({ ok: false, error: { kind: "size" } });
+  });
+
+  it("rejects bytes that are not UTF-8", async () => {
+    const result = await loadRunFile("/runs/binary.run.json", {
+      fetch: serve(new Uint8Array([0x7b, 0xff, 0xfe, 0x7d])),
+    });
+    expect(result).toMatchObject({ ok: false, error: { kind: "encoding" } });
+  });
+
+  it("rejects when the caller aborts", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      loadRunFile("/runs/overflow.run.json", {
+        signal: controller.signal,
+        fetch: async (_url, init) => {
+          init?.signal?.throwIfAborted();
+          return new Response("{}");
+        },
+      }),
+    ).rejects.toThrow();
+  });
+});
+
+describe("fieldName", () => {
+  it("writes a JSON Pointer in dotted form", () => {
+    expect(fieldName("")).toBe("file");
+    expect(fieldName("/turns/0/cwa/payload/sha256")).toBe("turns[0].cwa.payload.sha256");
+    expect(fieldName("/route_policy/slots/evidence.tool_results/a~1b")).toBe(
+      'route_policy.slots["evidence.tool_results"]["a/b"]',
+    );
+  });
+});

@@ -76,3 +76,80 @@ Consequences:
 | `style-src 'self'` blocks `style` attributes in served HTML | A component rendered on a prerendered page must not use the `style` prop. A value computed from data, such as a bar segment width, is set with an SVG attribute or by a script. In the client-rendered app React sets styles through the DOM API, which the policy allows. |
 | The policy changes with each build                          | The web server must send the contents of `build/csp/document-policy.txt`. The deployment configuration has to read that file when the image is built. Not done yet.                                                                                                        |
 | The development server keeps the scripts on static pages    | Edits reload during development. Only the built files show production behavior, so the browser tests run against the build.                                                                                                                                                |
+
+## 2026-12-27 · Run files are validated with precompiled Ajv validators
+
+`scripts/generate-runfile-code.mjs` compiles three validators with Ajv's standalone mode and writes them to `app/lib/runfile/generated/validators.js`: the wrapper schema, CWA's snapshot schema and CWA's trace schema. The page runs no code generation, so the validators work under `script-src 'self'`.
+
+Options measured on the three fixtures. Both accepted all 3 wrappers, 13 snapshots and 13 traces, and rejected a broken file with its field path:
+
+| Option                                                       | Bundled and minified        | Gzip         | Outcome                                                                                                                                                                                  |
+| ------------------------------------------------------------ | --------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ajv, precompiled                                             | 303 KB                      | 39 KB        | Chosen: `@contextwindowarchitecture/assembler` depends on `ajv` 8.20.0 and `ajv-formats` 3.0.1, so a snapshot is accepted or rejected by the same validator the reference assembler uses |
+| `@cfworker/json-schema`, interpreting the schemas at runtime | 72 KB including the schemas | 17 KB        | Rejected: a different engine from the assembler's                                                                                                                                        |
+| Hand-written type guards                                     | not measured                | not measured | Rejected: the path CWA's schema reports could not come from CWA's schema                                                                                                                 |
+
+Details:
+
+| Topic                     | Decision                                                                                                                                                                                                                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ajv options               | Dialect 2020-12. `strictSchema: true`, so an unknown keyword fails generation. The other strict checks are off, because the vendored CWA schemas use patterns they reject and must not be edited. `allErrors: false`, so validation stops at the first failing keyword.                     |
+| Formats                   | `date-time` and `date` from `ajv-formats`, the two formats the schemas use                                                                                                                                                                                                                  |
+| `require()` in the output | Ajv's standalone output loads three helpers with `require()`, also in its ES module mode. The script rewrites each into an import of the same file: `ajv/dist/runtime/ucs2length.js`, `ajv/dist/runtime/equal.js`, `ajv-formats/dist/formats.js`. Generation fails if a `require(` remains. |
+| Dependencies              | `ajv` and `ajv-formats` are devDependencies. The three helper modules are bundled into the app.                                                                                                                                                                                             |
+| Size                      | The generated file is 405 KB of source and is excluded from Biome. Only a route that imports the loader carries it.                                                                                                                                                                         |
+
+Checked: the loader bundled alone by Vite contains no `eval(` and no `new Function`, and the bundle loads the three fixtures under Node. Not checked: the loader running in a browser under the document policy; no route imports it yet.
+
+## 2026-12-27 · Types are generated from the schemas
+
+`json-schema-to-typescript` writes `run-file.ts`, `snapshot.ts` and `trace.ts` in `app/lib/runfile/generated/`. References between CWA schemas are read from `schema/cwa/` by file name; the generator makes no network request. The files are committed. `pnpm check:generated` regenerates them in memory and exits with status 1 on a difference; CI and a unit test run it.
+
+| Topic            | Decision                                                                                                                                                                                                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Readonly         | Every property and array is `readonly`, because the loader freezes the run                                                                                                                                                                                                            |
+| Extra properties | An object whose schema does not forbid extra properties gets an index signature of `unknown`                                                                                                                                                                                          |
+| Candidate items  | An item in `snapshot.batches[].items[]` is typed as a record of `unknown`. CWA's snapshot schema checks only that an item is an object; the assembler checks its fields at admission and excludes a bad item with a reason code. Code that reads an item field checks its type first. |
+| Composition      | `app/lib/runfile/types.ts` joins the wrapper types to the CWA types, since the wrapper schema describes `cwa.snapshot` and `cwa.trace` only as objects                                                                                                                                |
+
+## 2026-12-27 · Loader behavior
+
+| Topic                   | Decision                                                                                                                                                                                                       |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Order of checks         | Size, UTF-8 decoding, JSON, `format`, `version`, wrapper schema, then each turn's snapshot and trace in turn order. The first failure is returned.                                                             |
+| Version                 | Checked before the schema, so a file of another major.minor is reported as unsupported instead of as a pattern failure. The loader reads `0.2.x`.                                                              |
+| Which issue is reported | Ajv can report several issues for one failure, for example each branch of an `anyOf`. The loader returns the one with the deepest path, and for a missing or unexpected property the path names that property. |
+| CWA failures            | The error carries `cwa.instancePath` and `cwa.schemaPath` exactly as the validator reported them. A schema path inside a referenced schema is relative to that schema.                                         |
+| Size limit              | 2 MiB (`MAX_RUN_FILE_BYTES`), measured on the fetched bytes. The largest fixture is 231 KB.                                                                                                                    |
+| Result                  | The run is deep-frozen.                                                                                                                                                                                        |
+| Invariants              | The loader does not run the thirteen invariants in `tools/check-run-files.mjs`. `pnpm check:runs` and `pnpm build` run them before a file can ship.                                                            |
+
+Not built in the loader: fetching a payload stored by `payload.href`, and a reader for `index.json`. No fixture uses `payload.href`, and no route reads either yet.
+
+## 2026-12-27 · Derived values
+
+`app/features/run/derive.ts` computes values from one turn and stores none. Points the rules left open, and how each was settled:
+
+| Point                                           | Decision                                                                                                                                                                               |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A repeated item id in a snapshot                | `candidates` keeps the first item with that id                                                                                                                                         |
+| A slot rendered more than once                  | One group per slot. `itemCount` counts distinct item ids; `tokens` counts every occurrence.                                                                                            |
+| "all included" in a group's meta                | Shown for a closed group only when no row in it is compressed and no excluded row names its slot. A group closed by hand can hold a compressed item, and the text would then be false. |
+| A bar part with zero tokens                     | No segment                                                                                                                                                                             |
+| A refused turn                                  | No segments and null totals. The marker position and label are still computed from the budget.                                                                                         |
+| An unknown reason code, slot or authority value | The lookup returns `undefined` and the caller shows the raw value                                                                                                                      |
+| Reason lines                                    | Returned as parts (`code`, `text`, `rule`, the authority role) so a component can style each part                                                                                      |
+
+Not built: the effective tier of an item (its own, the route's upgrade, or the slot default). It is first needed by the inspector.
+
+## 2026-12-27 · Run-file checks and the production gate
+
+| Topic                     | Decision                                                                                                                                                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check:runs`         | `scripts/check-runs.mjs fixtures`: the loader on every file, then `tools/check-run-files.mjs`, then a comparison of `index.json` with what the run files generate                                           |
+| Production gate           | `pnpm build` starts with `scripts/check-runs.mjs --require-recorded public/runs` and stops on a failure. Checked by placing a fixture in `public/runs`: the build exited with status 1 before prerendering. |
+| No run files              | A directory with no run files passes. `public/runs` holds none until recorded runs exist.                                                                                                                   |
+| Index                     | `scripts/build-index.mjs` writes `index.json` from the run files, sorted by file name. Its output for `fixtures/` is byte-identical to the file that was copied in.                                         |
+| Scripts import the loader | The scripts import `app/lib/runfile/load.ts` directly. Node strips the types; the loader uses erasable syntax only. This needs Node 22.18 or later, which `engines` already requires.                       |
+
+Open: the development server and the browser tests have to read `fixtures/`, while a production build must refuse them. No route reads a run file yet. Decide how a non-production build selects its run directory when the first such route is built.

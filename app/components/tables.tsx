@@ -15,7 +15,20 @@ function SlotCell({ slot }: { slot: string | undefined }) {
       {slot === undefined ? null : (
         <span className={cx(styles.cell, styles.slot)}>
           <SlotDot slot={slot} />
-          <span className={styles.slotId}>{slot}</span>
+          {/* A line may break after the plane's dot; the text is the slot id, unchanged. */}
+          <span className={styles.slotId}>
+            {slot.split(".").map((part, at) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one id, in order
+              <span key={at}>
+                {at === 0 ? null : (
+                  <>
+                    .<wbr />
+                  </>
+                )}
+                {part}
+              </span>
+            ))}
+          </span>
         </span>
       )}
     </td>

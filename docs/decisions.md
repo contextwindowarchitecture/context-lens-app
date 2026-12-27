@@ -396,13 +396,13 @@ The site has no logo. The wordmark is text. `app/assets/favicon.svg` is a rounde
 
 ## 2026-12-27 · Component changes for the static pages
 
-| Change                                                      | Reason                                                                                   |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `ItemRow` has a `still` form drawn as a `div`               | The landing hero has no scripts, so a row there must not be a button                     |
-| The receipt's payload disclosure starts open                | The screen specification asks for it                                                     |
-| The context bar's hidden table sits inside a hiding box     | A table ignores a width below its content's, which made a 390 pixel page scroll sideways |
-| The trace table keeps the slot dot beside a wrapped slot id | At the receipt's width the id wrapped under the dot                                      |
-| `HonestyStrip` has a `flush` form                           | The landing page sets it at the start of its container                                   |
+| Change                                                                                    | Reason                                                                                         |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `ItemRow` has a `still` form drawn as a `div`                                             | The landing hero has no scripts, so a row there must not be a button                           |
+| The receipt's payload disclosure starts open                                              | The screen specification asks for it                                                           |
+| The context bar's hidden table sits inside a hiding box                                   | A table ignores a width below its content's, which made a 390 pixel page scroll sideways       |
+| The trace table keeps the slot dot beside the slot id, and the id may break after its dot | At the receipt's width `governance.instructions` wrapped under the dot and broke inside a word |
+| `HonestyStrip` has a `flush` form                                                         | The landing page sets it at the start of its container                                         |
 
 Known: a refused turn with no excluded rows has a trace table with no body rows. The run view lists such a turn's candidates as "Offered, not rendered"; the receipt does not.
 

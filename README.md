@@ -175,6 +175,16 @@ States other than a loaded run:
 | The file fails validation               | The first failing field and what is wrong with it, and a button that loads the file again                                |
 | The id is not a slug, or no file has it | "No scenario has this id." and a link to `/scenarios`. The web server must answer 404 for a missing file under `/runs/`. |
 
+Window widths:
+
+| Width          | Run view                                                                                                                                                                        | Landing, picker, receipts   |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| 1280 and wider | As designed at 1440 by 900; the inspector starts open                                                                                                                           | As designed                 |
+| 768 to 1279    | The inspector starts collapsed, and the top bar's controls wrap to a second row when the title and the controls do not fit on one                                               | Grids wrap to fewer columns |
+| Under 768      | Not shown. The page reads "The run view needs a wider screen. Open the receipt for this turn instead." and links to that turn's receipt. Shortcuts and verification do not run. | One column                  |
+
+The two widths are the tokens `--cl-size-breakpoint-wide` and `--cl-size-breakpoint-narrow`. The view follows the window as it is resized; the address keeps the turn.
+
 ## Verification
 
 "Verify replay" runs these checks on the turn on screen, in this order:

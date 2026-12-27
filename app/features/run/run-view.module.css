@@ -17,12 +17,18 @@
   border-bottom: var(--cl-size-border) solid var(--cl-border-default);
 }
 
+/*
+ * Keeps the width of its content, so on a narrow window the controls wrap to a second row. On a
+ * phone the staged chip wraps below the title.
+ */
 .crumb {
   display: flex;
-  flex: 1;
+  flex: 1 0 auto;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--cl-space-2_5);
+  gap: var(--cl-space-1) var(--cl-space-2_5);
   min-width: 0;
+  max-width: 100%;
 }
 
 .slash {

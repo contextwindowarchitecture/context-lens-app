@@ -1,8 +1,17 @@
 // The run view's effects: loading the file, the address, the playback timer, verification and
 // keyboard shortcuts. Each hook connects the reducer to one part of the browser.
-import { type Dispatch, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type Dispatch,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
-import { tokenMs } from "../../components/token-value";
+import { tokenMs, tokenPx } from "../../components/token-value";
 import { runFileUrl } from "../../lib/paths";
 import { type LoadError, loadPayloadBytes, loadRunFile } from "../../lib/runfile/load";
 import type { RunFile, Turn } from "../../lib/runfile/types";
@@ -17,6 +26,25 @@ export type RunFileState =
   | { status: "ready"; run: RunFile; url: string }
   | { status: "invalid"; error: LoadError }
   | { status: "not-found" };
+
+/**
+ * True while the window is narrower than `--cl-size-breakpoint-narrow`. The run view is not shown
+ * below that width. Follows the window as it is resized or turned.
+ */
+export function useNarrowScreen(): boolean {
+  const query = useMemo(
+    () => window.matchMedia(`(width < ${tokenPx("--cl-size-breakpoint-narrow", 768)}px)`),
+    [],
+  );
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      query.addEventListener("change", notify);
+      return () => query.removeEventListener("change", notify);
+    },
+    [query],
+  );
+  return useSyncExternalStore(subscribe, () => query.matches);
+}
 
 /** A scenario id as the run-file schema defines it. Anything else names no run file. */
 const SCENARIO_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;

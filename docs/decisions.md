@@ -495,3 +495,20 @@ Open points:
 | Recordings are not byte-reproducible    | Times and the durations Python's test runner prints differ between recordings, so hashes of turns holding those logs differ too. Each recording is consistent with itself. |
 | Pi Durable's prompt                     | The scenario's two prompt sections come from Pi Durable's example. A different application on Pi Durable would send a different system prompt.                             |
 | A difference on Pi's side after a crash | Not observed. Pi Durable stores the conversation before it sends a request, and rebuilt the same request from it.                                                          |
+
+## 2026-12-27 · Tablet widths and the narrow-screen notice
+
+The design covers 1440 by 900 only. Widths below 1280 pixels were built from the breakpoint rules, without a drawing.
+
+| Point                                   | Decision                                                                                                                                                                                                                                                |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Under 768 pixels                        | The run route renders `RunViewNarrow` in place of `RunView`: the top bar with the scenario's title and the staged chip, then the sentence "The run view needs a wider screen. Open the receipt for this turn instead." The second sentence is the link. |
+| Which receipt                           | The turn the address names, read with the same rule as the run view: an absent or unknown turn is the first turn.                                                                                                                                       |
+| How the width is read                   | `useNarrowScreen` watches the media query `(width < 768px)`, built from `--cl-size-breakpoint-narrow`. A stylesheet cannot read a custom property in a media query, and hiding the shell with CSS would leave its shortcuts, timer and worker running.  |
+| Resizing                                | Crossing the width mounts or unmounts the run view. The address keeps the turn, the tab and the selected item; verification results and the pane widths start again.                                                                                    |
+| Loading, invalid file, unknown scenario | Unchanged under 768 pixels. Each is a short message that fits. The notice needs the loaded file to know the turn.                                                                                                                                       |
+| 768 to 1279 pixels                      | The breadcrumb keeps the width of its content, so the controls wrap to a second row when both do not fit. Before this change the breadcrumb shrank to nothing at 768 pixels and the controls covered the title.                                         |
+| Phone widths                            | The staged chip wraps below the title. The wordmark does not break across lines.                                                                                                                                                                        |
+| Static pages                            | No change was needed. Their grids already wrap, and the receipt's trace table scrolls inside its own box.                                                                                                                                               |
+
+Token added: `--cl-size-breakpoint-narrow`, 768px, read by script.

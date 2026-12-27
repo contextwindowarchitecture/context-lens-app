@@ -442,6 +442,25 @@ export function RunViewInvalid({
   );
 }
 
+/**
+ * Shown in place of the run view on a window narrower than `--cl-size-breakpoint-narrow`. Links to
+ * the receipt of the turn the address names, which is a static page that fits a narrow screen.
+ */
+export function RunViewNarrow({ run }: { run: RunFile }) {
+  const { turn } = parseUrlState(new URLSearchParams(window.location.search), run);
+  return (
+    <div className={styles.shell}>
+      <TopBar title={run.scenario.title} staged={run.scenario.staged} />
+      <main className={styles.message}>
+        <p>
+          The run view needs a wider screen.{" "}
+          <a href={receiptPath(run.scenario.id, turn)}>Open the receipt for this turn instead.</a>
+        </p>
+      </main>
+    </div>
+  );
+}
+
 /** No run file has this scenario id. */
 export function RunViewNotFound() {
   return (

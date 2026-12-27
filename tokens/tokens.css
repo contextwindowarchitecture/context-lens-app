@@ -201,6 +201,7 @@
   --cl-size-row-estimate: 40px;
   --cl-size-status-min: 260px;
   --cl-size-breakpoint-wide: 1280px;
+  --cl-size-breakpoint-narrow: 768px;
   --cl-size-share-width: 1200px;
   --cl-size-share-height: 630px;
   --cl-size-hero-text: 360px;

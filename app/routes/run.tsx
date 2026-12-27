@@ -1,6 +1,12 @@
 import { useEffect } from "react";
-import { useRunFile } from "../features/run/hooks";
-import { RunView, RunViewInvalid, RunViewLoading, RunViewNotFound } from "../features/run/RunView";
+import { useNarrowScreen, useRunFile } from "../features/run/hooks";
+import {
+  RunView,
+  RunViewInvalid,
+  RunViewLoading,
+  RunViewNarrow,
+  RunViewNotFound,
+} from "../features/run/RunView";
 import type { Route } from "./+types/run";
 
 export const meta: Route.MetaFunction = () => [{ title: "Run · Context Lens" }];
@@ -10,6 +16,7 @@ export const meta: Route.MetaFunction = () => [{ title: "Run · Context Lens" }]
 export default function Run({ params }: Route.ComponentProps) {
   const { scenarioId } = params;
   const [state, reload] = useRunFile(scenarioId);
+  const narrow = useNarrowScreen();
 
   const title = state.status === "ready" ? state.run.scenario.title : null;
   useEffect(() => {
@@ -24,6 +31,8 @@ export default function Run({ params }: Route.ComponentProps) {
     case "invalid":
       return <RunViewInvalid title="Run file not shown" error={state.error} onReload={reload} />;
     case "ready":
+      // The run view is not mounted on a narrow window, so its shortcuts and worker do not run.
+      if (narrow) return <RunViewNarrow run={state.run} />;
       // A different scenario starts from a new state.
       return <RunView key={state.url} run={state.run} runUrl={state.url} />;
   }

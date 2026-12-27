@@ -2,7 +2,7 @@ import type { Route } from "./+types/landing";
 
 export const meta: Route.MetaFunction = () => [{ title: "Context Lens" }];
 
-// Placeholder until M5 builds the landing page.
+// Placeholder until the landing page is built.
 export default function Landing() {
   return (
     <main>

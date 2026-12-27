@@ -1,7 +1,7 @@
 import type { Config } from "@react-router/dev/config";
 
-// Paths written to static HTML at build time. M5 replaces the placeholder
-// receipt with one path per turn of every run file.
+// Paths written to static HTML at build time. The placeholder receipt path
+// becomes one path per turn of every run file when receipts are built.
 const prerenderPaths = ["/", "/receipts/placeholder/1"];
 
 export default {

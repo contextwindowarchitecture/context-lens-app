@@ -12,10 +12,33 @@ import { readFileSync } from "node:fs";
 // Relative frequency of each character in English text, space included.
 // Both fonts are measured with the same weights, so only the ratio matters.
 const FREQUENCY = {
-  " ": 18.3, e: 10.38, t: 7.4, a: 6.67, o: 6.13, i: 5.69, n: 5.51, s: 5.17,
-  h: 4.98, r: 4.89, d: 3.47, l: 3.29, c: 2.27, u: 2.25, m: 1.97, w: 1.93,
-  f: 1.82, g: 1.65, y: 1.61, p: 1.58, b: 1.22, v: 0.8, k: 0.63, j: 0.13,
-  x: 0.12, q: 0.08, z: 0.06,
+  " ": 18.3,
+  e: 10.38,
+  t: 7.4,
+  a: 6.67,
+  o: 6.13,
+  i: 5.69,
+  n: 5.51,
+  s: 5.17,
+  h: 4.98,
+  r: 4.89,
+  d: 3.47,
+  l: 3.29,
+  c: 2.27,
+  u: 2.25,
+  m: 1.97,
+  w: 1.93,
+  f: 1.82,
+  g: 1.65,
+  y: 1.61,
+  p: 1.58,
+  b: 1.22,
+  v: 0.8,
+  k: 0.63,
+  j: 0.13,
+  x: 0.12,
+  q: 0.08,
+  z: 0.06,
 };
 
 function readTables(buffer) {
@@ -114,13 +137,17 @@ if (!webPath || fallbackPaths.length === 0) {
 
 const web = measure(webPath);
 console.log(`${webPath}`);
-console.log(`  unitsPerEm ${web.unitsPerEm}, ascent ${web.ascent}, descent ${web.descent}, lineGap ${web.lineGap}, average width ${web.averageWidth.toFixed(4)} em`);
+console.log(
+  `  unitsPerEm ${web.unitsPerEm}, ascent ${web.ascent}, descent ${web.descent}, lineGap ${web.lineGap}, average width ${web.averageWidth.toFixed(4)} em`,
+);
 for (const fallbackPath of fallbackPaths) {
   const fallback = measure(fallbackPath);
   const sizeAdjust = web.averageWidth / fallback.averageWidth;
   console.log(`fallback ${fallbackPath} (average width ${fallback.averageWidth.toFixed(4)} em)`);
   console.log(`  size-adjust: ${percent(sizeAdjust)};`);
   console.log(`  ascent-override: ${percent(web.ascent / web.unitsPerEm / sizeAdjust)};`);
-  console.log(`  descent-override: ${percent(Math.abs(web.descent) / web.unitsPerEm / sizeAdjust)};`);
+  console.log(
+    `  descent-override: ${percent(Math.abs(web.descent) / web.unitsPerEm / sizeAdjust)};`,
+  );
   console.log(`  line-gap-override: ${percent(web.lineGap / web.unitsPerEm / sizeAdjust)};`);
 }

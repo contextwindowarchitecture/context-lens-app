@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 import tokensHref from "../tokens/tokens.css?url";
-import geistHref from "./fonts/Geist-Variable.woff2?url";
 import type { Route } from "./+types/root";
+import geistHref from "./fonts/Geist-Variable.woff2?url";
 import baseHref from "./styles/base.css?url";
 import fontsHref from "./styles/fonts.css?url";
 

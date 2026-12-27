@@ -1,14 +1,12 @@
 import type { Route } from "./+types/receipt";
 
-// Runs at build time for each prerendered path. M5 replaces this with a
-// load of the scenario's run file.
+// Runs at build time for each prerendered path. It will load the scenario's
+// run file when receipts are built.
 export function loader({ params }: Route.LoaderArgs) {
   return { scenarioId: params.scenarioId, turn: Number(params.turn) };
 }
 
-export const meta: Route.MetaFunction = () => [
-  { title: "Receipt · Context Lens" },
-];
+export const meta: Route.MetaFunction = () => [{ title: "Receipt · Context Lens" }];
 
 // Placeholder that proves a dynamic path prerenders to a static file.
 export default function Receipt({ loaderData }: Route.ComponentProps) {

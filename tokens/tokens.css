@@ -12,6 +12,7 @@
   --cl-bg-control-active: #3f3f46;
   --cl-bg-tooltip: #27272a;
   --cl-bg-overlay: rgba(9, 9, 11, 0.86);
+  --cl-bg-progress-track: #27272a;
   --cl-border-default: #27272a;
   --cl-border-strong: #3f3f46;
   --cl-border-subtle: #1f1f23;
@@ -30,16 +31,25 @@
   --cl-accent-text-hover: #c7d2fe;
   --cl-accent-ring-soft: rgba(129, 140, 248, 0.35);
   --cl-accent-verifying-border: #6366f1;
+  --cl-accent-solid-hover: #5a52e8;
+  --cl-accent-solid-pressed: #645df0;
   --cl-inverse-bg: #fafafa;
+  --cl-inverse-bg-hover: #e4e4e7;
+  --cl-inverse-bg-pressed: #d4d4d8;
+  --cl-state-hover: rgba(250, 250, 250, 0.04);
+  --cl-state-pressed: rgba(250, 250, 250, 0.07);
   --cl-status-included-fg: #4ade80;
   --cl-status-included-bg: rgba(74, 222, 128, 0.12);
   --cl-status-included-border: rgba(74, 222, 128, 0.4);
   --cl-status-included-tint: rgba(74, 222, 128, 0.08);
   --cl-status-included-on-tint: #dcfce7;
+  --cl-status-included-border-strong: rgba(74, 222, 128, 0.45);
+  --cl-status-included-tint-soft: rgba(74, 222, 128, 0.06);
   --cl-status-compressed-fg: #fbbf24;
   --cl-status-compressed-bg: rgba(251, 191, 36, 0.12);
   --cl-status-compressed-border: rgba(251, 191, 36, 0.4);
   --cl-status-compressed-tint: rgba(251, 191, 36, 0.08);
+  --cl-status-compressed-border-strong: rgba(251, 191, 36, 0.5);
   --cl-status-excluded-fg: #cbd5e1;
   --cl-status-excluded-bg: rgba(148, 163, 184, 0.16);
   --cl-status-excluded-swatch: #94a3b8;
@@ -48,11 +58,16 @@
   --cl-status-refused-border: rgba(248, 113, 113, 0.5);
   --cl-status-refused-tint: rgba(248, 113, 113, 0.08);
   --cl-status-refused-on-tint: #fecaca;
+  --cl-status-refused-border-soft: rgba(248, 113, 113, 0.45);
+  --cl-status-refused-border-strong: rgba(248, 113, 113, 0.55);
+  --cl-status-refused-border-emphasis: rgba(248, 113, 113, 0.6);
+  --cl-status-refused-tint-soft: rgba(248, 113, 113, 0.07);
   --cl-status-injection-fg: #d8b4fe;
   --cl-status-injection-bg: rgba(192, 132, 252, 0.14);
   --cl-status-injection-border: rgba(192, 132, 252, 0.45);
   --cl-status-injection-outline: #c084fc;
   --cl-status-injection-on-tint: #e9d5ff;
+  --cl-status-injection-border-strong: rgba(192, 132, 252, 0.5);
   --cl-plane-governance: #7d9bf0;
   --cl-plane-state: #a3b86c;
   --cl-plane-evidence: #d77fa9;
@@ -73,6 +88,7 @@
   --cl-slot-margin-b: #2a2a2f;
   --cl-slot-reserved-a: #52525b;
   --cl-slot-reserved-b: #333338;
+  --cl-slot-reserved-swatch-a: #71717a;
   --cl-diff-remove-line: rgba(248, 113, 113, 0.12);
   --cl-diff-remove-word: rgba(248, 113, 113, 0.35);
   --cl-diff-remove-fg: #fecaca;
@@ -81,9 +97,12 @@
   --cl-diff-add-fg: #bbf7d0;
   --cl-slot-reserved: repeating-linear-gradient(135deg, var(--cl-slot-reserved-a) 0 4px, var(--cl-slot-reserved-b) 4px 8px);
   --cl-slot-margin: repeating-linear-gradient(90deg, var(--cl-slot-margin-a) 0 2px, var(--cl-slot-margin-b) 2px 4px);
+  --cl-slot-reserved-swatch: repeating-linear-gradient(135deg, var(--cl-slot-reserved-swatch-a) 0 2px, var(--cl-slot-reserved-b) 2px 4px);
 
   --cl-font-sans: 'Geist', 'Geist Fallback', 'Inter', system-ui, sans-serif;
   --cl-font-mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, monospace;
+  --cl-font-weight-medium: 500;
+  --cl-font-weight-semibold: 600;
   --cl-type-headline: 600 40px/48px var(--cl-font-sans);
   --cl-type-headline-tracking: -0.02em;
   --cl-type-title: 600 28px/36px var(--cl-font-sans);
@@ -96,14 +115,20 @@
   --cl-type-mono: 400 12px/18px var(--cl-font-mono);
   --cl-type-mono-tag: 400 12px/16px var(--cl-font-mono);
 
+  --cl-space-px: 1px;
   --cl-space-0_5: 2px;
+  --cl-space-0_75: 3px;
   --cl-space-1: 4px;
+  --cl-space-1_25: 5px;
   --cl-space-1_5: 6px;
+  --cl-space-1_75: 7px;
   --cl-space-2: 8px;
+  --cl-space-2_25: 9px;
   --cl-space-2_5: 10px;
   --cl-space-3: 12px;
   --cl-space-3_5: 14px;
   --cl-space-4: 16px;
+  --cl-space-4_5: 18px;
   --cl-space-5: 20px;
   --cl-space-6: 24px;
   --cl-space-7: 28px;
@@ -120,6 +145,7 @@
   --cl-radius-control: 6px;
   --cl-radius-card: 8px;
   --cl-radius-pill: 999px;
+  --cl-radius-progress: 3px;
 
   --cl-size-target-min: 44px;
   --cl-size-control-compact: 36px;
@@ -135,6 +161,41 @@
   --cl-size-container-landing: 1280px;
   --cl-size-container-receipt: 1040px;
   --cl-size-shell-min-height: 720px;
+  --cl-size-border: 1px;
+  --cl-size-border-thick: 2px;
+  --cl-size-border-ring: 1.5px;
+  --cl-size-icon-xs: 11px;
+  --cl-size-icon-sm: 12px;
+  --cl-size-icon-md: 14px;
+  --cl-size-icon: 16px;
+  --cl-size-icon-lg: 18px;
+  --cl-size-icon-xl: 20px;
+  --cl-size-dot: 8px;
+  --cl-size-swatch: 10px;
+  --cl-size-ring: 6px;
+  --cl-size-spinner: 8px;
+  --cl-size-halo: 3px;
+  --cl-size-copy-button: 32px;
+  --cl-size-group-heading: 30px;
+  --cl-size-excluded-toggle: 32px;
+  --cl-size-ghost-button: 40px;
+  --cl-size-progress: 6px;
+  --cl-size-skeleton: 34px;
+  --cl-size-sign-column: 10px;
+  --cl-size-grip-width: 3px;
+  --cl-size-grip-height: 28px;
+  --cl-size-marker-overshoot: 4px;
+  --cl-size-marker-legend: 12px;
+  --cl-size-row-indent: 18px;
+  --cl-size-label-column: 96px;
+  --cl-size-pane-min: 320px;
+  --cl-size-overlay-card: 440px;
+  --cl-size-icon-tile: 40px;
+  --cl-size-item-flex-basis: 140px;
+  --cl-size-tooltip-gap: 6px;
+  --cl-size-tooltip-max: 280px;
+
+  --cl-opacity-dimmed: 0.3;
 
   --cl-motion-duration-fast: 150ms;
   --cl-motion-duration-base: 220ms;
@@ -144,6 +205,8 @@
   --cl-motion-verify-step: 380ms;
   --cl-motion-playback-tick: 1800ms;
   --cl-motion-hero-loop: 20s;
+  --cl-motion-tooltip-delay: 300ms;
+  --cl-motion-copied-feedback: 2000ms;
   --cl-focus-outline: 2px solid #818cf8;
   --cl-focus-offset: 2px;
 }

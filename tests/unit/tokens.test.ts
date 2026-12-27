@@ -46,11 +46,24 @@ describe("tokens.css matches tokens.json", () => {
     }
   });
 
+  it("declares every opacity token", () => {
+    for (const [path, value] of leaves(group("opacity"), ["opacity"])) {
+      expect(declared.get(customProperty(path)), customProperty(path)).toBe(value);
+    }
+  });
+
   it("declares both font families, fallback families included", () => {
     const font = group("font") as { family: Record<string, string> };
     for (const [name, stack] of Object.entries(font.family)) {
       expect(declared.get(`--cl-font-${name}`)).toBe(stack);
       expect(stack).toContain("Fallback");
+    }
+  });
+
+  it("declares every font weight", () => {
+    const font = group("font") as { weight: Record<string, number> };
+    for (const [name, weight] of Object.entries(font.weight)) {
+      expect(declared.get(`--cl-font-weight-${name}`), name).toBe(String(weight));
     }
   });
 

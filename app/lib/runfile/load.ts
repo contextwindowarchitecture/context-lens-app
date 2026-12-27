@@ -7,7 +7,7 @@ import {
   validateSnapshot,
   validateTrace,
 } from "./generated/validators.js";
-import type { RunFile } from "./types";
+import type { Payload, RunFile } from "./types";
 
 export const RUN_FILE_FORMAT = "context-lens.run";
 /** The major.minor this build reads. */
@@ -170,14 +170,63 @@ export function parseRunFile(text: string): LoadResult {
   return { ok: true, run: deepFreeze(run) };
 }
 
+export interface LoadOptions {
+  readonly fetch?: typeof fetch;
+  readonly signal?: AbortSignal;
+  /**
+   * Called as the file downloads with the fraction received, 0 to 1. Called with null once when
+   * the server states no usable length, so the caller can show progress without a fraction.
+   */
+  readonly onProgress?: (fraction: number | null) => void;
+}
+
+/**
+ * The response body, read in chunks so progress can be reported. Stops reading once more than
+ * `limit` bytes arrived and returns what it has; the caller rejects the oversized result.
+ */
+async function readBody(
+  response: Response,
+  limit: number,
+  onProgress?: (fraction: number | null) => void,
+): Promise<Uint8Array> {
+  const reader = response.body?.getReader();
+  if (!reader) return new Uint8Array(await response.arrayBuffer());
+
+  // Content-Length counts encoded bytes, so it measures the body only when nothing is encoded.
+  const declared = Number(response.headers.get("content-length"));
+  const total =
+    !response.headers.get("content-encoding") && Number.isFinite(declared) && declared > 0
+      ? declared
+      : null;
+  onProgress?.(total === null ? null : 0);
+
+  const chunks: Uint8Array[] = [];
+  let received = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    received += value.byteLength;
+    if (total !== null) onProgress?.(Math.min(received / total, 1));
+    if (received > limit) {
+      await reader.cancel();
+      break;
+    }
+  }
+  const bytes = new Uint8Array(received);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
 /** Fetches a run file and parses it. Rejects only when `signal` aborts; every other failure is a result. */
-export async function loadRunFile(
-  url: string,
-  options: { readonly fetch?: typeof fetch; readonly signal?: AbortSignal } = {},
-): Promise<LoadResult> {
-  const { fetch: fetchFile = fetch, signal } = options;
+export async function loadRunFile(url: string, options: LoadOptions = {}): Promise<LoadResult> {
+  const { fetch: fetchFile = fetch, signal, onProgress } = options;
   let response: Response;
-  let bytes: ArrayBuffer;
+  let bytes: Uint8Array;
   try {
     response = await fetchFile(url, signal ? { signal } : {});
     if (!response.ok) {
@@ -188,7 +237,7 @@ export async function loadRunFile(
         message: `file: the server answered ${response.status}`,
       });
     }
-    bytes = await response.arrayBuffer();
+    bytes = await readBody(response, MAX_RUN_FILE_BYTES, onProgress);
   } catch (error) {
     if (signal?.aborted) throw error;
     return fail({ kind: "fetch", path: "", message: "file: could not be fetched" });
@@ -197,7 +246,7 @@ export async function loadRunFile(
     return fail({
       kind: "size",
       path: "",
-      message: `file: is ${bytes.byteLength} bytes; the limit is ${MAX_RUN_FILE_BYTES}`,
+      message: `file: is larger than the limit of ${MAX_RUN_FILE_BYTES} bytes`,
     });
   }
   let text: string;
@@ -207,4 +256,57 @@ export async function loadRunFile(
     return fail({ kind: "encoding", path: "", message: "file: is not valid UTF-8" });
   }
   return parseRunFile(text);
+}
+
+export type PayloadBytesResult =
+  | { readonly ok: true; readonly bytes: Uint8Array }
+  | { readonly ok: false; readonly message: string };
+
+/**
+ * The stored payload's bytes: `payload.text` as UTF-8, or the file `payload.href` names.
+ * `href` must be a relative URL that resolves to the origin of `base`, the run file's own URL,
+ * and the file must be exactly `payload.bytes` long. Rejects only when `signal` aborts.
+ */
+export async function loadPayloadBytes(
+  payload: Payload,
+  base: string,
+  options: Pick<LoadOptions, "fetch" | "signal"> = {},
+): Promise<PayloadBytesResult> {
+  if (payload.text !== undefined)
+    return { ok: true, bytes: new TextEncoder().encode(payload.text) };
+  const { href } = payload;
+  if (href === undefined) return { ok: false, message: "payload: has neither text nor href" };
+
+  const baseUrl = new URL(base);
+  let target: URL | undefined;
+  // A scheme, a leading "//" or a backslash would let the value name another origin.
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(href) && !/^\s*[/\\]{2}/.test(href) && !href.includes("\\")) {
+    try {
+      target = new URL(href, baseUrl);
+    } catch {
+      target = undefined;
+    }
+  }
+  if (!target || target.origin !== baseUrl.origin) {
+    return { ok: false, message: "payload.href: must be a relative URL on this origin" };
+  }
+
+  const { fetch: fetchFile = fetch, signal } = options;
+  try {
+    const response = await fetchFile(target.href, signal ? { signal } : {});
+    if (!response.ok) {
+      return { ok: false, message: `payload.href: the server answered ${response.status}` };
+    }
+    const bytes = await readBody(response, payload.bytes);
+    if (bytes.byteLength !== payload.bytes) {
+      return {
+        ok: false,
+        message: `payload.href: the file is not ${payload.bytes} bytes long, as payload.bytes states`,
+      };
+    }
+    return { ok: true, bytes };
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return { ok: false, message: "payload.href: could not be fetched" };
+  }
 }

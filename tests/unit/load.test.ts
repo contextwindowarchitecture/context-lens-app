@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   fieldName,
+  loadPayloadBytes,
   loadRunFile,
   MAX_RUN_FILE_BYTES,
   parseRunFile,
@@ -196,6 +197,45 @@ describe("fetching", () => {
     expect(result).toMatchObject({ ok: false, error: { kind: "size" } });
   });
 
+  it("reports the fraction received when the server states a length", async () => {
+    const text = fixtureText("overflow");
+    const length = String(new TextEncoder().encode(text).byteLength);
+    const fractions: (number | null)[] = [];
+    const result = await loadRunFile("/runs/overflow.run.json", {
+      fetch: serve(text, { headers: { "content-length": length } }),
+      onProgress: (fraction) => fractions.push(fraction),
+    });
+    expect(result.ok).toBe(true);
+    expect(fractions[0]).toBe(0);
+    expect(fractions.at(-1)).toBe(1);
+    expect(fractions.every((f, i) => f !== null && f >= (fractions[i - 1] ?? 0))).toBe(true);
+  });
+
+  it("reports progress without a fraction when the length is missing or the body is encoded", async () => {
+    for (const headers of [{}, { "content-length": "10", "content-encoding": "gzip" }]) {
+      const fractions: (number | null)[] = [];
+      const result = await loadRunFile("/runs/overflow.run.json", {
+        fetch: serve(fixtureText("overflow"), { headers }),
+        onProgress: (fraction) => fractions.push(fraction),
+      });
+      expect(result.ok).toBe(true);
+      expect(fractions).toEqual([null]);
+    }
+  });
+
+  it("stops reading a body that passes the size limit", async () => {
+    let pulled = 0;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled++;
+        controller.enqueue(new Uint8Array(256 * 1024));
+      },
+    });
+    const result = await loadRunFile("/runs/endless.run.json", { fetch: serve(endless) });
+    expect(result).toMatchObject({ ok: false, error: { kind: "size" } });
+    expect(pulled).toBeLessThan(16);
+  });
+
   it("rejects bytes that are not UTF-8", async () => {
     const result = await loadRunFile("/runs/binary.run.json", {
       fetch: serve(new Uint8Array([0x7b, 0xff, 0xfe, 0x7d])),
@@ -225,5 +265,79 @@ describe("fieldName", () => {
     expect(fieldName("/route_policy/slots/evidence.tool_results/a~1b")).toBe(
       'route_policy.slots["evidence.tool_results"]["a/b"]',
     );
+  });
+});
+
+describe("loadPayloadBytes", () => {
+  const base = "https://lens.example/runs/big.run.json";
+  const stored = new TextEncoder().encode("payload bytes é");
+  const linked = (href: string) => ({
+    encoding: "utf-8" as const,
+    bytes: stored.byteLength,
+    sha256: "0".repeat(64),
+    href,
+  });
+  const serveAt =
+    (seen: string[], body: BodyInit | null = stored, init?: ResponseInit): typeof fetch =>
+    async (input) => {
+      seen.push(String(input));
+      return new Response(body, init);
+    };
+
+  it("encodes payload.text as UTF-8 without fetching", async () => {
+    const seen: string[] = [];
+    const result = await loadPayloadBytes(
+      { encoding: "utf-8", bytes: 3, sha256: "0".repeat(64), text: "é!" },
+      base,
+      { fetch: serveAt(seen) },
+    );
+    expect(result).toEqual({ ok: true, bytes: new Uint8Array([0xc3, 0xa9, 0x21]) });
+    expect(seen).toEqual([]);
+  });
+
+  it("fetches a relative href against the run file's URL", async () => {
+    const seen: string[] = [];
+    const result = await loadPayloadBytes(linked("payloads/big-3.txt"), base, {
+      fetch: serveAt(seen),
+    });
+    expect(result).toEqual({ ok: true, bytes: stored });
+    expect(seen).toEqual(["https://lens.example/runs/payloads/big-3.txt"]);
+  });
+
+  it.each([
+    "https://other.example/p.txt",
+    "//other.example/p.txt",
+    "\\\\other.example\\p.txt",
+    "/\\other.example/p.txt",
+    "javascript:alert(1)",
+    "data:text/plain,x",
+  ])("refuses %s without fetching", async (href) => {
+    const seen: string[] = [];
+    const result = await loadPayloadBytes(linked(href), base, { fetch: serveAt(seen) });
+    expect(result).toEqual({
+      ok: false,
+      message: "payload.href: must be a relative URL on this origin",
+    });
+    expect(seen).toEqual([]);
+  });
+
+  it("reports a missing file, a file of another length, and a network failure", async () => {
+    const missing = await loadPayloadBytes(linked("p.txt"), base, {
+      fetch: serveAt([], "Not found", { status: 404 }),
+    });
+    expect(missing).toEqual({ ok: false, message: "payload.href: the server answered 404" });
+
+    const longer = await loadPayloadBytes(linked("p.txt"), base, {
+      fetch: serveAt([], new Uint8Array(stored.byteLength + 1)),
+    });
+    expect(longer.ok).toBe(false);
+    expect(!longer.ok && longer.message).toContain("is not 16 bytes long");
+
+    const failed = await loadPayloadBytes(linked("p.txt"), base, {
+      fetch: async () => {
+        throw new TypeError("network");
+      },
+    });
+    expect(failed).toEqual({ ok: false, message: "payload.href: could not be fetched" });
   });
 });

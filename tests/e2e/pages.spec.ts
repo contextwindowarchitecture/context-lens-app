@@ -21,11 +21,12 @@ interface Run {
     title: string;
     annotations: unknown[];
     cwa: {
+      snapshot: { batches: { items: { id: string }[] }[] };
       trace: {
         result: { hash: string; input_tokens: number } | null;
         budget: { input: number };
         refused: { bool: boolean; reason: string | null };
-        included: unknown[];
+        included: { item_id: string }[];
         excluded: { item_id: string; reason: string; stage: string }[];
       };
     };
@@ -157,7 +158,35 @@ test.describe("receipts with JavaScript disabled, 390 pixels wide", () => {
       await expect(page.getByRole("heading", { name: "Assembler hashes" })).toHaveCount(0);
       await expect(page.getByRole("group", { name: "Hash table" })).toHaveCount(0);
       await expect(page.getByText(/^sha256 /)).toHaveCount(0);
+
+      // Every candidate the trace names in no row is listed as offered, in snapshot order.
+      const { snapshot, trace } = turn.cwa;
+      const named = new Set([...trace.included, ...trace.excluded].map((row) => row.item_id));
+      const offered = snapshot.batches
+        .flatMap((batch) => batch.items.map((item) => item.id))
+        .filter((id) => !named.has(id));
+      expect(offered.length).toBeGreaterThan(0);
+      await expect(
+        page.getByRole("heading", {
+          level: 3,
+          name: `Offered, not rendered · ${offered.length} items`,
+        }),
+      ).toBeVisible();
+      const rows = page
+        .getByRole("list")
+        .filter({ hasText: offered[0] ?? "" })
+        .getByRole("listitem");
+      await expect(rows).toHaveCount(offered.length);
+      for (const [at, id] of offered.entries()) await expect(rows.nth(at)).toContainText(id);
+      // Plain content: a page without scripts has nothing to press there.
+      await expect(rows.getByRole("button")).toHaveCount(0);
+      expect(await overflow(page)).toBe(0);
     }
+  });
+
+  test("an assembled turn's receipt has no offered list", async ({ page }) => {
+    await page.goto("/receipts/prompt-injection/3");
+    await expect(page.getByRole("heading", { name: /^Offered, not rendered/ })).toHaveCount(0);
   });
 
   test("the receipts index lists every turn and links to its receipt", async ({

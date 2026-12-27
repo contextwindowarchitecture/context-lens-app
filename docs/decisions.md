@@ -404,7 +404,7 @@ The site has no logo. The wordmark is text. `app/assets/favicon.svg` is a rounde
 | The trace table keeps the slot dot beside the slot id, and the id may break after its dot | At the receipt's width `governance.instructions` wrapped under the dot and broke inside a word |
 | `HonestyStrip` has a `flush` form                                                         | The landing page sets it at the start of its container                                         |
 
-Known: a refused turn with no excluded rows has a trace table with no body rows. The run view lists such a turn's candidates as "Offered, not rendered"; the receipt does not.
+A refused turn's receipt lists its offered candidates under the trace table, as the run view does: every candidate that no included or excluded row names, in snapshot order, under the heading "Offered, not rendered". The rows are `ItemRow` in its `still` form. Without the list, a refused turn with no excluded rows showed a trace table with no body rows and named no item. The screen specification asks only for the excluded rows in the table; the list is an addition to it.
 
 ## 2026-12-27 · Tokens added for the static pages
 

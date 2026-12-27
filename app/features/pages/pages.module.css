@@ -387,6 +387,21 @@
   font: var(--cl-type-mono);
 }
 
+.subTitle {
+  margin-top: var(--cl-space-2);
+  font: var(--cl-type-subhead);
+}
+
+/* The candidates of a refused turn, under its trace table. */
+.offered {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-1_5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .turnList {
   display: flex;
   flex-direction: column;

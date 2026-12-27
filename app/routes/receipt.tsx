@@ -4,6 +4,7 @@ import { ScriptedCopyButton } from "../components/CopyButton";
 import { cx } from "../components/cx";
 import { HashPill } from "../components/HashPill";
 import { Icon } from "../components/Icon";
+import { ItemRow } from "../components/ItemRow";
 import { PayloadBlock } from "../components/PayloadBlock";
 import { RefusalPanel } from "../components/panels";
 import { SlotLegend } from "../components/SlotLegend";
@@ -13,8 +14,15 @@ import { shareMeta } from "../features/pages/meta";
 import styles from "../features/pages/pages.module.css";
 import { ReceiptHeader } from "../features/pages/ReceiptHeader";
 import { turnView } from "../features/pages/turn-view.server";
-import { barSegments, markerLabel, markerPosition, readout } from "../features/run/derive";
+import {
+  barSegments,
+  markerLabel,
+  markerPosition,
+  offeredList,
+  readout,
+} from "../features/run/derive";
 import { runFileHref, runTurnPath, trustedRepositoryUrl } from "../lib/paths";
+import { count } from "../lib/runfile/format";
 import type { RouteHandle } from "../route-handle";
 import type { Route } from "./+types/receipt";
 
@@ -52,6 +60,8 @@ export default function Receipt({ loaderData }: Route.ComponentProps) {
   const repository = trustedRepositoryUrl(provenance.cwa.specRepository);
   const specification = `${provenance.cwa.spec} · ${provenance.cwa.specCommit}`;
   const profile = trace.profile;
+  // On a refused turn the trace names no item the assembler was given and did not exclude.
+  const offered = trace.refused.bool ? offeredList(snapshot, trace) : [];
 
   return (
     <div className={styles.page}>
@@ -100,6 +110,20 @@ export default function Receipt({ loaderData }: Route.ComponentProps) {
         <section className={styles.receiptSection}>
           <h2 className={styles.sectionTitle}>Trace</h2>
           <TraceTable turn={turn} />
+          {offered.length === 0 ? null : (
+            <>
+              <h3 className={styles.subTitle}>
+                Offered, not rendered · {count(offered.length, "item")}
+              </h3>
+              <ul className={styles.offered}>
+                {offered.map((candidate) => (
+                  <li key={candidate.id}>
+                    <ItemRow kind="offered" candidate={candidate} still />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </section>
 
         {hash === undefined || payloadText === null ? (

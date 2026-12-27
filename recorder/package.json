@@ -1,0 +1,19 @@
+{
+  "name": "context-lens-recorder",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Records Context Lens run files by running Pi against a scripted model, with and without the CWA extension.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@12.28.0",
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "dependencies": {
+    "@contextwindowarchitecture/assembler": "0.0.3",
+    "@earendil-works/chord": "1.12.0",
+    "@earendil-works/pi-ai": "1.12.0",
+    "@earendil-works/pi-coding-agent": "1.12.0",
+    "@earendil-works/pi-durable": "1.12.0"
+  }
+}

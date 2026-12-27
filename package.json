@@ -21,7 +21,8 @@
     "check:runs": "node scripts/check-runs.mjs fixtures",
     "check:generated": "node scripts/generate-runfile-code.mjs --check",
     "generate": "node scripts/generate-runfile-code.mjs",
-    "build:index": "node scripts/build-index.mjs fixtures"
+    "build:index": "node scripts/build-index.mjs fixtures",
+    "record": "node recorder/record.mjs"
   },
   "dependencies": {
     "@contextwindowarchitecture/assembler": "0.0.3",

@@ -1,0 +1,180 @@
+// Runs one scenario on the Pi coding agent against the scripted model and writes what happened
+// to `<work>/<side>.capture.json`. Runs as its own process, from the folder Pi is installed in.
+//
+// Usage: node run-coding-agent.mjs <scenario module> <pi|cwa> <work folder>
+import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import {
+  createAgentSession,
+  DefaultResourceLoader,
+  ModelRuntime,
+  SessionManager,
+  SettingsManager,
+} from "@earendil-works/pi-coding-agent";
+import { createCwaExtension } from "../cwa/extension.mjs";
+import { startScriptedServer } from "../scripted-server.mjs";
+import { installedPackage, isSummaryRequest, writeRepo } from "./shared.mjs";
+
+const [scenarioPath, side, work] = process.argv.slice(2);
+const scenario = (await import(pathToFileURL(scenarioPath).href)).default;
+const PROVIDER = "scripted";
+
+const cwd = join(work, "repo");
+const agentDir = join(work, "agent");
+for (const folder of [cwd, agentDir, join(work, `${side}-state`)]) {
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder, { recursive: true });
+}
+writeRepo(cwd, scenario.repo);
+
+// The scripted model. Main requests take the scenario's replies in order; a request Pi makes to
+// summarize older messages takes the scenario's `compactionSummary`.
+let next = 0;
+const server = await startScriptedServer({
+  windows: Object.fromEntries(
+    Object.entries(scenario.models).map(([id, limits]) => [id, limits.contextWindow]),
+  ),
+  reply(body, call) {
+    if (isSummaryRequest(body)) {
+      call.kind = "summary";
+      return { text: scenario.compactionSummary };
+    }
+    call.kind = "main";
+    const step = scenario.calls[next];
+    if (!step) throw new Error(`The scenario has no reply for main request ${next + 1}.`);
+    call.step = next;
+    next += 1;
+    return (side === "pi" ? step.piReply : step.cwaReply) ?? step.reply;
+  },
+});
+
+writeFileSync(
+  join(agentDir, "models.json"),
+  JSON.stringify({
+    providers: {
+      [PROVIDER]: {
+        baseUrl: server.url,
+        api: "anthropic-messages",
+        apiKey: "scripted",
+        models: Object.entries(scenario.models).map(([id, limits]) => ({
+          id,
+          name: limits.name,
+          reasoning: false,
+          input: ["text"],
+          contextWindow: limits.contextWindow,
+          maxTokens: limits.maxTokens,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        })),
+      },
+    },
+  }),
+);
+
+// With the extension the assembler fits each call, so Pi's own compaction is off on that run.
+const settings = side === "cwa" ? { compaction: { enabled: false } } : scenario.settings;
+const settingsManager = SettingsManager.inMemory({ ...settings, retry: { enabled: false } });
+const modelRuntime = await ModelRuntime.create({
+  modelsPath: join(agentDir, "models.json"),
+  authPath: join(agentDir, "auth.json"),
+});
+
+const events = [];
+const hooks = [];
+const cwa =
+  side === "cwa"
+    ? createCwaExtension({
+        stateDir: join(work, "cwa-state"),
+        models: scenario.models,
+        scope: { tenant: "context-lens", session: scenario.id },
+      })
+    : null;
+
+/** Pi alone: records compaction. With CWA: also replaces each provider request. */
+function extension(api) {
+  let pending = null;
+  api.on("session_before_compact", (event) => {
+    pending = {
+      reason: event.reason,
+      summarizedMessages:
+        event.preparation.messagesToSummarize.length + event.preparation.turnPrefixMessages.length,
+    };
+  });
+  api.on("session_compact", () => {
+    events.push({ kind: "compaction", afterCall: server.calls.length, ...pending });
+  });
+  if (!cwa) return;
+  let current = null;
+  api.on("before_provider_request", async (event, ctx) => {
+    const result = await cwa.handle(event.payload);
+    hooks.push({ call: result.call, outcome: result.outcome, reason: result.reason ?? null });
+    if (result.outcome === "refused") {
+      // Nothing is sent. Stopping the run is how the refusal reaches the user.
+      ctx.abort();
+      return undefined;
+    }
+    current = result.call;
+    return result.request;
+  });
+  api.on("after_provider_response", () => {
+    if (current !== null) cwa.answered(current);
+    current = null;
+  });
+}
+
+const resourceLoader = new DefaultResourceLoader({
+  cwd,
+  agentDir,
+  settingsManager,
+  noExtensions: true,
+  noSkills: true,
+  noPromptTemplates: true,
+  noThemes: true,
+  extensionFactories: [extension],
+});
+await resourceLoader.reload();
+
+const firstModel = scenario.steps[0].model ?? Object.keys(scenario.models)[0];
+const { session } = await createAgentSession({
+  cwd,
+  agentDir,
+  modelRuntime,
+  model: modelRuntime.getModel(PROVIDER, firstModel),
+  settingsManager,
+  resourceLoader,
+  sessionManager: SessionManager.inMemory(cwd),
+});
+await session.bindExtensions({});
+
+const steps = [];
+for (const step of scenario.steps) {
+  if (step.model) await session.setModel(modelRuntime.getModel(PROVIDER, step.model));
+  const record = {
+    prompt: step.prompt,
+    model: step.model ?? firstModel,
+    firstCall: server.calls.length + 1,
+    error: null,
+  };
+  try {
+    await session.prompt(step.prompt);
+  } catch (error) {
+    record.error = String(error?.message ?? error);
+  }
+  steps.push(record);
+}
+
+writeFileSync(
+  join(work, `${side}.capture.json`),
+  JSON.stringify({
+    side,
+    runtime: installedPackage("@earendil-works/pi-coding-agent"),
+    settings,
+    calls: server.calls,
+    events,
+    hooks,
+    steps,
+  }),
+);
+if (cwa) cpSync(join(work, "cwa-state"), join(work, "cwa-snapshots"), { recursive: true });
+await server.close();
+process.exit(0);

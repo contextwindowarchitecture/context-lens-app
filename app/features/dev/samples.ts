@@ -7,6 +7,8 @@ import type { VerifyStatus } from "../../components/VerifyStrip";
 import { receiptPath } from "../../lib/paths";
 import { slotIds } from "../../lib/runfile/contract";
 import type { RunFile, SlotId, Snapshot, Trace, Turn } from "../../lib/runfile/types";
+import { chips, hashPillState, statusLine } from "../verify/status";
+import { IDLE, type VerifyState } from "../verify/verify";
 
 export const FIXTURE_IDS = ["prompt-injection", "overflow", "crash-resume"] as const;
 export type FixtureId = (typeof FIXTURE_IDS)[number];
@@ -55,12 +57,6 @@ export function elevenSlots(turn: Turn): { snapshot: Snapshot; trace: Trace } {
   };
 }
 
-/** "PY", "PY and TS", "PY, RS and GO". */
-function listOf(names: readonly string[]): string {
-  if (names.length < 2) return names.join("");
-  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-}
-
 type Chip = LanguageChipProps & { id: string };
 
 export interface VerifySample {
@@ -74,100 +70,98 @@ export interface VerifySample {
   diffHref?: string;
 }
 
-/** The six states of the verify strip, for an assembled turn and a refused turn of the fixtures. */
+/**
+ * The six states of the verify strip, for an assembled turn and a refused turn of the fixtures.
+ * Each sample is a verification state written by hand; the sentences and chips come from the
+ * same functions the run view uses.
+ */
 export function verifySamples(run: RunFile, assembled: Turn, refusedRun: RunFile, refused: Turn) {
+  const hash = assembled.cwa.trace.result?.hash ?? null;
   const results = assembled.cwa.assemblerResults;
-  const chip = (state: Chip["state"], id: string, short: string): Chip => ({
-    id,
-    short,
-    state,
-    hash: results[id]?.hash ?? null,
-  });
-  const all = (state: Chip["state"]) =>
-    run.assemblers.map(({ id, short }) => chip(state, id, short));
-  const total = run.assemblers.length;
-  // The assembler that also runs in the browser.
-  const local = run.assemblers.find(({ id }) => id === "typescript") ?? run.assemblers[0];
-  const others = run.assemblers.filter((assembler) => assembler !== local);
-  const last = run.assemblers[run.assemblers.length - 1] ?? local;
-  const payloadHash = assembled.cwa.payload?.sha256 ?? null;
-  const receiptHref = receiptPath(run.scenario.id, assembled.index);
-  const base = { verifyDisabled: false, payloadHash, hashState: "idle", receiptHref } as const;
+  const last = run.assemblers[run.assemblers.length - 1];
+  const allMatch = Object.fromEntries(run.assemblers.map(({ id }) => [id, "match" as const]));
+  const checked = { payload: "match", computedHash: hash } as const;
 
-  const localAt = run.assemblers.indexOf(local);
-  const samples: VerifySample[] = [
+  // A copy of the turn in which the last assembler recorded another hash.
+  const lastResult = last ? results[last.id] : undefined;
+  const differing: Turn =
+    last && lastResult
+      ? {
+          ...assembled,
+          cwa: {
+            ...assembled.cwa,
+            assemblerResults: {
+              ...results,
+              [last.id]: { ...lastResult, hash: reversed(lastResult.hash ?? "") },
+            },
+          },
+        }
+      : assembled;
+
+  const states: { name: string; turn: Turn; state: VerifyState }[] = [
+    { name: "Idle", turn: assembled, state: IDLE },
     {
-      ...base,
-      name: "Idle",
-      chips: all("idle"),
-      status: {
-        tone: "muted",
-        text: `Recorded by ${total} assemblers. Not recomputed in this session yet.`,
-      },
-    },
-    {
-      ...base,
       name: "Running (sample: no check is running)",
-      chips: run.assemblers.map(({ id, short }, index) =>
-        chip(index < localAt ? "match" : index === localAt ? "checking" : "idle", id, short),
-      ),
-      status: { tone: "muted", text: `Re-assembling the snapshot with ${local.short}…` },
-      verifyDisabled: true,
-      hashState: "verifying",
+      turn: assembled,
+      state: { ...IDLE, ...checked, phase: "running", current: { kind: "reassemble" } },
     },
     {
-      ...base,
       name: "Verified (sample: nothing was recomputed)",
-      chips: run.assemblers.map(({ id, short }) => ({
-        ...chip("match", id, short),
-        source: id === local.id ? "recomputed" : "recorded",
-      })),
-      status: {
-        tone: "ok",
-        text: `Recomputed here: the payload hashes to the recorded value, and ${local.short} re-assembled the snapshot to the same bytes. ${listOf(others.map(({ short }) => short))} recorded the same hash.`,
+      turn: assembled,
+      state: {
+        ...IDLE,
+        ...checked,
+        phase: "verified",
+        reassembly: "match",
+        reassembledHash: hash,
+        assemblers: allMatch,
       },
-      hashState: "verified",
     },
     {
-      ...base,
       name: "Verified, comparison only (sample: nothing was recomputed)",
-      chips: all("match"),
-      status: {
-        tone: "ok",
-        text: `The payload hashes to the recorded value. All ${total} assemblers recorded the same hash. Not re-assembled in this browser.`,
+      turn: assembled,
+      state: {
+        ...IDLE,
+        ...checked,
+        phase: "verified",
+        reassembly: "unavailable",
+        assemblers: allMatch,
       },
-      hashState: "verified",
     },
     {
-      ...base,
-      name: `Mismatch (sample: the hash shown for ${last.short} is the recorded one reversed)`,
-      chips: run.assemblers.map(({ id, short }) =>
-        id === last.id
-          ? { ...chip("mismatch", id, short), hash: reversed(results[id]?.hash ?? "") }
-          : chip("match", id, short),
-      ),
-      status: { tone: "bad", text: `Mismatch: ${last.short} recorded a different hash.` },
-      diffHref: "#tabs",
-    },
-    {
-      name: "Refused turn",
-      chips: refusedRun.assemblers.map(({ id, short }) => ({
-        id,
-        short,
-        state: "refused",
-        hash: null,
-        refusedReason: refused.cwa.assemblerResults[id]?.refusedReason ?? null,
-      })),
-      status: {
-        tone: "muted",
-        text: `Refused with ${refused.cwa.trace.refused.reason} by all ${refusedRun.assemblers.length} assemblers. There is no payload to hash.`,
+      name: `Mismatch (sample: the hash shown for ${last?.short} is the recorded one reversed)`,
+      turn: differing,
+      state: {
+        ...IDLE,
+        ...checked,
+        phase: "mismatch",
+        reassembly: "match",
+        reassembledHash: hash,
+        assemblers: last ? { ...allMatch, [last.id]: "mismatch" } : allMatch,
+        failures: last ? [{ kind: "recorded", assemblerId: last.id }] : [],
       },
-      verifyDisabled: true,
-      payloadHash: null,
-      hashState: "idle",
-      receiptHref: receiptPath(refusedRun.scenario.id, refused.index),
     },
   ];
+
+  const samples: VerifySample[] = states.map(({ name, turn, state }) => ({
+    name,
+    chips: chips(run, turn, state),
+    status: statusLine(run, turn, state),
+    verifyDisabled: state.phase === "running",
+    payloadHash: turn.cwa.payload?.sha256 ?? null,
+    hashState: hashPillState(state),
+    receiptHref: receiptPath(run.scenario.id, turn.index),
+    ...(state.phase === "mismatch" ? { diffHref: "#tabs" } : {}),
+  }));
+  samples.push({
+    name: "Refused turn",
+    chips: chips(refusedRun, refused, IDLE),
+    status: statusLine(refusedRun, refused, IDLE),
+    verifyDisabled: true,
+    payloadHash: null,
+    hashState: "idle",
+    receiptHref: receiptPath(refusedRun.scenario.id, refused.index),
+  });
   return samples;
 }
 

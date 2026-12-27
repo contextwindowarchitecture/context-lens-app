@@ -61,23 +61,31 @@ export function useUrlState(run: RunFile, state: RunViewState, dispatch: Dispatc
   const location = useLocation();
   const navigationType = useNavigationType();
   const navigate = useNavigate();
-  const search = useRef(location.search);
-  search.current = location.search;
+  // The search the address has, or will have once the navigations already requested arrive. The
+  // router reports a navigation a render later, so `location.search` alone can be one step behind.
+  const address = useRef(location.search);
+  // The last location read into the state. The first one was read by the caller.
+  const read = useRef(location);
+  // True after Back or Forward: the next write corrects the entry in place and adds none.
+  const correcting = useRef(false);
 
-  // State to address. Runs when the state changes, never because the address did.
   const wanted = urlSearch(state, run);
   const { history } = state;
   useEffect(() => {
-    if (wanted === search.current) return;
-    navigate({ search: wanted }, { replace: history === "replace", preventScrollReset: true });
-  }, [wanted, history, navigate]);
-
-  // Address to state, for Back and Forward only.
-  useEffect(() => {
-    if (navigationType !== "POP") return;
-    const url = parseUrlState(new URLSearchParams(location.search), run);
-    dispatch({ type: "url/sync", ...url });
-  }, [location.search, navigationType, run, dispatch]);
+    // Back or Forward: the address leads. The state follows on the next render.
+    if (navigationType === "POP" && read.current !== location) {
+      read.current = location;
+      address.current = location.search;
+      correcting.current = true;
+      dispatch({ type: "url/sync", ...parseUrlState(new URLSearchParams(location.search), run) });
+      return;
+    }
+    if (wanted === address.current) return;
+    address.current = wanted;
+    const replace = history === "replace" || correcting.current;
+    correcting.current = false;
+    navigate({ search: wanted }, { replace, preventScrollReset: true });
+  }, [location, navigationType, wanted, history, run, dispatch, navigate]);
 }
 
 /** Sends one tick per playback interval while playing. A change of speed keeps playing. */

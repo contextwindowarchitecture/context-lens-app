@@ -168,6 +168,7 @@ export function CwaPaneBody({ run, turn, state, dispatch, payload }: CwaPaneBody
             text={payload.text}
             renderer={trace.context.renderer}
             bytes={turn.cwa.payload?.bytes ?? 0}
+            sectionHeading="h3"
           />
         ) : payload?.status === "failed" ? (
           <p className={cx(styles.verdict, styles.bad)}>

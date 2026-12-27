@@ -19,13 +19,21 @@ interface PayloadBlockProps {
   bytes: number;
   /** On the receipt the block sits inside a disclosure titled with the byte count. */
   collapsible?: boolean;
+  /** The heading level of the section names: one below the heading the block sits under. */
+  sectionHeading?: "h3" | "h4";
 }
 
 /**
  * The real payload. A structured renderer's text is shown as System, Tools and Messages sections,
  * with a Raw checkbox that shows the exact text. Any other renderer's text is one mono block.
  */
-export function PayloadBlock({ text, renderer, bytes, collapsible = false }: PayloadBlockProps) {
+export function PayloadBlock({
+  text,
+  renderer,
+  bytes,
+  collapsible = false,
+  sectionHeading: SectionHeading = "h4",
+}: PayloadBlockProps) {
   const sections = payloadSections(text, renderer);
   let body: ReactNode;
   if (sections === null) {
@@ -42,7 +50,7 @@ export function PayloadBlock({ text, renderer, bytes, collapsible = false }: Pay
         <div className={styles.sections}>
           {sections.map(({ name, entries }) => (
             <section key={name} className={styles.section}>
-              <h4 className={styles.sectionName}>{sectionLabels[name]}</h4>
+              <SectionHeading className={styles.sectionName}>{sectionLabels[name]}</SectionHeading>
               {entries.map((entry, index) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: entries are a fixed list and may repeat an id
                 <div key={index} className={styles.entry}>

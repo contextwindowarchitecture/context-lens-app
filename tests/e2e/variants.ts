@@ -54,3 +54,96 @@ export async function serveRun(page: Page, scenarioId: string, run: Json): Promi
     route.fulfill({ contentType: "application/json", body: JSON.stringify(run) }),
   );
 }
+
+const find = (snapshot: Json, producer: string): Json =>
+  snapshot.batches.find((batch: Json) => batch.producer.id === producer);
+
+/**
+ * Prompt injection with one more assembler removed and, on turn 3, an item in a slot no fixture
+ * places: `evidence.knowledge`.
+ */
+export function extraSlotRun(): Json {
+  const run = fixture("prompt-injection");
+  withoutAssembler(run, "go");
+  reassemble(run, 3, (snapshot) => {
+    snapshot.profile.placement.splice(6, 0, { slot: "evidence.knowledge", wrap: "xml:knowledge" });
+    snapshot.route_policy.producers["tool-runner"].slots.push("evidence.knowledge");
+    find(snapshot, "tool-runner").items.push({
+      id: "doc:style-guide",
+      slot: "evidence.knowledge",
+      source: "search:docs/style.md",
+      source_version: `sha256:${"ab".repeat(32)}`,
+      authority: "reference_only",
+      trust: "unverified",
+      relevance: 0.9,
+      freshness: "2026-11-18T16:12:55Z",
+      body: "Use four spaces. Keep lines under 100 characters.\n",
+      lineage: "verbatim",
+      injection_risk: "untrusted_content",
+    });
+  });
+  return run;
+}
+
+/**
+ * Prompt injection with, on turn 3, `history` more history items and one tool result of
+ * `lines` lines, on both sides. The budget is raised so that every item is included.
+ */
+export function largeRun(history: number, lines: number): Json {
+  const run = fixture("prompt-injection");
+  const turn = run.turns[2];
+  const log = Array.from({ length: lines }, (_, line) => `line ${line + 1}: PASSED test_${line}`);
+  const messages = Array.from({ length: history }, (_, at) => ({
+    role: at % 2 === 0 ? "user" : "assistant",
+    text: `Earlier message ${at + 1} of ${history}.`,
+  }));
+
+  reassemble(run, 3, (snapshot) => {
+    snapshot.budget.input = 400_000;
+    find(snapshot, "conversation").items.unshift(
+      ...messages.map(({ role, text }, at) => ({
+        id: `turn:early-${at + 1}`,
+        slot: "interaction.history",
+        source: `turn:early-${at + 1}`,
+        source_version: "1",
+        authority: role === "user" ? "user" : "untrusted",
+        trust: "unverified",
+        freshness: "2026-11-18T16:00:00Z",
+        body: text,
+        lineage: role === "user" ? "verbatim" : "generated",
+        injection_risk: "untrusted_content",
+      })),
+    );
+    find(snapshot, "tool-runner").items.push({
+      id: "obs:long-log",
+      slot: "evidence.tool_results",
+      source: "bash:pytest -v",
+      source_version: `sha256:${"cd".repeat(32)}`,
+      authority: "observation",
+      trust: "unverified",
+      freshness: "2026-11-18T16:12:55Z",
+      body: log.join("\n"),
+      lineage: "verbatim",
+      injection_risk: "untrusted_content",
+    });
+  });
+
+  // The same content in Pi's request: the messages before the tool results, the log after them.
+  const { blocks } = turn.pi;
+  const firstResult = blocks.findIndex((block: Json) => block.group === "tool_results");
+  blocks.splice(
+    firstResult,
+    0,
+    ...messages.map(({ role, text }) => ({ group: "messages", kind: "block", role, text })),
+  );
+  blocks.push({
+    group: "tool_results",
+    kind: "block",
+    role: "tool_result · bash:pytest -v",
+    text: log.join("\n"),
+  });
+  for (const annotation of turn.annotations) {
+    if (annotation.piBlock >= firstResult) annotation.piBlock += history;
+  }
+  return run;
+}

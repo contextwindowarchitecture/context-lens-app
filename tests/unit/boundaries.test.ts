@@ -53,12 +53,17 @@ describe("data layer boundaries", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("inside lib/runfile only the loader and the payload reader parse JSON", () => {
+  it("inside lib/runfile only the loader, the payload reader and the index reader parse JSON", () => {
     const parsers = sourceFiles
       .filter((file) => file.startsWith(join(appDir, "lib/runfile/")))
       .filter((file) => !file.includes("/generated/"))
       .filter((file) => /JSON\s*\.\s*parse/.test(readFileSync(file, "utf8")))
       .map((file) => relative(root, file));
-    expect(parsers.sort()).toEqual(["app/lib/runfile/load.ts", "app/lib/runfile/payload.ts"]);
+    expect(parsers.sort()).toEqual([
+      "app/lib/runfile/load.ts",
+      "app/lib/runfile/payload.ts",
+      // Reads index.json while the site is built; run files still go through the loader.
+      "app/lib/runfile/runs.server.ts",
+    ]);
   });
 });

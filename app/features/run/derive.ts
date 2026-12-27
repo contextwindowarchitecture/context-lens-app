@@ -143,12 +143,17 @@ export function markerLabel(trace: Trace): string {
   return `Input budget ${formatNumber(trace.budget.input)}`;
 }
 
+/** "488 of 8,192 input tokens", or "No payload: refused". */
+export function tokensReadout(trace: Trace): string {
+  if (trace.result === null) return "No payload: refused";
+  return `${formatNumber(trace.result.input_tokens)} of ${formatNumber(trace.budget.input)} input tokens`;
+}
+
 /** "488 of 8,192 input tokens · 10% margin", or "No payload: refused". */
 export function readout(trace: Trace): string {
-  if (trace.result === null) return "No payload: refused";
   const margin = trace.budget.margin_percent;
-  const text = `${formatNumber(trace.result.input_tokens)} of ${formatNumber(trace.budget.input)} input tokens`;
-  return margin === undefined ? text : `${text} · ${margin}% margin`;
+  const text = tokensReadout(trace);
+  return trace.result === null || margin === undefined ? text : `${text} · ${margin}% margin`;
 }
 
 /** An item can direct the model's behavior only with authority `governing` or `user`. */
@@ -451,4 +456,41 @@ export function piBlocks(turn: Turn): PiBlockView[] {
     startsGroup: all[index - 1]?.group !== block.group,
     annotations: turn.annotations.filter((annotation) => annotation.piBlock === index),
   }));
+}
+
+/**
+ * How many of the run's assemblers recorded the reference result: its payload hash, or on a
+ * refused turn its refusal reason. This compares recorded values; it recomputes nothing.
+ */
+export function agreement(run: RunFile, turn: Turn): { agree: number; of: number } {
+  const { trace, assemblerResults } = turn.cwa;
+  const agree = run.assemblers.filter(({ id }) => {
+    const result = assemblerResults[id];
+    if (!result) return false;
+    return trace.result === null
+      ? result.refusedReason === trace.refused.reason
+      : result.hash === trace.result.hash;
+  }).length;
+  return { agree, of: run.assemblers.length };
+}
+
+/** "4 of 4 assemblers produced identical bytes", or on a refused turn "All 4 assemblers refused with the same reason." */
+export function agreementText(run: RunFile, turn: Turn): string {
+  const { agree, of } = agreement(run, turn);
+  if (turn.cwa.trace.result !== null)
+    return `${agree} of ${of} assemblers produced identical bytes`;
+  return agree === of
+    ? `All ${of} assemblers refused with the same reason.`
+    : `${agree} of ${of} assemblers refused with the same reason.`;
+}
+
+/** "Recorded" when both sides were captured from a running agent; "Fixture" otherwise. */
+export function runKind(run: RunFile): "Recorded" | "Fixture" {
+  const { cwa, pi } = run.provenance;
+  return cwa.kind === "recorded" && pi.kind === "recorded" ? "Recorded" : "Fixture";
+}
+
+/** "Recorded run with a scripted model." The wording follows the file's provenance. */
+export function runNote(run: RunFile): string {
+  return `${runKind(run)} run with a ${run.provenance.model.kind} model.`;
 }

@@ -1,0 +1,20 @@
+Context Lens
+Copyright 2026 Melvin Hillsman
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes third-party material:
+
+Context Window Architecture specification
+  Location: schema/cwa/
+  JSON Schemas and contract data copied unmodified from
+  https://github.com/contextwindowarchitecture/contextwindowarchitecture
+  at the commit recorded in schema/cwa/cwa.lock.json.
+  Copyright 2026 Melvin Hillsman
+  License: Apache License, Version 2.0 (schema/cwa/LICENSE, schema/cwa/NOTICE)
+
+Geist and Geist Mono typefaces, version 1.10.0
+  Location: app/fonts/
+  Source: https://github.com/vercel/geist-font
+  Copyright (c) 2023 Vercel, in collaboration with basement.studio
+  License: SIL Open Font License, Version 1.1 (app/fonts/LICENSE.txt)

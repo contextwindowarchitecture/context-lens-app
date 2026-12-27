@@ -3,6 +3,7 @@ import {
   assemblersAgree,
   barSegments,
   candidates,
+  effectiveTier,
   excludedList,
   excludedReason,
   filledFields,
@@ -13,15 +14,19 @@ import {
   killEnabled,
   markerLabel,
   markerPosition,
+  offeredList,
   readout,
+  reasonText,
   replayIdentical,
   scale,
+  scenarioMarker,
   slotGroups,
   slotOrder,
   slotTokens,
   totals,
   verifyAvailable,
 } from "../../app/features/run/derive";
+import { authorityRole, reason } from "../../app/lib/runfile/contract";
 import { truncateHash } from "../../app/lib/runfile/format";
 import type { RunFile, Turn } from "../../app/lib/runfile/types";
 import { loadFixture, type ScenarioId, scenarioIds } from "./fixtures";
@@ -181,9 +186,11 @@ describe("context bar", () => {
     expect(slots).toHaveLength(6);
   });
 
-  it("has no segments on a refused turn, and keeps the marker", () => {
+  it("keeps only Reserved output on a refused turn, and keeps the marker", () => {
     const { snapshot, trace } = turnOf("overflow", 4).cwa;
-    expect(barSegments(snapshot, trace)).toEqual([]);
+    expect(barSegments(snapshot, trace)).toEqual([
+      { kind: "reserved", tokens: 512, fraction: 512 / 704 },
+    ]);
     expect(markerPosition(trace)).toBe(192 / 704);
     expect(markerLabel(trace)).toBe("Input budget 192");
   });
@@ -321,6 +328,26 @@ describe("slot groups", () => {
 });
 
 describe("reason lines", () => {
+  it("writes an annotated line as the role's published name and text, then the fixed sentence", () => {
+    const entries = slotGroups(turnOf("prompt-injection", 3)).flatMap((group) => group.entries);
+    const annotated = entries.find((entry) => entry.row.item_id === "obs:call_2");
+    if (!annotated) throw new Error("fixture changed");
+    const role = authorityRole("observation");
+    expect(reasonText(includedReason(annotated))).toBe(
+      `${role?.name}. ${role?.text} Wording gives no authority (R-7).`,
+    );
+  });
+
+  it("writes an excluded line as code, published text and requirement", () => {
+    const row = turnOf("overflow", 2).cwa.trace.excluded[0];
+    if (!row) throw new Error("fixture changed");
+    const published = reason("over_budget");
+    expect(reasonText(excludedReason(row))).toBe(
+      `over_budget · ${published?.text} · ${published?.rule}`,
+    );
+    expect(reasonText(excludedReason({ ...row, reason: "not_a_code" }))).toBe("not_a_code");
+  });
+
   it("states a compression with its variant and method", () => {
     const entries = slotGroups(turnOf("overflow", 2)).flatMap((group) => group.entries);
     const compressed = entries.find((entry) => entry.row.item_id === "obs:call_3");
@@ -416,5 +443,65 @@ describe("run-level rules", () => {
       },
     };
     expect(assemblersAgree(otherReason)).toBe(false);
+  });
+});
+
+describe("effective tier and offered items", () => {
+  const turn = turnOf("overflow", 2);
+  const byId = candidates(turn.cwa.snapshot);
+  const pick = (id: string) => {
+    const candidate = byId.get(id);
+    if (!candidate) throw new Error("fixture changed");
+    return candidate;
+  };
+
+  it("uses the item's own tier, else the slot default", () => {
+    const item = pick("obs:call_3");
+    const own = item.item.tier;
+    expect(effectiveTier(turn.cwa.snapshot, item)).toBe(
+      typeof own === "string" ? own : "compressible",
+    );
+    expect(effectiveTier(turn.cwa.snapshot, pick("policy:system"))).toBe("protected");
+  });
+
+  it("applies a route upgrade only when it is higher than the slot default", () => {
+    const item = pick("obs:call_3");
+    const bare = { ...item, item: { ...item.item, tier: undefined } };
+    const withUpgrades = (tier_upgrades: Record<string, "compressible" | "protected">) => ({
+      ...turn.cwa.snapshot,
+      route_policy: { ...turn.cwa.snapshot.route_policy, tier_upgrades },
+    });
+    expect(effectiveTier(withUpgrades({ "evidence.tool_results": "protected" }), bare)).toBe(
+      "protected",
+    );
+    expect(
+      effectiveTier(
+        withUpgrades({ "governance.instructions": "compressible" }),
+        pick("policy:system"),
+      ),
+    ).toBe("protected");
+  });
+
+  it("lists every candidate of a refused turn as offered, and none of an assembled turn", () => {
+    const refused = turnOf("overflow", 4).cwa;
+    expect(offeredList(refused.snapshot, refused.trace)).toHaveLength(
+      candidates(refused.snapshot).size,
+    );
+    const assembled = turnOf("prompt-injection", 3).cwa;
+    expect(offeredList(assembled.snapshot, assembled.trace)).toEqual([]);
+  });
+});
+
+describe("scenario marker", () => {
+  it("is the marker each fixture is about", () => {
+    expect(scenarioMarker(loadFixture("prompt-injection"))).toBe("injection");
+    expect(scenarioMarker(loadFixture("overflow"))).toBe("refusal");
+    expect(scenarioMarker(loadFixture("crash-resume"))).toBe("crash");
+  });
+
+  it("is null for a run whose turns carry no such marker", () => {
+    const run = loadFixture("overflow");
+    const plain = { ...run, turns: run.turns.filter((turn) => turn.marker !== "refusal") };
+    expect(scenarioMarker(plain)).toBeNull();
   });
 });

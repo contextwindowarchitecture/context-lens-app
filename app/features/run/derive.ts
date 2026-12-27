@@ -104,12 +104,15 @@ export type Segment =
 /**
  * Bar segments, left to right: one per placed slot with tokens, Wrappers, Margin, free space,
  * Reserved output. A part with no tokens has no segment. `fraction` is `tokens / scale`.
- * A refused turn has no segments.
+ * A refused turn has the Reserved output segment only: no payload exists to count.
  */
 export function barSegments(snapshot: Snapshot, trace: Trace): Segment[] {
   const sums = totals(trace);
-  if (!sums) return [];
   const width = scale(trace);
+  if (!sums) {
+    const tokens = trace.budget.reserved_output;
+    return tokens > 0 ? [{ kind: "reserved", tokens, fraction: tokens / width }] : [];
+  }
   const bySlot = slotTokens(trace);
   const segments: Segment[] = [];
   for (const slot of slotOrder(snapshot)) {
@@ -312,6 +315,55 @@ export function includedReason(entry: ItemEntry): ReasonLine {
     };
   }
   return { kind: "eligibility", text: row.eligibility };
+}
+
+/**
+ * The reason line as one string. Excluded: code, published text and requirement joined by " · ".
+ * Annotated: the role's published name, its published text, then the fixed sentence.
+ */
+export function reasonText(line: ReasonLine): string {
+  if (line.kind === "excluded")
+    return [line.code, line.text, line.rule].filter((part) => part !== undefined).join(" · ");
+  if (line.kind === "annotated" && line.authority)
+    return `${line.authority.name}. ${line.authority.text} ${line.text}.`;
+  return line.kind === "annotated" ? `${line.text}.` : line.text;
+}
+
+const TIER_RANK = { droppable: 0, compressible: 1, protected: 2 } as const;
+export type Tier = keyof typeof TIER_RANK;
+
+const isTier = (value: unknown): value is Tier =>
+  typeof value === "string" && Object.hasOwn(TIER_RANK, value);
+
+/**
+ * An item's effective tier: its own, else the higher of the route's upgrade for the slot and the
+ * slot default. Undefined when the item names no known slot.
+ */
+export function effectiveTier(snapshot: Snapshot, candidate: Candidate): Tier | undefined {
+  const { tier, slot } = candidate.item;
+  if (isTier(tier)) return tier;
+  if (typeof slot !== "string") return undefined;
+  const upgrade: unknown = snapshot.route_policy.tier_upgrades?.[slot];
+  const base = defaultsFor(slot)?.tier;
+  if (!isTier(base)) return isTier(upgrade) ? upgrade : undefined;
+  return isTier(upgrade) && TIER_RANK[upgrade] > TIER_RANK[base] ? upgrade : base;
+}
+
+/** Candidates that no included or excluded row names, in snapshot order: offered on a refused turn, not rendered. */
+export function offeredList(snapshot: Snapshot, trace: Trace): Candidate[] {
+  const named = new Set([...trace.included, ...trace.excluded].map((row) => row.item_id));
+  return [...candidates(snapshot).values()].filter((candidate) => !named.has(candidate.id));
+}
+
+const SCENARIO_MARKERS = ["crash", "refusal", "injection"] as const;
+
+/**
+ * The marker a scenario card shows: the first of crash, refusal and injection that any turn
+ * carries. Null when no turn carries one of them.
+ */
+export function scenarioMarker(run: RunFile): (typeof SCENARIO_MARKERS)[number] | null {
+  const present = new Set(run.turns.map((turn) => turn.marker));
+  return SCENARIO_MARKERS.find((marker) => present.has(marker)) ?? null;
 }
 
 /** Kill is offered on the turn a kill fault follows, while the overlay is closed. */

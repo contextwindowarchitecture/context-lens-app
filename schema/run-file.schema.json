@@ -137,7 +137,8 @@
         "trace": { "type": "object", "description": "The reference assembler's trace, verbatim, including trace_id and timings, which may differ between runs. Validate against schema/cwa/trace.schema.json." },
         "payload": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/payload" }] },
         "assemblerResults": { "type": "object", "minProperties": 1, "additionalProperties": { "$ref": "#/$defs/assemblerResult" }, "description": "One entry per declared assembler id." },
-        "modelOutput": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/modelOutput" }] }
+        "modelOutput": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/modelOutput" }] },
+        "request": { "description": "Optional, since 0.2.1. The provider request Pi sent on the run with the CWA extension, as the model's server received it. Its system texts, tool definitions and message are the payload's entries. Absent on a refused turn: nothing was sent.", "type": "object" }
       }
     },
     "payload": {

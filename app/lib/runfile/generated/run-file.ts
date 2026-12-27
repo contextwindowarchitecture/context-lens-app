@@ -206,6 +206,12 @@ export interface Cwa {
     readonly [k: string]: AssemblerResult;
   };
   readonly modelOutput: null | ModelOutput;
+  /**
+   * Optional, since 0.2.1. The provider request Pi sent on the run with the CWA extension, as the model's server received it. Its system texts, tool definitions and message are the payload's entries. Absent on a refused turn: nothing was sent.
+   */
+  readonly request?: {
+    readonly [k: string]: unknown;
+  };
 }
 export interface AssemblerResult {
   readonly outcome: "assembled" | "refused";

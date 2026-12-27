@@ -111,6 +111,39 @@ function check(file) {
         err(`${at}.cwa.trace`, "assembled but does not fit budget.input with its margin (R-16)");
     }
 
+    // The request Pi sent with the extension carries the payload's texts and nothing else the
+    // model reads: one system block per system entry, one tool per tools entry, one message.
+    const sent = t.cwa.request;
+    if (sent !== undefined) {
+      if (refused) err(`${at}.cwa.request`, "is present on a refused turn");
+      else if (typeof payload.text === "string") {
+        const rendered = JSON.parse(payload.text);
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        if (
+          !same(
+            (sent.system ?? []).map((b) => b.text),
+            rendered.system.map((e) => e.text),
+          )
+        )
+          err(`${at}.cwa.request.system`, "differs from the payload's system entries");
+        if (
+          !same(
+            sent.tools ?? [],
+            rendered.tools.map((e) => JSON.parse(e.text)),
+          )
+        )
+          err(`${at}.cwa.request.tools`, "differs from the payload's tools entries");
+        const messages = (sent.messages ?? []).map((m) => ({
+          role: m.role,
+          content:
+            typeof m.content === "string" ? m.content : m.content.map((b) => b.text).join(""),
+        }));
+        const expected = rendered.messages.map((m) => ({ role: m.role, content: m.content }));
+        if (!same(messages, expected))
+          err(`${at}.cwa.request.messages`, "differs from the payload's message");
+      }
+    }
+
     for (const id of asmIds) {
       const r = assemblerResults[id];
       if (!r) {

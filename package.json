@@ -14,7 +14,9 @@
     "build": "react-router build",
     "typecheck": "react-router typegen && tsc",
     "lint": "biome check .",
-    "format": "biome check --write ."
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "test:e2e": "react-router build && playwright test"
   },
   "dependencies": {
     "react": "^19.3.1",

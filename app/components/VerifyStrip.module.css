@@ -3,7 +3,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--cl-space-2) var(--cl-space-3);
-  padding: var(--cl-space-2) var(--cl-space-4);
+  padding: var(--cl-space-2_5) var(--cl-space-4);
 }
 
 .chips {
@@ -21,7 +21,7 @@
 }
 
 .status {
-  flex: 1 1 var(--cl-size-pane-min);
+  flex: 1 1 var(--cl-size-status-min);
   min-width: 0;
   color: var(--cl-text-muted);
   font: var(--cl-type-small);

@@ -254,8 +254,8 @@ export function CwaPaneBody({ run, turn, state, dispatch, payload }: CwaPaneBody
           </SlotGroup>
         );
       })}
-      {excludedGroup}
       {modelOutput ? <ModelReplyCard output={modelOutput} /> : null}
+      {excludedGroup}
     </>
   );
 }

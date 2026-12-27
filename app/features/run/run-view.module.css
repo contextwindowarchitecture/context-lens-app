@@ -71,7 +71,7 @@
 
 .turnLabel {
   flex: none;
-  font-weight: var(--cl-font-weight-semibold);
+  font-weight: var(--cl-font-weight-medium);
 }
 
 .turnTitle {
@@ -133,6 +133,7 @@
   align-items: baseline;
   gap: 0 var(--cl-space-2);
   padding: var(--cl-space-2_5) var(--cl-space-4);
+  border-bottom: var(--cl-size-border) solid var(--cl-border-subtle);
 }
 
 .paneTitle {

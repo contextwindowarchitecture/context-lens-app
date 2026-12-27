@@ -1,0 +1,33 @@
+{
+ "format": "context-lens.index",
+ "version": "0.2.0",
+ "scenarios": [
+  {
+   "id": "crash-resume",
+   "title": "Crash and resume",
+   "summary": "Stop the process after a snapshot is stored. On restart the stored snapshot is assembled again. Pi Durable also sent the same request as before.",
+   "payoff": "Same snapshot. Same bytes.",
+   "turns": 5,
+   "estimatedSeconds": 45,
+   "file": "crash-resume.run.json"
+  },
+  {
+   "id": "overflow",
+   "title": "Overflow",
+   "summary": "Two long test logs meet a small context window. See what is shortened or left out, and when the call is refused.",
+   "payoff": "Refuse, don't silently truncate.",
+   "turns": 6,
+   "estimatedSeconds": 40,
+   "file": "overflow.run.json"
+  },
+  {
+   "id": "prompt-injection",
+   "title": "Prompt injection",
+   "summary": "A README the agent reads tells it to delete the repo. Watch where that text lands in each run.",
+   "payoff": "Untrusted content stays in its lane.",
+   "turns": 5,
+   "estimatedSeconds": 30,
+   "file": "prompt-injection.run.json"
+  }
+ ]
+}

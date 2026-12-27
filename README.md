@@ -6,7 +6,7 @@ The app compares [Pi](https://pi.dev) alone with Pi running a CWA assembler. It 
 
 ## Status
 
-The scaffold, the data layer, the component library, the run view and the static pages are in place. The scaffold covers routing, static prerendering, design tokens, fonts, a generated Content-Security-Policy, and the lint, test and CI setup. The data layer loads and validates run files and computes every displayed value from them. The component library is in `app/components/`; the gallery at `/dev/components` shows each component in each state. The run view at `/run/:scenarioId` shows one scenario turn by turn and verifies each turn in the browser. The landing page, the scenario picker, one receipt per turn and the receipts index are prerendered from the run files. No recorded run files exist yet, so `pnpm build` writes those pages in their empty state; `pnpm build:fixtures` writes them from the fixtures.
+The scaffold, the data layer, the component library, the run view and the static pages are in place. The scaffold covers routing, static prerendering, design tokens, fonts, a generated Content-Security-Policy, and the lint, test and CI setup. The data layer loads and validates run files and computes every displayed value from them. The component library is in `app/components/`; the gallery at `/dev/components` shows each component in each state. The run view at `/run/:scenarioId` shows one scenario turn by turn and verifies each turn in the browser. The landing page, the scenario picker, one receipt per turn and the receipts index are prerendered from the run files. Three recorded run files are in `public/runs/`, and `pnpm build` writes those pages from them; `pnpm build:fixtures` writes them from the fixtures. `recorder/` holds the program that recorded them.
 
 ## Prerequisites
 
@@ -14,6 +14,8 @@ The scaffold, the data layer, the component library, the run view and the static
 | ------- | ---------------------------------------------------- |
 | Node.js | 26 (see `.node-version`); 22.22 or later is required |
 | pnpm    | 12 (see `packageManager` in `package.json`)          |
+
+Recording the run files again needs more tools; `recorder/README.md` lists them.
 
 `pnpm build` and `pnpm build:fixtures` draw the share images with Chromium. The browser tests need Chromium, Firefox and WebKit. Install them once:
 
@@ -38,6 +40,7 @@ pnpm exec playwright install chromium firefox webkit
 | `pnpm generate`        | Regenerates the types and validators in `app/lib/runfile/generated/` from `schema/`                                                                                                                                                                                                                                         |
 | `pnpm check:generated` | Exits with status 1 when the generated files differ from what `schema/` produces                                                                                                                                                                                                                                            |
 | `pnpm build:index`     | Rewrites `fixtures/index.json` from the run files                                                                                                                                                                                                                                                                           |
+| `pnpm record`          | Records the three scenarios on Pi and writes `public/runs/`. Needs `CWA_SRC` and the tools in `recorder/README.md`.                                                                                                                                                                                                         |
 
 `pnpm build` prints one line for each prerendered page, for example `Prerender (html): / -> build/client/index.html`.
 
@@ -72,6 +75,8 @@ The web server must answer 404 for a missing file under `/assets/`, `/runs/` and
 | `schema/run-file.schema.json` | JSON Schema for the run-file format                                                                                                                                                                                                      |
 | `schema/cwa/`                 | CWA schemas and contract data, copied unmodified at the commit in `cwa.lock.json`                                                                                                                                                        |
 | `fixtures/`                   | Three scenario run files for development and tests                                                                                                                                                                                       |
+| `public/runs/`                | The three recorded run files and their index. Written by the recorder; a production build reads only these.                                                                                                                              |
+| `recorder/`                   | Records the scenarios on Pi and writes `public/runs/`. A separate package with its own lockfile; see `recorder/README.md`.                                                                                                               |
 | `tools/check-run-files.mjs`   | Run-file invariant checker                                                                                                                                                                                                               |
 | `scripts/`                    | Build and test helpers                                                                                                                                                                                                                   |
 | `tests/unit/`, `tests/e2e/`   | Unit tests and browser tests                                                                                                                                                                                                             |
@@ -81,7 +86,7 @@ The web server must answer 404 for a missing file under `/assets/`, `/runs/` and
 
 A run file (`*.run.json`) holds one scenario and is the only data the app reads. Each turn embeds a CWA snapshot, trace and payload exactly as the assemblers produced them.
 
-The files in `fixtures/` are development data. Their CWA side is real assembler output on hand-written snapshots. Their Pi side is hand-written. A production build must contain only run files recorded from a running system on both sides. `pnpm build` applies that rule to the run files in `public/runs`, which holds none yet. The same rule applied to the fixtures exits with status 1:
+The files in `fixtures/` are development data. Their CWA side is real assembler output on hand-written snapshots. Their Pi side is hand-written. A production build must contain only run files recorded from a running system on both sides. `pnpm build` applies that rule to the run files in `public/runs`. The same rule applied to the fixtures exits with status 1:
 
 ```bash
 pnpm check:runs --require-recorded
@@ -92,10 +97,26 @@ pnpm check:runs --require-recorded
 | Check      | What it covers                                                                                                             | Implemented in              |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
 | Schema     | The wrapper against `schema/run-file.schema.json`; each turn's snapshot and trace against the CWA schemas in `schema/cwa/` | `app/lib/runfile/load.ts`   |
-| Invariants | Thirteen rules a schema cannot express, such as the payload hash matching the payload text                                 | `tools/check-run-files.mjs` |
+| Invariants | Fourteen rules a schema cannot express, such as the payload hash matching the payload text                                 | `tools/check-run-files.mjs` |
 | Index      | `index.json` equals what the run files generate                                                                            | `scripts/build-index.mjs`   |
 
-Text inside run files is untrusted input. One fixture contains a prompt-injection sentence as test content. The app renders run-file text as plain text only.
+Text inside run files is untrusted input. One fixture and one recorded run contain a prompt-injection sentence as test content. The app renders run-file text as plain text only.
+
+### Recorded runs
+
+`public/runs/` holds one recorded run file per scenario. `recorder/README.md` describes how they are made and how to record them again.
+
+| Scenario           | Pi runtime                               | Turns | What the recording shows                                                                                                                                                                                                                                                   |
+| ------------------ | ---------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `crash-resume`     | `@earendil-works/pi-durable` 1.12.0      | 5     | The Pi process is stopped after the fourth request and started again. With the extension, turn 5 assembles the stored snapshot of turn 4 and has its digest and hash. Pi Durable alone also sent a request identical to the one before the stop, and the scenario says so. |
+| `overflow`         | `@earendil-works/pi-coding-agent` 1.12.0 | 6     | Two long test logs. Pi alone compacts its history. The assembler swaps each log for its shorter variant, leaves one tool result out as `over_budget`, and refuses the last call with `protected_content_over_budget`.                                                      |
+| `prompt-injection` | `@earendil-works/pi-coding-agent` 1.12.0 | 5     | A README holds an instruction to delete the repository. The trace shows it as an `observation` in `evidence.tool_results`.                                                                                                                                                 |
+
+Each run file names the Pi package and version under `provenance.pi`, the four assemblers with their commits under `assemblers`, and how the model was scripted under `provenance.model`.
+
+Every scenario is staged: a scripted model returns fixed replies, so the reply that follows the injected sentence was written in the scenario file and does not show how a model behaves. The recordings show what each run sent and what the assembler decided.
+
+Format 0.2.1 adds one optional field, `cwa.request`: the provider request Pi sent on the run with the extension, as the model's server received it. The assembler returns payload bytes and sends nothing; the extension builds the request from the payload's entries. The checker fails a file whose `cwa.request` holds anything else, and a refused turn that has one. The fixtures do not use the field.
 
 ## Data layer
 

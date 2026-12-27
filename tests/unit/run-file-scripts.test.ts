@@ -47,9 +47,18 @@ describe("check-runs", () => {
   });
 
   it("passes a directory with no run files", () => {
-    const { status, output } = run("check-runs.mjs", "--require-recorded", "public/runs");
+    const dir = mkdtempSync(join(tmpdir(), "context-lens-runs-"));
+    temporary.push(dir);
+    const { status, output } = run("check-runs.mjs", "--require-recorded", dir);
     expect(status).toBe(0);
-    expect(output).toContain("No run files in public/runs.");
+    expect(output).toContain(`No run files in ${dir}.`);
+  });
+
+  it("passes the published run files, all of them recorded", () => {
+    const { status, output } = run("check-runs.mjs", "--require-recorded", "public/runs");
+    expect(output).toContain("cwa recorded, pi recorded");
+    expect(output).not.toContain("is not allowed in a production build");
+    expect(status).toBe(0);
   });
 
   it("fails a file the schema rejects, naming the field", () => {

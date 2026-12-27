@@ -1,7 +1,10 @@
 // The static pages: which turns the landing page picks, the recorded-agreement wording, the links
 // a page will follow, and what a page renders from hostile or missing run files.
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { ErrorPage } from "../../app/features/pages/ErrorPage";
 import {
   deterministicTurn,
@@ -162,8 +165,29 @@ describe("the pages as built", () => {
   const render = (Page: (props: any) => React.ReactNode, loaderData: unknown) =>
     renderToStaticMarkup(<Page loaderData={loaderData} />);
 
+  it("the recorded runs fill every proof on the landing page", async () => {
+    const { landing, scenarios } = await routes("production");
+    const data = landing.loader();
+    expect(data.hero).not.toBeNull();
+    expect(data.deterministic?.shorts).toEqual(["PY", "TS", "RS", "GO"]);
+    expect(data.exclusion).toMatchObject({ code: "over_budget" });
+    expect(data.refusal).not.toBeNull();
+    expect(scenarios.loader().scenarios.map((scenario) => scenario.marker)).toEqual([
+      "crash",
+      "refusal",
+      "injection",
+    ]);
+  });
+
   it("with no run files, every page builds and says so", async () => {
-    // public/runs does not exist in this repository until recorded runs are added.
+    // The run directory is relative to the working directory: an empty one has no public/runs.
+    const empty = mkdtempSync(join(tmpdir(), "context-lens-empty-"));
+    const repository = process.cwd();
+    process.chdir(empty);
+    onTestFinished(() => {
+      process.chdir(repository);
+      rmSync(empty, { recursive: true, force: true });
+    });
     const { landing, scenarios, receipts } = await routes("production");
 
     const data = landing.loader();

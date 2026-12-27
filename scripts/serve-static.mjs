@@ -1,10 +1,11 @@
 // Serves a directory of static files, resolving paths the way the production
 // web server does. Used by the browser tests. No dependencies.
 //
-// Usage: node scripts/serve-static.mjs <directory> <port> [--csp-file <path>]
+// Usage: node scripts/serve-static.mjs <directory> <port> [--csp-file <path>] [--worker-csp-file <path>]
 //
 // With --csp-file, every response carries the policy in that file as its
-// Content-Security-Policy header.
+// Content-Security-Policy header. With --worker-csp-file, the verification
+// worker's script carries the policy in that file instead.
 
 import { readFileSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
@@ -26,15 +27,18 @@ const CONTENT_TYPES = {
 
 const [directory, portArgument, ...flags] = process.argv.slice(2);
 if (!directory || !portArgument) {
-  console.error("usage: serve-static.mjs <directory> <port> [--csp-file <path>]");
+  console.error(
+    "usage: serve-static.mjs <directory> <port> [--csp-file <path>] [--worker-csp-file <path>]",
+  );
   process.exit(1);
 }
 const root = resolve(directory);
 const port = Number(portArgument);
-const cspFile = flags[flags.indexOf("--csp-file") + 1];
-const contentSecurityPolicy = flags.includes("--csp-file")
-  ? readFileSync(cspFile, "utf8").trim()
-  : undefined;
+const policyFrom = (flag) =>
+  flags.includes(flag) ? readFileSync(flags[flags.indexOf(flag) + 1], "utf8").trim() : undefined;
+const contentSecurityPolicy = policyFrom("--csp-file");
+const workerPolicy = policyFrom("--worker-csp-file");
+const WORKER_SCRIPT = /^\/assets\/verify-worker-[\w-]+\.js$/;
 
 async function isFile(path) {
   try {
@@ -51,8 +55,8 @@ async function resolveFile(pathname) {
   const target = join(root, relative);
   if (target !== root && !target.startsWith(root + sep)) return undefined;
   const candidates = [target, join(target, "index.html"), `${target}.html`];
-  // A missing asset is a 404, never the fallback page.
-  if (!pathname.startsWith("/assets/")) candidates.push(join(root, "__spa-fallback.html"));
+  // A missing asset or run file is a 404, never the fallback page.
+  if (!/^\/(assets|runs)\//.test(pathname)) candidates.push(join(root, "__spa-fallback.html"));
   for (const candidate of candidates) {
     if (await isFile(candidate)) return candidate;
   }
@@ -79,7 +83,9 @@ const server = createServer(async (request, response) => {
     "Content-Type": CONTENT_TYPES[extname(file)] ?? "application/octet-stream",
     "X-Content-Type-Options": "nosniff",
   };
-  if (contentSecurityPolicy) headers["Content-Security-Policy"] = contentSecurityPolicy;
+  const policy =
+    workerPolicy && WORKER_SCRIPT.test(pathname) ? workerPolicy : contentSecurityPolicy;
+  if (policy) headers["Content-Security-Policy"] = policy;
   response.writeHead(200, headers).end(await readFile(file));
 });
 

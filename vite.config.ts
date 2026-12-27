@@ -1,5 +1,5 @@
 import { cpSync, createReadStream, existsSync, readdirSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { reactRouter } from "@react-router/dev/vite";
 import { defineConfig, type Plugin } from "vite";
 import { fixtureMode } from "./build-mode.ts";
@@ -32,6 +32,34 @@ function fixtureRuns(): Plugin {
   };
 }
 
+const ASSEMBLER = "@contextwindowarchitecture/assembler";
+const SHIMS: Record<string, string> = {
+  "node:crypto": resolve("app/features/verify/shims/node-crypto.ts"),
+  "node:perf_hooks": resolve("app/features/verify/shims/node-perf-hooks.ts"),
+};
+
+/**
+ * The assembler targets Node. Where it is bundled for the verification worker, its two Node imports
+ * resolve to browser stand-ins. Imports from any other module are left alone.
+ */
+function assemblerShims(): Plugin {
+  return {
+    name: "context-lens:assembler-shims",
+    enforce: "pre",
+    resolveId(source, importer) {
+      return importer?.includes(ASSEMBLER) ? SHIMS[source] : undefined;
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [reactRouter(), ...(fixtureMode ? [fixtureRuns()] : [])],
+  plugins: [reactRouter(), assemblerShims(), ...(fixtureMode ? [fixtureRuns()] : [])],
+  // The worker is a module script. A build names it assets/verify-worker-<hash>.js, the name the
+  // web server matches to send the worker's own Content-Security-Policy.
+  worker: { format: "es", plugins: () => [assemblerShims()] },
+  // The development server must pass the assembler through the plugin above instead of pre-bundling it.
+  optimizeDeps: {
+    exclude: [ASSEMBLER],
+    include: [`${ASSEMBLER} > ajv/dist/2020.js`, `${ASSEMBLER} > ajv-formats`],
+  },
 });

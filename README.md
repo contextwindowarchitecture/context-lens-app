@@ -18,7 +18,7 @@ The scaffold, the data layer and the component library are in place. The scaffol
 The browser tests need Chromium. Install it once:
 
 ```bash
-pnpm exec playwright install chromium
+pnpm exec playwright install chromium firefox webkit
 ```
 
 ## Commands

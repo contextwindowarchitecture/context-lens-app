@@ -3,12 +3,15 @@
 //
 // Usage: node scripts/build-csp.mjs [build-directory]
 //
+// Also writes the policy for the verification worker's script, the one file
+// that is served with a policy of its own.
+//
 // The policy allows no inline script except the ones in the client-rendered
 // fallback page, which are allowed by hash. Every other page must contain no
 // inline script. No page may contain inline styles.
 
 import { createHash } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const FALLBACK_PAGE = "__spa-fallback.html";
@@ -16,6 +19,13 @@ const FALLBACK_PAGE = "__spa-fallback.html";
 const buildDirectory = process.argv[2] ?? "build";
 const clientDirectory = join(buildDirectory, "client");
 const outputFile = join(buildDirectory, "csp", "document-policy.txt");
+const workerOutputFile = join(buildDirectory, "csp", "worker-policy.txt");
+
+// The verification worker's script. The web server sends WORKER_POLICY with this file and with no other.
+const WORKER_SCRIPT = /^verify-worker-[\w-]+\.js$/;
+// The assembler in the worker compiles its schema validators when it loads, which needs 'unsafe-eval'.
+// The worker loads its own chunks and nothing else: no fetch, no styles, no images.
+const WORKER_POLICY = "default-src 'none'; script-src 'self' 'unsafe-eval'";
 
 function htmlFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -59,6 +69,16 @@ for (const file of htmlFiles(clientDirectory)) {
 
 if (!fallbackFound) problems.push(`${FALLBACK_PAGE} was not found in ${clientDirectory}.`);
 
+const assetsDirectory = join(clientDirectory, "assets");
+const workerScripts = existsSync(assetsDirectory)
+  ? readdirSync(assetsDirectory).filter((name) => WORKER_SCRIPT.test(name))
+  : [];
+if (workerScripts.length !== 1) {
+  problems.push(
+    `assets/: expected one verification worker script (verify-worker-<hash>.js), found ${workerScripts.length}.`,
+  );
+}
+
 if (problems.length > 0) {
   console.error("The build does not satisfy the Content-Security-Policy:");
   for (const problem of problems) console.error(`  ${problem}`);
@@ -82,3 +102,5 @@ const policy = [
 mkdirSync(join(buildDirectory, "csp"), { recursive: true });
 writeFileSync(outputFile, `${policy}\n`);
 console.log(`Content-Security-Policy with ${scriptHashes.size} script hash(es) -> ${outputFile}`);
+writeFileSync(workerOutputFile, `${WORKER_POLICY}\n`);
+console.log(`Worker policy for assets/${workerScripts[0]} -> ${workerOutputFile}`);

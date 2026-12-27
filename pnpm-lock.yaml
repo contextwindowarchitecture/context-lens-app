@@ -185,6 +185,9 @@ importers:
 
   .:
     dependencies:
+      '@contextwindowarchitecture/assembler':
+        specifier: 0.0.3
+        version: 0.0.3
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -384,6 +387,10 @@ packages:
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [win32]
+
+  '@contextwindowarchitecture/assembler@0.0.3':
+    resolution: {integrity: sha512-2gYcli88aSbELQwL/mjPKpFYTg0dOK8IDVyBfbxN/mxQsgRh/4O4PkAke9uS9dUfuJRPcK95PoC5iokkuuPxSQ==}
+    engines: {node: '>=22'}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -1364,6 +1371,11 @@ snapshots:
 
   '@biomejs/cli-win32-x64@2.6.12':
     optional: true
+
+  '@contextwindowarchitecture/assembler@0.0.3':
+    dependencies:
+      ajv: 8.20.0
+      ajv-formats: 3.0.1(ajv@8.20.0)
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

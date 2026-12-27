@@ -1,0 +1,87 @@
+/* Reset, document defaults, focus ring and reduced motion. No component styles. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--cl-bg-canvas);
+  color: var(--cl-text-primary);
+  font: var(--cl-type-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+dl,
+dd,
+figure,
+blockquote,
+pre {
+  margin: 0;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+code,
+kbd,
+samp,
+pre {
+  font: var(--cl-type-mono);
+}
+
+img,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--cl-accent-text);
+}
+
+a:hover {
+  color: var(--cl-accent-text-hover);
+}
+
+/* Never removed: every interactive element shows this ring on keyboard focus. */
+:focus-visible {
+  outline: var(--cl-focus-outline);
+  outline-offset: var(--cl-focus-offset);
+}
+
+/* The duration tokens are already zero under this preference. This rule also
+   covers animations and any transition that does not use a token. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

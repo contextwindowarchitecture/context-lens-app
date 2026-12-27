@@ -1,5 +1,24 @@
 import type { ReactNode } from "react";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
+import tokensHref from "../tokens/tokens.css?url";
+import geistHref from "./fonts/Geist-Variable.woff2?url";
+import type { Route } from "./+types/root";
+import baseHref from "./styles/base.css?url";
+import fontsHref from "./styles/fonts.css?url";
+
+// Every stylesheet and font is served from this origin.
+export const links: Route.LinksFunction = () => [
+  {
+    rel: "preload",
+    href: geistHref,
+    as: "font",
+    type: "font/woff2",
+    crossOrigin: "anonymous",
+  },
+  { rel: "stylesheet", href: fontsHref },
+  { rel: "stylesheet", href: tokensHref },
+  { rel: "stylesheet", href: baseHref },
+];
 
 export function Layout({ children }: { children: ReactNode }) {
   return (

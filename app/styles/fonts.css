@@ -1,0 +1,41 @@
+/* Geist and Geist Mono 1.10.0, self-hosted. License: app/fonts/LICENSE.txt. */
+
+@font-face {
+  font-family: "Geist";
+  src: url("../fonts/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("../fonts/GeistMono-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Local fonts resized to occupy the same space as the web fonts, so text does
+   not move when they load. Values are the output of
+   scripts/font-fallback-metrics.mjs for Geist Regular against Arial, and for
+   Geist Mono Regular against Menlo. Liberation Sans and Arimo share Arial's
+   metrics. Courier New measures within 0.4% of Menlo's values. */
+
+@font-face {
+  font-family: "Geist Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Arimo");
+  size-adjust: 105.49%;
+  ascent-override: 95.27%;
+  descent-override: 27.96%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Geist Mono Fallback";
+  src: local("Menlo"), local("Courier New"), local("Liberation Mono");
+  size-adjust: 99.66%;
+  ascent-override: 100.84%;
+  descent-override: 29.6%;
+  line-gap-override: 0%;
+}

@@ -1,0 +1,177 @@
+/* Context Lens design tokens v0.2.0. Generated from tokens.json; edit that file, not this one.
+   Dark is the only theme in v1. The light values are a partial sample and are not built. */
+
+:root {
+  color-scheme: dark;
+  --cl-bg-canvas: #09090b;
+  --cl-bg-surface: #111113;
+  --cl-bg-raised: #18181b;
+  --cl-bg-inset: #0d0d10;
+  --cl-bg-track: #1f1f23;
+  --cl-bg-selected: #1f1f2e;
+  --cl-bg-control-active: #3f3f46;
+  --cl-bg-tooltip: #27272a;
+  --cl-bg-overlay: rgba(9, 9, 11, 0.86);
+  --cl-border-default: #27272a;
+  --cl-border-strong: #3f3f46;
+  --cl-border-subtle: #1f1f23;
+  --cl-text-primary: #fafafa;
+  --cl-text-body: #e4e4e7;
+  --cl-text-soft: #d4d4d8;
+  --cl-text-muted: #a1a1aa;
+  --cl-text-disabled: #8f8f99;
+  --cl-text-on-accent: #ffffff;
+  --cl-text-on-inverse: #09090b;
+  --cl-decor-separator: #52525b;
+  --cl-decor-idle-ring: #71717a;
+  --cl-accent-solid: #4f46e5;
+  --cl-accent-ring: #818cf8;
+  --cl-accent-text: #a5b4fc;
+  --cl-accent-text-hover: #c7d2fe;
+  --cl-accent-ring-soft: rgba(129, 140, 248, 0.35);
+  --cl-accent-verifying-border: #6366f1;
+  --cl-inverse-bg: #fafafa;
+  --cl-status-included-fg: #4ade80;
+  --cl-status-included-bg: rgba(74, 222, 128, 0.12);
+  --cl-status-included-border: rgba(74, 222, 128, 0.4);
+  --cl-status-included-tint: rgba(74, 222, 128, 0.08);
+  --cl-status-included-on-tint: #dcfce7;
+  --cl-status-compressed-fg: #fbbf24;
+  --cl-status-compressed-bg: rgba(251, 191, 36, 0.12);
+  --cl-status-compressed-border: rgba(251, 191, 36, 0.4);
+  --cl-status-compressed-tint: rgba(251, 191, 36, 0.08);
+  --cl-status-excluded-fg: #cbd5e1;
+  --cl-status-excluded-bg: rgba(148, 163, 184, 0.16);
+  --cl-status-excluded-swatch: #94a3b8;
+  --cl-status-refused-fg: #f87171;
+  --cl-status-refused-bg: rgba(248, 113, 113, 0.12);
+  --cl-status-refused-border: rgba(248, 113, 113, 0.5);
+  --cl-status-refused-tint: rgba(248, 113, 113, 0.08);
+  --cl-status-refused-on-tint: #fecaca;
+  --cl-status-injection-fg: #d8b4fe;
+  --cl-status-injection-bg: rgba(192, 132, 252, 0.14);
+  --cl-status-injection-border: rgba(192, 132, 252, 0.45);
+  --cl-status-injection-outline: #c084fc;
+  --cl-status-injection-on-tint: #e9d5ff;
+  --cl-plane-governance: #7d9bf0;
+  --cl-plane-state: #a3b86c;
+  --cl-plane-evidence: #d77fa9;
+  --cl-plane-interaction: #dd8f66;
+  --cl-slot-governance-instructions: #7d9bf0;
+  --cl-slot-governance-capabilities: #5f7fe6;
+  --cl-slot-governance-examples: #a9bdf6;
+  --cl-slot-governance-output_contract: #93a9ee;
+  --cl-slot-state-user: #b9cb8a;
+  --cl-slot-state-task: #a3b86c;
+  --cl-slot-evidence-knowledge: #e6a3c3;
+  --cl-slot-evidence-tool_results: #d77fa9;
+  --cl-slot-interaction-memory: #edb597;
+  --cl-slot-interaction-history: #dd8f66;
+  --cl-slot-interaction-query: #c9774b;
+  --cl-slot-wrappers: #8b8b94;
+  --cl-slot-margin-a: #6b6b73;
+  --cl-slot-margin-b: #2a2a2f;
+  --cl-slot-reserved-a: #52525b;
+  --cl-slot-reserved-b: #333338;
+  --cl-diff-remove-line: rgba(248, 113, 113, 0.12);
+  --cl-diff-remove-word: rgba(248, 113, 113, 0.35);
+  --cl-diff-remove-fg: #fecaca;
+  --cl-diff-add-line: rgba(74, 222, 128, 0.1);
+  --cl-diff-add-word: rgba(74, 222, 128, 0.3);
+  --cl-diff-add-fg: #bbf7d0;
+  --cl-slot-reserved: repeating-linear-gradient(135deg, var(--cl-slot-reserved-a) 0 4px, var(--cl-slot-reserved-b) 4px 8px);
+  --cl-slot-margin: repeating-linear-gradient(90deg, var(--cl-slot-margin-a) 0 2px, var(--cl-slot-margin-b) 2px 4px);
+
+  --cl-font-sans: 'Geist', 'Geist Fallback', 'Inter', system-ui, sans-serif;
+  --cl-font-mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, monospace;
+  --cl-type-headline: 600 40px/48px var(--cl-font-sans);
+  --cl-type-headline-tracking: -0.02em;
+  --cl-type-title: 600 28px/36px var(--cl-font-sans);
+  --cl-type-title-tracking: -0.01em;
+  --cl-type-section: 600 20px/28px var(--cl-font-sans);
+  --cl-type-subhead: 600 16px/24px var(--cl-font-sans);
+  --cl-type-lead: 400 16px/26px var(--cl-font-sans);
+  --cl-type-body: 400 14px/22px var(--cl-font-sans);
+  --cl-type-small: 400 12px/18px var(--cl-font-sans);
+  --cl-type-mono: 400 12px/18px var(--cl-font-mono);
+  --cl-type-mono-tag: 400 12px/16px var(--cl-font-mono);
+
+  --cl-space-0_5: 2px;
+  --cl-space-1: 4px;
+  --cl-space-1_5: 6px;
+  --cl-space-2: 8px;
+  --cl-space-2_5: 10px;
+  --cl-space-3: 12px;
+  --cl-space-3_5: 14px;
+  --cl-space-4: 16px;
+  --cl-space-5: 20px;
+  --cl-space-6: 24px;
+  --cl-space-7: 28px;
+  --cl-space-8: 32px;
+  --cl-space-10: 40px;
+  --cl-space-12: 48px;
+  --cl-space-14: 56px;
+  --cl-space-16: 64px;
+  --cl-space-18: 72px;
+  --cl-space-20: 80px;
+
+  --cl-radius-xs: 2px;
+  --cl-radius-sm: 4px;
+  --cl-radius-control: 6px;
+  --cl-radius-card: 8px;
+  --cl-radius-pill: 999px;
+
+  --cl-size-target-min: 44px;
+  --cl-size-control-compact: 36px;
+  --cl-size-chip: 28px;
+  --cl-size-bar: 20px;
+  --cl-size-bar-hero: 16px;
+  --cl-size-bar-share: 44px;
+  --cl-size-tab: 44px;
+  --cl-size-timeline: 52px;
+  --cl-size-inspector: 300px;
+  --cl-size-inspector-collapsed: 48px;
+  --cl-size-pane-resizer: 9px;
+  --cl-size-container-landing: 1280px;
+  --cl-size-container-receipt: 1040px;
+  --cl-size-shell-min-height: 720px;
+
+  --cl-motion-duration-fast: 150ms;
+  --cl-motion-duration-base: 220ms;
+  --cl-motion-duration-slow: 250ms;
+  --cl-motion-easing: ease-out;
+  --cl-motion-spinner: 700ms linear infinite;
+  --cl-motion-verify-step: 380ms;
+  --cl-motion-playback-tick: 1800ms;
+  --cl-motion-hero-loop: 20s;
+  --cl-focus-outline: 2px solid #818cf8;
+  --cl-focus-offset: 2px;
+}
+
+/* PARTIAL. Only these values were drawn. Every token not listed here still resolves to its dark value,
+   which is wrong on a light ground. The light theme is not built in v1 (D-25). */
+[data-theme="light"] {
+  color-scheme: light;
+  --cl-bg-canvas: #fafafa;
+  --cl-bg-surface: #ffffff;
+  --cl-border-default: #e4e4e7;
+  --cl-border-strong: #d4d4d8;
+  --cl-text-primary: #18181b;
+  --cl-text-soft: #3f3f46;
+  --cl-text-muted: #52525b;
+  --cl-accent-solid: #4338ca;
+  --cl-status-included-fg: #166534;
+  --cl-status-included-bg: #dcfce7;
+  --cl-status-excluded-fg: #334155;
+  --cl-status-excluded-bg: #e2e8f0;
+  --cl-slot-governance-instructions: #3f63d8;
+  --cl-slot-evidence-tool_results: #b0457a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --cl-motion-duration-fast: 0ms;
+    --cl-motion-duration-base: 0ms;
+    --cl-motion-duration-slow: 0ms;
+  }
+}

@@ -34,11 +34,14 @@ test.describe("with JavaScript disabled", () => {
     expect((await fontResponse).status()).toBe(200);
   });
 
-  test("a prerendered receipt path is complete static HTML", async ({ page }) => {
+  test("a prerendered receipt path is complete static HTML", async ({ page, request }) => {
+    const run = await (await request.get("/runs/prompt-injection.run.json")).json();
     await page.goto(RECEIPT_PATH);
 
     await expect(page.getByRole("heading", { level: 1, name: "Prompt injection" })).toBeVisible();
-    await expect(page.getByText("Receipt · turn 3 of 4 · 2026-11-18T16:12:05Z")).toBeVisible();
+    await expect(
+      page.getByText(`Receipt · turn 3 of ${run.turns.length} · ${run.scenario.recordedAt}`),
+    ).toBeVisible();
   });
 });
 

@@ -18,6 +18,7 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "test:e2e": "pnpm build:fixtures && playwright test",
+    "test:recorded": "pnpm build && playwright test -c playwright.recorded.config.ts",
     "check:runs": "node scripts/check-runs.mjs fixtures",
     "check:generated": "node scripts/generate-runfile-code.mjs --check",
     "generate": "node scripts/generate-runfile-code.mjs",

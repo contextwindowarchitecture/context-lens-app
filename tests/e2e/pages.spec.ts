@@ -394,7 +394,8 @@ test.describe("a receipt's buttons", () => {
     for await (const chunk of stream) chunks.push(chunk as Buffer);
     const served = await (await request.get("/runs/prompt-injection.run.json")).body();
     expect(Buffer.concat(chunks).equals(served)).toBe(true);
-    expect(JSON.parse(served.toString("utf8")).turns).toHaveLength(4);
+    const entry = (await index(request)).find((candidate) => candidate.id === "prompt-injection");
+    expect(JSON.parse(served.toString("utf8")).turns).toHaveLength(entry?.turns ?? 0);
   });
 
   test("Copy link copies the address and reads Copied for two seconds", async ({

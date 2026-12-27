@@ -6,7 +6,7 @@ The app compares [Pi](https://pi.dev) alone with Pi running a CWA assembler. It 
 
 ## Status
 
-The scaffold, the data layer, the component library and the run view are in place. The scaffold covers routing, static prerendering, design tokens, fonts, a generated Content-Security-Policy, and the lint, test and CI setup. The data layer loads and validates run files and computes every displayed value from them. The component library is in `app/components/`; the gallery at `/dev/components` shows each component in each state. The run view at `/run/:scenarioId` shows one scenario turn by turn and verifies each turn in the browser. The landing page and the receipt page still render placeholders, and the scenario picker at `/scenarios` is not built.
+The scaffold, the data layer, the component library, the run view and the static pages are in place. The scaffold covers routing, static prerendering, design tokens, fonts, a generated Content-Security-Policy, and the lint, test and CI setup. The data layer loads and validates run files and computes every displayed value from them. The component library is in `app/components/`; the gallery at `/dev/components` shows each component in each state. The run view at `/run/:scenarioId` shows one scenario turn by turn and verifies each turn in the browser. The landing page, the scenario picker, one receipt per turn and the receipts index are prerendered from the run files. No recorded run files exist yet, so `pnpm build` writes those pages in their empty state; `pnpm build:fixtures` writes them from the fixtures.
 
 ## Prerequisites
 
@@ -15,7 +15,7 @@ The scaffold, the data layer, the component library and the run view are in plac
 | Node.js | 26 (see `.node-version`); 22.22 or later is required |
 | pnpm    | 12 (see `packageManager` in `package.json`)          |
 
-The browser tests need Chromium, Firefox and WebKit. Install them once:
+`pnpm build` and `pnpm build:fixtures` draw the share images with Chromium. The browser tests need Chromium, Firefox and WebKit. Install them once:
 
 ```bash
 pnpm exec playwright install chromium firefox webkit
@@ -23,31 +23,31 @@ pnpm exec playwright install chromium firefox webkit
 
 ## Commands
 
-| Command                | What it does                                                                                                                                                                                                                                                            |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm install`         | Installs dependencies                                                                                                                                                                                                                                                   |
-| `pnpm dev`             | Starts the development server in fixture mode: run files come from `fixtures/` and `/dev/components` exists                                                                                                                                                             |
-| `pnpm build`           | Checks the run files in `public/runs` and requires them to be recorded, then writes the static site to `build/client` and two Content-Security-Policy files to `build/csp/`: `document-policy.txt` for pages and `worker-policy.txt` for the verification worker script |
-| `pnpm build:fixtures`  | Writes a fixture build to `build-fixtures/`: run files from `fixtures/` at `/runs/`, plus the `/dev/components` route. For development and tests; never deployed.                                                                                                       |
-| `pnpm typecheck`       | Generates route types, then runs the TypeScript compiler                                                                                                                                                                                                                |
-| `pnpm lint`            | Checks linting and formatting with Biome                                                                                                                                                                                                                                |
-| `pnpm format`          | Applies Biome's formatting and safe fixes                                                                                                                                                                                                                               |
-| `pnpm test`            | Runs the unit tests with Vitest                                                                                                                                                                                                                                         |
-| `pnpm test:e2e`        | Runs `pnpm build:fixtures`, then the browser tests with Playwright against `build-fixtures/client`, served with the generated policies. Verification tests run in Chromium, Firefox and WebKit; the others run in Chromium.                                             |
-| `pnpm check:runs`      | Checks every run file in `fixtures/`: schemas, invariants, and that `index.json` matches                                                                                                                                                                                |
-| `pnpm generate`        | Regenerates the types and validators in `app/lib/runfile/generated/` from `schema/`                                                                                                                                                                                     |
-| `pnpm check:generated` | Exits with status 1 when the generated files differ from what `schema/` produces                                                                                                                                                                                        |
-| `pnpm build:index`     | Rewrites `fixtures/index.json` from the run files                                                                                                                                                                                                                       |
+| Command                | What it does                                                                                                                                                                                                                                                                                                                |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install`         | Installs dependencies                                                                                                                                                                                                                                                                                                       |
+| `pnpm dev`             | Starts the development server in fixture mode: run files come from `fixtures/` and `/dev/components` exists                                                                                                                                                                                                                 |
+| `pnpm build`           | Checks the run files in `public/runs` and requires them to be recorded, then writes the static site to `build/client`, one share image per receipt to `build/client/og/`, and two Content-Security-Policy files to `build/csp/`: `document-policy.txt` for pages and `worker-policy.txt` for the verification worker script |
+| `pnpm build:fixtures`  | Writes a fixture build to `build-fixtures/`: run files from `fixtures/` at `/runs/`, the pages and share images built from them, plus the `/dev/components` route. For development and tests; never deployed.                                                                                                               |
+| `pnpm typecheck`       | Generates route types in fixture mode, where every route is registered, then runs the TypeScript compiler                                                                                                                                                                                                                   |
+| `pnpm lint`            | Checks linting and formatting with Biome                                                                                                                                                                                                                                                                                    |
+| `pnpm format`          | Applies Biome's formatting and safe fixes                                                                                                                                                                                                                                                                                   |
+| `pnpm test`            | Runs the unit tests with Vitest                                                                                                                                                                                                                                                                                             |
+| `pnpm test:e2e`        | Runs `pnpm build:fixtures`, then the browser tests with Playwright against `build-fixtures/client`, served with the generated policies. Verification tests run in Chromium, Firefox and WebKit; the others run in Chromium.                                                                                                 |
+| `pnpm check:runs`      | Checks every run file in `fixtures/`: schemas, invariants, and that `index.json` matches                                                                                                                                                                                                                                    |
+| `pnpm generate`        | Regenerates the types and validators in `app/lib/runfile/generated/` from `schema/`                                                                                                                                                                                                                                         |
+| `pnpm check:generated` | Exits with status 1 when the generated files differ from what `schema/` produces                                                                                                                                                                                                                                            |
+| `pnpm build:index`     | Rewrites `fixtures/index.json` from the run files                                                                                                                                                                                                                                                                           |
 
 `pnpm build` prints one line for each prerendered page, for example `Prerender (html): / -> build/client/index.html`.
 
 ## Pages and scripts
 
-| Kind of page            | Routes                                             | Scripts                                                                                                                              |
-| ----------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Prerendered             | `/`, `/receipts/:scenarioId/:turn`                 | None. The page is static HTML. Its route exports `handle = { staticPage: true }`.                                                    |
-| Rendered in the browser | `/run/:scenarioId` and any path that is not a file | The web server returns `build/client/__spa-fallback.html`, which starts the app.                                                     |
-| Fixture build only      | `/dev/components`                                  | As rendered in the browser. The route is registered only when `CONTEXT_LENS_RUNS=fixtures`; `pnpm build` output does not contain it. |
+| Kind of page            | Routes                                                        | Scripts                                                                                                                                                                                |
+| ----------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prerendered             | `/`, `/scenarios`, `/receipts`, `/receipts/:scenarioId/:turn` | No router scripts. The page is static HTML. Its route exports `handle = { staticPage: true }`. A receipt loads one script file, `assets/copy-buttons-<hash>.js`, for its copy buttons. |
+| Rendered in the browser | `/run/:scenarioId` and any path that is not a file            | The web server returns `build/client/__spa-fallback.html`, which starts the app.                                                                                                       |
+| Fixture build only      | `/dev/components`                                             | As rendered in the browser. The route is registered only when `CONTEXT_LENS_RUNS=fixtures`; `pnpm build` output does not contain it.                                                   |
 
 The verification worker script, `assets/verify-worker-<hash>.js`, is served with the policy in `build/csp/worker-policy.txt`; every other response gets `build/csp/document-policy.txt`. The Verification section gives the reason.
 
@@ -61,9 +61,10 @@ The policy allows inline scripts only by hash, and only the fallback page has an
 | `app/lib/runfile/`            | Run-file types, loader, CWA contract lookups and formatting                                                                                                                                                                              |
 | `app/components/`             | Components, each with a CSS Module                                                                                                                                                                                                       |
 | `app/features/dev/`           | The component gallery and its sample data. Fixture builds only.                                                                                                                                                                          |
+| `app/features/pages/`         | The static pages: their stylesheet, the landing hero, the share card, the rules that pick the landing page's turns, and the copy-button script                                                                                           |
 | `app/features/run/`           | The run view: `derive.ts` computes displayed values from one turn, `reducer.ts` holds the view state, `url-state.ts` reads and writes the address, `hooks.ts` connects the state to the browser, `RunView.tsx` and `panes.tsx` render it |
 | `app/features/verify/`        | Verification: the check sequence, its status sentences, the worker that runs the assembler, and the shims the assembler needs in a browser                                                                                               |
-| `build-mode.ts`               | Selects a production or fixture build from `CONTEXT_LENS_RUNS`                                                                                                                                                                           |
+| `build-mode.ts`               | Selects a production or fixture build from `CONTEXT_LENS_RUNS`, names the run directory and the public origin, and lists the turns to prerender                                                                                          |
 | `tokens/`                     | Design tokens: `tokens.json` is the source, `tokens.css` is what the app loads                                                                                                                                                           |
 | `schema/run-file.schema.json` | JSON Schema for the run-file format                                                                                                                                                                                                      |
 | `schema/cwa/`                 | CWA schemas and contract data, copied unmodified at the commit in `cwa.lock.json`                                                                                                                                                        |
@@ -168,6 +169,36 @@ When the worker cannot load or cannot run, steps 1, 3 and 4 still run and the st
 The assembler validates a snapshot with code it compiles at run time, which needs `'unsafe-eval'`. The document's policy does not allow it. The worker script is therefore served with its own policy, `default-src 'none'; script-src 'self' 'unsafe-eval'`, which applies inside the worker only. A deployment must send `build/csp/worker-policy.txt` for `assets/verify-worker-<hash>.js` and `build/csp/document-policy.txt` for everything else; `scripts/serve-static.mjs` does this for the browser tests. Without the worker's policy, re-assembly does not run and the view says so.
 
 The assembler package is pinned to one exact version in `package.json`. `app/features/verify/assembler-version.ts` states the same version, and a unit test fails when the two differ. When the run file records a different version for the TypeScript assembler, the status line states both.
+
+## Static pages
+
+The landing page, the scenario picker, the receipts index and one receipt per turn are written as HTML when the site is built. Their loaders read the run directory through `app/lib/runfile/runs.server.ts`: `index.json` for the list of scenarios, then each run file through the loader. A run file that fails validation, or an `index.json` that lists other files than the directory holds, fails the build.
+
+| Page                          | Source of its content                                                                                                                                                             |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/scenarios`                  | One card per entry of `index.json`, in its order. Adding a run file and running `pnpm build:index` adds a card.                                                                   |
+| `/receipts`                   | Every turn of every run file, linked to its receipt                                                                                                                               |
+| `/receipts/:scenarioId/:turn` | One turn: the context bar, the trace table, the payload, each assembler's recorded hash, and provenance. A refused turn shows the refusal in place of the payload and the hashes. |
+| `/`                           | Fixed text, plus a hero and three proofs read from the run files                                                                                                                  |
+
+The landing page names no scenario. It picks its turns by rule, scanning the run files in `index.json` order:
+
+| Part                  | Rule                                                                                                 |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| Hero                  | The first assembled turn that has an injection annotation naming a Pi block and a CWA item           |
+| Deterministic proof   | The hero's turn while every assembler recorded its hash; otherwise the first turn where they all did |
+| Explainable proof     | The first row excluded at the `assembler` stage                                                      |
+| Safe by default proof | The first refused turn                                                                               |
+
+A part with no matching turn is left out. With no run files, the picker and the receipts index say that no recorded runs are published, and the landing page shows its text without the hero and the proofs.
+
+The receipt pages work with JavaScript disabled. "Download JSON" is a link to the scenario's run file. "Copy link" and the hash's copy button are rendered hidden, and `app/features/pages/copy-buttons.js` shows them and makes them work.
+
+### Share images
+
+Each receipt and the landing page name a 1200 by 630 picture in `og:image` and `twitter:image`. The address is absolute: it starts with the public origin, `https://context-lens-app.contextwindowarchitecture.io`, or the value of `CONTEXT_LENS_ORIGIN` when that is set at build time.
+
+The build prerenders one page per picture under `/share/`. `scripts/build-share-images.mjs` opens each page in Chromium, saves it as `og/<scenarioId>/<turn>.png` or `og/landing.png`, checks the size, and deletes the `/share/` pages from the output.
 
 ## Components
 

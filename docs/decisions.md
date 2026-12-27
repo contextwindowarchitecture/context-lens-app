@@ -356,3 +356,66 @@ Not checked: the run view below 1280 pixels wide against a reference; layout in 
 | `--cl-size-status-min`      | 260px  | The narrowest the verify status line gets before the strip wraps      |
 
 `--cl-motion-verify-step` is now zero under `prefers-reduced-motion`, with the other duration tokens.
+
+## 2026-12-27 · Static pages read the run files at build time
+
+The landing page, the scenario picker, the receipts index and the receipts are prerendered. Their loaders read `index.json` and the run files from the build's run directory through `app/lib/runfile/runs.server.ts`, which validates every run file with the loader.
+
+| Decision                                                                                   | Reason                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The picker is prerendered from `index.json`                                                | It works without scripts. A missing or wrong index fails the build, so the page has no load-error state at run time.                                                                                                                             |
+| The build fails when `index.json` lists other files than the run directory holds           | The picker would otherwise show scenarios that differ from the files served                                                                                                                                                                      |
+| A build with no run files succeeds and writes empty states                                 | No recorded run exists yet. The picker and the receipts index say so; the landing page omits its hero and proofs. `tests/unit/pages.test.tsx` covers it.                                                                                         |
+| The receipt and share routes are registered only when a run file exists                    | React Router rejects a route with a build-time loader and no prerendered path. `pnpm typecheck` generates route types in fixture mode so both routes have types.                                                                                 |
+| `runs.server.ts` parses `index.json`                                                       | It is the third module allowed to parse JSON, after the loader and the payload reader. `tests/unit/boundaries.test.ts` lists the three.                                                                                                          |
+| The landing page picks its turns by rule                                                   | Recorded runs may use other scenario ids and turn numbers than the fixtures. The rules are in the README. With the fixtures, the hero's governing row is `policy:repo-conventions`, the first row with authority `governing` in placement order. |
+| The landing hero is a still                                                                | A loop is a later addition. The page prints no loop length.                                                                                                                                                                                      |
+| The hero and the receipt note read "Fixture" for a run that was not recorded on both sides | A page must not call a hand-assembled run recorded. A production build contains recorded runs only.                                                                                                                                              |
+
+## 2026-12-27 · Copy buttons on pages without router scripts
+
+A receipt has two copy buttons and ships no application bundle. One script file, `app/features/pages/copy-buttons.js`, is emitted as an asset and loaded with `defer`. The buttons are rendered with the `hidden` attribute and the script removes it, so a page without JavaScript shows no control that does nothing. The script is a file from this origin, which `script-src 'self'` allows; the policy is unchanged.
+
+"Download JSON" is a link with a `download` attribute to `/runs/<file>`, where `<file>` is the name in the scenario's `index.json` entry.
+
+## 2026-12-27 · Share images are captured from prerendered pages
+
+`scripts/build-share-images.mjs` runs in `pnpm build` and `pnpm build:fixtures` after prerendering. It serves the build directory to Chromium through Playwright request interception, with JavaScript disabled and no network access, and saves each `/share/` page as a PNG.
+
+| Decision                                                                                        | Reason                                                                                                                                |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Both builds need Chromium                                                                       | The picture is the page's own markup and styles, so no second rendering stack exists. CI installs the browsers before the build step. |
+| The script fails when a picture is not 1200 by 630 or a share page has no card                  | A wrong picture would otherwise ship unnoticed                                                                                        |
+| The `/share/` pages are deleted after capture                                                   | They exist only to be drawn                                                                                                           |
+| A refused turn's bar shows the reserved output and the budget marker                            | The same drawing as the run view's bar for a refused turn                                                                             |
+| The public origin is read from `CONTEXT_LENS_ORIGIN`, with the production origin as the default | `og:image` must be absolute, and a build for another host needs another origin                                                        |
+
+## 2026-12-27 · Favicon and landing share image
+
+The site has no logo. The wordmark is text. `app/assets/favicon.svg` is a rounded square with a ring. An SVG file cannot read the stylesheet's custom properties, so its three colors are written as literals equal to `--cl-bg-canvas`, `--cl-accent-ring` and `--cl-text-primary`. The landing page's share image uses the receipt share card with the hero's bar and recorded result.
+
+## 2026-12-27 · Component changes for the static pages
+
+| Change                                                      | Reason                                                                                   |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `ItemRow` has a `still` form drawn as a `div`               | The landing hero has no scripts, so a row there must not be a button                     |
+| The receipt's payload disclosure starts open                | The screen specification asks for it                                                     |
+| The context bar's hidden table sits inside a hiding box     | A table ignores a width below its content's, which made a 390 pixel page scroll sideways |
+| The trace table keeps the slot dot beside a wrapped slot id | At the receipt's width the id wrapped under the dot                                      |
+| `HonestyStrip` has a `flush` form                           | The landing page sets it at the start of its container                                   |
+
+Known: a refused turn with no excluded rows has a trace table with no body rows. The run view lists such a turn's candidates as "Offered, not rendered"; the receipt does not.
+
+## 2026-12-27 · Tokens added for the static pages
+
+| Token                                                                | Value               | Used for                                                      |
+| -------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------- |
+| `--cl-type-share-title`                                              | 600 64px/72px sans  | The title on a share image                                    |
+| `--cl-type-share-meta`                                               | 400 22px/30px mono  | The line over the title                                       |
+| `--cl-type-share-label`                                              | 400 20px/28px mono  | The label at the top right                                    |
+| `--cl-type-share-proof`                                              | 400 24px/32px mono  | The result line under the bar                                 |
+| `--cl-size-share-width`, `--cl-size-share-height`                    | 1200px, 630px       | The share card                                                |
+| `--cl-size-hero-text`, `--cl-size-hero-visual`                       | 360px, 560px        | The flex bases of the landing hero's two columns              |
+| `--cl-size-grid-card`, `--cl-size-grid-claim`, `--cl-size-grid-step` | 320px, 300px, 240px | The minimum column widths of the picker, claim and step grids |
+
+The side padding of a page container is `min(var(--cl-space-8), 5vw)`. `5vw` is the one viewport length in the stylesheets; it narrows the padding on a phone without a media query.

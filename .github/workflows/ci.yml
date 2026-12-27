@@ -45,11 +45,12 @@ jobs:
       - name: Validate run files
         run: pnpm check:runs
 
+      # Before the build: it draws the share images with Chromium.
+      - name: Install the browsers
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+
       - name: Build
         run: pnpm build
-
-      - name: Install the test browser
-        run: pnpm exec playwright install --with-deps chromium firefox webkit
 
       - name: Browser tests
         run: pnpm test:e2e

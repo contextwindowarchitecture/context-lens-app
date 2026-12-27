@@ -114,6 +114,10 @@
   --cl-type-small: 400 12px/18px var(--cl-font-sans);
   --cl-type-mono: 400 12px/18px var(--cl-font-mono);
   --cl-type-mono-tag: 400 12px/16px var(--cl-font-mono);
+  --cl-type-share-title: 600 64px/72px var(--cl-font-sans);
+  --cl-type-share-meta: 400 22px/30px var(--cl-font-mono);
+  --cl-type-share-label: 400 20px/28px var(--cl-font-mono);
+  --cl-type-share-proof: 400 24px/32px var(--cl-font-mono);
 
   --cl-space-px: 1px;
   --cl-space-0_5: 2px;
@@ -197,6 +201,13 @@
   --cl-size-row-estimate: 40px;
   --cl-size-status-min: 260px;
   --cl-size-breakpoint-wide: 1280px;
+  --cl-size-share-width: 1200px;
+  --cl-size-share-height: 630px;
+  --cl-size-hero-text: 360px;
+  --cl-size-hero-visual: 560px;
+  --cl-size-grid-card: 320px;
+  --cl-size-grid-claim: 300px;
+  --cl-size-grid-step: 240px;
 
   --cl-opacity-dimmed: 0.3;
 

@@ -1,0 +1,501 @@
+/* The landing page, the scenario picker and the receipt pages: static pages that work without scripts. */
+
+.bar {
+  border-bottom: var(--cl-size-border) solid var(--cl-border-default);
+}
+
+.barInner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cl-space-2) var(--cl-space-6);
+  margin-inline: auto;
+}
+
+.landingBar {
+  max-width: var(--cl-size-container-landing);
+  padding: var(--cl-space-3) var(--gutter);
+}
+
+.pickerBar {
+  padding: var(--cl-space-1_5) min(var(--cl-space-6), 5vw);
+}
+
+.receiptBar {
+  max-width: var(--cl-size-container-receipt);
+  padding: var(--cl-space-1_5) var(--gutter);
+}
+
+/* Side padding of every container: 32, less on a phone. */
+.page {
+  --gutter: min(var(--cl-space-8), 5vw);
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cl-space-1) var(--cl-space-7);
+}
+
+.navLink,
+.barLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cl-size-target-min);
+}
+
+.navLink {
+  color: var(--cl-text-muted);
+  text-decoration: none;
+}
+
+.navLink:hover {
+  color: var(--cl-text-primary);
+}
+
+.container {
+  width: 100%;
+  max-width: var(--cl-size-container-landing);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.band {
+  border-top: var(--cl-size-border) solid var(--cl-border-default);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-6);
+  padding-block: var(--cl-space-18);
+}
+
+/* Landing: hero. */
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cl-space-12) var(--cl-space-14);
+  padding-block: var(--cl-space-18) var(--cl-space-20);
+}
+
+.heroText {
+  display: flex;
+  flex: 1 1 var(--cl-size-hero-text);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--cl-space-5);
+  min-width: 0;
+}
+
+.heroTag {
+  padding: var(--cl-space-0_5) var(--cl-space-2);
+  border: var(--cl-size-border) solid var(--cl-border-strong);
+  border-radius: var(--cl-radius-sm);
+  color: var(--cl-text-muted);
+  font: var(--cl-type-mono);
+}
+
+.headline {
+  font: var(--cl-type-headline);
+  letter-spacing: var(--cl-type-headline-tracking);
+  text-wrap: balance;
+}
+
+.subhead {
+  color: var(--cl-text-body);
+  font: var(--cl-type-lead);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cl-space-3);
+}
+
+.heroVisual {
+  display: flex;
+  flex: 1.5 1 min(var(--cl-size-hero-visual), 100%);
+  flex-direction: column;
+  gap: var(--cl-space-4);
+  min-width: 0;
+  margin: 0;
+  padding: var(--cl-space-4);
+  background: var(--cl-bg-surface);
+  border: var(--cl-size-border) solid var(--cl-border-default);
+  border-radius: var(--cl-radius-card);
+}
+
+.heroRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cl-space-2) var(--cl-space-3);
+  color: var(--cl-text-muted);
+  font: var(--cl-type-mono);
+}
+
+.heroReadout {
+  color: var(--cl-text-primary);
+}
+
+.heroBar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-2);
+}
+
+.miniPanes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--cl-size-grid-step), 100%), 1fr));
+  gap: var(--cl-space-3);
+}
+
+.miniPane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-2);
+  min-width: 0;
+  padding: var(--cl-space-3);
+  background: var(--cl-bg-canvas);
+  border: var(--cl-size-border) solid var(--cl-border-default);
+  border-radius: var(--cl-radius-control);
+}
+
+.miniHead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--cl-space-2);
+  color: var(--cl-text-muted);
+  font: var(--cl-type-small);
+}
+
+.miniName {
+  color: var(--cl-text-primary);
+  font-weight: var(--cl-font-weight-medium);
+}
+
+.heroFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cl-space-2);
+  color: var(--cl-text-muted);
+  font: var(--cl-type-mono);
+}
+
+/* Landing: claims, steps, honesty strip, footer. */
+
+.claims {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--cl-size-grid-claim), 100%), 1fr));
+  gap: var(--cl-space-6);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--cl-size-grid-step), 100%), 1fr));
+  gap: var(--cl-space-4);
+}
+
+.sectionTitle {
+  font: var(--cl-type-section);
+}
+
+.proofLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cl-space-1_5);
+}
+
+.proofStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-1_5);
+}
+
+.ok {
+  color: var(--cl-status-included-fg);
+}
+
+.bad {
+  color: var(--cl-status-refused-fg);
+}
+
+.honestyBand {
+  background: var(--cl-bg-surface);
+}
+
+.honestyInner {
+  padding-block: var(--cl-space-2);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cl-space-2) var(--cl-space-6);
+  padding-block: var(--cl-space-5) var(--cl-space-8);
+  color: var(--cl-text-muted);
+}
+
+.footerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cl-space-1) var(--cl-space-6);
+}
+
+/* Picker. */
+
+.pickerMain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-10);
+  padding-block: var(--cl-space-14) var(--cl-space-16);
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--cl-space-6);
+}
+
+.titleBlock {
+  display: flex;
+  flex: 1 1 var(--cl-size-grid-card);
+  flex-direction: column;
+  gap: var(--cl-space-2);
+  min-width: 0;
+}
+
+.pageTitle {
+  font: var(--cl-type-title);
+  letter-spacing: var(--cl-type-title-tracking);
+  overflow-wrap: anywhere;
+}
+
+.intro {
+  max-width: var(--cl-size-hero-visual);
+  color: var(--cl-text-muted);
+}
+
+.modeBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-1_5);
+}
+
+.modeLabel {
+  color: var(--cl-text-muted);
+  font: var(--cl-type-small);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--cl-size-grid-card), 100%), 1fr));
+  gap: var(--cl-space-6);
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cl-space-2);
+  color: var(--cl-text-muted);
+  font: var(--cl-type-small);
+}
+
+.noteIcon {
+  flex: none;
+  margin-top: var(--cl-space-0_5);
+  color: var(--cl-status-compressed-fg);
+}
+
+.empty {
+  padding: var(--cl-space-6);
+  border: var(--cl-size-border) dashed var(--cl-border-strong);
+  border-radius: var(--cl-radius-card);
+  color: var(--cl-text-muted);
+}
+
+/* Receipt and receipts index. */
+
+.receiptMain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-10);
+  max-width: var(--cl-size-container-receipt);
+  padding-block: var(--cl-space-12) var(--cl-space-18);
+}
+
+.receiptSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-3);
+  min-width: 0;
+}
+
+.meta {
+  color: var(--cl-text-muted);
+  font: var(--cl-type-mono);
+  overflow-wrap: anywhere;
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cl-space-1) var(--cl-space-4);
+}
+
+.readout {
+  color: var(--cl-text-body);
+  font: var(--cl-type-mono);
+}
+
+.under {
+  color: var(--cl-text-muted);
+  font: var(--cl-type-small);
+}
+
+.provenance {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: var(--cl-space-2) var(--cl-space-6);
+  font: var(--cl-type-small);
+}
+
+.provenance > dt {
+  color: var(--cl-text-muted);
+}
+
+.provenance > dd {
+  color: var(--cl-text-body);
+  overflow-wrap: anywhere;
+}
+
+.mono {
+  font: var(--cl-type-mono);
+}
+
+.turnList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: var(--cl-size-border) solid var(--cl-border-default);
+  border-radius: var(--cl-radius-card);
+  list-style: none;
+}
+
+.turnList > li + li {
+  border-top: var(--cl-size-border) solid var(--cl-border-default);
+}
+
+.turnLink {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cl-space-1) var(--cl-space-4);
+  min-height: var(--cl-size-target-min);
+  padding: var(--cl-space-2) var(--cl-space-4);
+  color: var(--cl-text-primary);
+  text-decoration: none;
+}
+
+.turnLink:hover {
+  background: var(--cl-state-hover);
+  color: var(--cl-text-primary);
+}
+
+.turnName {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cl-space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.turnHash {
+  color: var(--cl-text-muted);
+  font: var(--cl-type-mono);
+}
+
+/* Share images: a fixed 1200 by 630 card that a build captures as a picture. */
+
+.share {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: var(--cl-size-share-width);
+  height: var(--cl-size-share-height);
+  padding: var(--cl-space-16) var(--cl-space-18);
+  background: var(--cl-bg-canvas);
+  overflow: hidden;
+}
+
+.shareTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cl-space-6);
+}
+
+.shareBrand {
+  font: var(--cl-type-title);
+  letter-spacing: var(--cl-type-title-tracking);
+}
+
+.shareLabel {
+  color: var(--cl-text-muted);
+  font: var(--cl-type-share-label);
+}
+
+.shareMiddle,
+.shareBottom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-4);
+  min-width: 0;
+}
+
+.shareMeta {
+  color: var(--cl-text-muted);
+  font: var(--cl-type-share-meta);
+}
+
+/* At most two lines, so a long title cannot push the bar off the card. */
+.shareTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  font: var(--cl-type-share-title);
+  letter-spacing: var(--cl-type-headline-tracking);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.shareProof {
+  display: flex;
+  align-items: center;
+  gap: var(--cl-space-4);
+  font: var(--cl-type-share-proof);
+  white-space: nowrap;
+}
+
+.shareProof > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

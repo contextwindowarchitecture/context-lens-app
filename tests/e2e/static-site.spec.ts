@@ -4,7 +4,8 @@ import { expect, type Page, test } from "@playwright/test";
 // The test server sends the Content-Security-Policy the build wrote, so every
 // test here also checks that the page works under it.
 
-const RECEIPT_PATH = "/receipts/placeholder/1";
+const RECEIPT_PATH = "/receipts/prompt-injection/3";
+const STATIC_PATHS = ["/", "/scenarios", "/receipts", RECEIPT_PATH];
 const RUN_PATH = "/run/prompt-injection";
 
 // Collects script errors and console errors, which include policy violations.
@@ -24,7 +25,9 @@ test.describe("with JavaScript disabled", () => {
     const fontResponse = page.waitForResponse((response) => response.url().endsWith(".woff2"));
     await page.goto("/");
 
-    await expect(page.getByRole("heading", { level: 1, name: "Context Lens" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "See exactly what your agent saw." }),
+    ).toBeVisible();
     // --cl-bg-canvas
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(9, 9, 11)");
     await expect(page.locator("body")).toHaveCSS("font-family", /^Geist,/);
@@ -34,9 +37,8 @@ test.describe("with JavaScript disabled", () => {
   test("a prerendered receipt path is complete static HTML", async ({ page }) => {
     await page.goto(RECEIPT_PATH);
 
-    await expect(page.getByRole("heading", { level: 1, name: "Receipt" })).toBeVisible();
-    await expect(page.getByTestId("scenario-id")).toHaveText("placeholder");
-    await expect(page.getByTestId("turn")).toHaveText("1");
+    await expect(page.getByRole("heading", { level: 1, name: "Prompt injection" })).toBeVisible();
+    await expect(page.getByText("Receipt · turn 3 of 4 · 2026-11-18T16:12:05Z")).toBeVisible();
   });
 });
 
@@ -53,11 +55,17 @@ test("the policy allows inline scripts by hash only", async ({ request }) => {
   expect(policy).not.toContain("unsafe");
 });
 
-test("prerendered pages ship no scripts", async ({ page }) => {
+test("prerendered pages ship no router scripts", async ({ page }) => {
   const errors = collectErrors(page);
-  for (const path of ["/", RECEIPT_PATH]) {
+  for (const path of STATIC_PATHS) {
     await page.goto(path);
-    await expect(page.locator("script"), path).toHaveCount(0);
+    // A receipt has one script, a file from this origin that wires its copy buttons.
+    const sources = await page
+      .locator("script")
+      .evaluateAll((scripts) => scripts.map((script) => script.getAttribute("src")));
+    expect(sources, path).toEqual(
+      path === RECEIPT_PATH ? [expect.stringMatching(/^\/assets\/copy-buttons-[\w-]+\.js$/)] : [],
+    );
   }
   expect(errors).toEqual([]);
 });
@@ -74,7 +82,7 @@ test("a route that is not prerendered renders in the browser under the policy", 
 });
 
 test("every page loads the Geist font", async ({ page }) => {
-  for (const path of ["/", RECEIPT_PATH, RUN_PATH]) {
+  for (const path of [...STATIC_PATHS, RUN_PATH]) {
     await page.goto(path);
     const geistLoaded = await page.evaluate(async () => {
       await document.fonts.ready;
@@ -88,7 +96,7 @@ test("no request leaves the origin", async ({ page, baseURL }) => {
   const origins = new Set<string>();
   page.on("request", (request) => origins.add(new URL(request.url()).origin));
 
-  for (const path of ["/", RECEIPT_PATH, RUN_PATH]) {
+  for (const path of [...STATIC_PATHS, RUN_PATH]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
   }
@@ -96,8 +104,10 @@ test("no request leaves the origin", async ({ page, baseURL }) => {
   expect([...origins]).toEqual([baseURL]);
 });
 
-test("the landing page has no accessibility violations", async ({ page }) => {
-  await page.goto("/");
-  const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations).toEqual([]);
-});
+for (const path of [...STATIC_PATHS, "/receipts/overflow/4"]) {
+  test(`${path} has no accessibility violations`, async ({ page }) => {
+    await page.goto(path);
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toEqual([]);
+  });
+}

@@ -2,6 +2,7 @@ import { type ReactNode, useContext } from "react";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useMatches } from "react-router";
 import tokensHref from "../tokens/tokens.css?url";
 import type { Route } from "./+types/root";
+import faviconHref from "./assets/favicon.svg?url&no-inline";
 import { FallbackPageContext } from "./fallback-page";
 import geistHref from "./fonts/Geist-Variable.woff2?url";
 import type { RouteHandle } from "./route-handle";
@@ -17,6 +18,7 @@ export const links: Route.LinksFunction = () => [
     type: "font/woff2",
     crossOrigin: "anonymous",
   },
+  { rel: "icon", href: faviconHref, type: "image/svg+xml" },
   { rel: "stylesheet", href: fontsHref },
   { rel: "stylesheet", href: tokensHref },
   { rel: "stylesheet", href: baseHref },

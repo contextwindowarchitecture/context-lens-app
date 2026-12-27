@@ -11,9 +11,9 @@
   },
   "scripts": {
     "dev": "CONTEXT_LENS_RUNS=fixtures react-router dev",
-    "build": "node scripts/check-runs.mjs --require-recorded public/runs && react-router build && node scripts/build-csp.mjs",
-    "build:fixtures": "CONTEXT_LENS_RUNS=fixtures react-router build && node scripts/build-csp.mjs build-fixtures",
-    "typecheck": "react-router typegen && tsc",
+    "build": "node scripts/check-runs.mjs --require-recorded public/runs && react-router build && node scripts/build-share-images.mjs && node scripts/build-csp.mjs",
+    "build:fixtures": "CONTEXT_LENS_RUNS=fixtures react-router build && node scripts/build-share-images.mjs build-fixtures && node scripts/build-csp.mjs build-fixtures",
+    "typecheck": "CONTEXT_LENS_RUNS=fixtures react-router typegen && tsc",
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",

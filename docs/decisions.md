@@ -240,3 +240,117 @@ The hover and pressed colors are new values. Every other token names a value the
 ## 2026-12-27 · A second module reads JSON
 
 `app/lib/runfile/payload.ts` parses `payload.text` to show a structured payload as sections. It is inside `lib/runfile`, it returns display entries only, and hashing and the Raw view use the exact text. `tests/unit/boundaries.test.ts` allows JSON parsing in `load.ts` and `payload.ts` and nowhere else.
+
+## 2026-12-27 · The assembler runs in a worker that has its own policy
+
+The TypeScript assembler compiles its snapshot validators with Ajv when the module loads, which needs `'unsafe-eval'`. The document policy does not contain it. The assembler therefore runs in a module worker, and the worker script is served with `default-src 'none'; script-src 'self' 'unsafe-eval'`. A worker created from a network URL takes its policy from its own response, so the looser policy does not reach the page.
+
+| Part          | How                                                                                                                                     |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Worker script | `app/features/verify/verify-worker.ts`, built as `assets/verify-worker-<hash>.js`                                                       |
+| Policy file   | `scripts/build-csp.mjs` writes `build/csp/worker-policy.txt` and fails unless exactly one worker script exists                          |
+| Test server   | `scripts/serve-static.mjs --worker-csp-file <path>` sends that policy for the worker script and the document policy for everything else |
+| Deployment    | The web server must do the same. Not done yet.                                                                                          |
+
+Checked with `pnpm test:e2e` in Chromium, Firefox and WebKit:
+
+| Check                                                                                                                    | Result            |
+| ------------------------------------------------------------------------------------------------------------------------ | ----------------- |
+| The worker script's response carries the worker policy; the document's policy has no `unsafe-eval`                       | Pass in all three |
+| `eval` in the page is blocked                                                                                            | Pass in all three |
+| Each of the 13 fixture snapshots re-assembles to the recorded hash, digest, refusal reason and bytes                     | Pass in all three |
+| The worker script served with the document policy does not run, and the view reports "Not re-assembled in this browser." | Pass in all three |
+
+Rejected: adding `'unsafe-eval'` to the document policy, and precompiling the assembler's validators at build time. The second needs a patched copy of the package, and the bytes that verify a run would then come from code that differs from the published assembler.
+
+## 2026-12-27 · Node modules the assembler imports are replaced by local shims
+
+The assembler imports `node:crypto` and `node:perf_hooks` and uses the global `Buffer`. `vite.config.ts` resolves the two imports to files in `app/features/verify/shims/` for that package only; `buffer.ts` defines the three `Buffer` functions the assembler calls. No dependency was added.
+
+| Shim                 | Provides                                                                         | Checked by                                                                                                                    |
+| -------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `sha256.ts`          | A synchronous SHA-256, because `createHash` is synchronous and Web Crypto is not | `tests/unit/verify-shims.test.ts` compares it with Node's `crypto` on fixed vectors and on inputs around the block boundaries |
+| `node-crypto.ts`     | `createHash("sha256")` and `randomUUID`                                          | The same file. `randomUUID` is never called: the worker passes the recorded trace id.                                         |
+| `node-perf-hooks.ts` | `performance`                                                                    | The browser tests                                                                                                             |
+| `buffer.ts`          | `Buffer.from(text, "utf8")`, `Buffer.byteLength`, `Buffer.compare`               | `tests/unit/verify-shims.test.ts`                                                                                             |
+
+The page itself hashes the stored payload with Web Crypto. The shim's SHA-256 runs only inside the assembler.
+
+`@contextwindowarchitecture/assembler` is pinned to the exact version `0.0.3`. `app/features/verify/assembler-version.ts` repeats the version for the status line; a unit test fails when it differs from `package.json`, from the installed package, or from the version the fixtures record for the TypeScript assembler.
+
+## 2026-12-27 · Verification outcomes
+
+`verifyTurn` in `app/features/verify/verify.ts` runs the checks. It takes its effects as arguments, so the unit tests run it in Node with the real assembler.
+
+| Situation                                                                                | Outcome                                                                                                                                                          |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every check equal                                                                        | Verified. The status line lists what was recomputed here and which assemblers were only compared by their recorded hash.                                         |
+| A check differs                                                                          | Mismatch. Later checks still run so that every chip settles; the status line reports the first failure.                                                          |
+| The assembler rejects the stored snapshot, or refuses it                                 | Mismatch: a stored assembled turn must re-assemble.                                                                                                              |
+| The worker does not load, throws, or reports a tokenizer or renderer it does not support | Re-assembly is "unavailable". The other checks decide between verified and mismatch, and the status line ends with "Not re-assembled in this browser."           |
+| A payload stored by link cannot be read                                                  | Mismatch of the first check, with the sentence "the stored payload could not be read, so it was not hashed". Re-assembly and the recorded comparisons still run. |
+| The run file lists no assembler with the local package name                              | Re-assembly still runs. No chip is marked as recomputed, and the status line says the run lists no such assembler.                                               |
+| The run file records another version for the local assembler                             | The status line states the version that ran here and the recorded one.                                                                                           |
+| A turn replays an earlier turn                                                           | A verified result adds "Same digest and hash as turn N."; a difference is a mismatch.                                                                            |
+| The turn changes while checks run                                                        | The run is aborted and its later results are dropped.                                                                                                            |
+
+The hash each recorded hash is compared with is the one re-assembled here; when re-assembly did not run, the one hashed from the stored payload.
+
+Each step stays on screen for at least `--cl-motion-verify-step` (380 ms). The token is zero under `prefers-reduced-motion`.
+
+Sentences the component specification did not list, added in `status.ts`: the unreadable payload, the rejected and refused re-assembly, the differing digest, the version difference, the missing local assembler, and a refusal reason that not every assembler recorded.
+
+## 2026-12-27 · Run view state and the address
+
+`runViewReducer` holds the state. Hooks in `app/features/run/hooks.ts` connect it to the address, the playback timer, the worker and the keyboard.
+
+| Point                                               | Decision                                                                                                                                                                                      |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source of truth                                     | The reducer. The address is written from the state; Back and Forward write the state from the address.                                                                                        |
+| History entries                                     | A turn the user chose adds an entry. Playback, a tab change, a selection and a correction of an address that is not valid replace the entry.                                                  |
+| A second change before the router reports the first | The hook records the address it has asked for and compares the next state with that. Comparing with the router's location alone left a stale address when two changes came within one render. |
+| Values in the address that are not valid            | An unknown turn, tab or item falls back to the default, and the address is corrected in place.                                                                                                |
+| A change of turn                                    | Clears the selection, the verification result, the opened and closed groups and the overlay. The tab, the inspector, the speed and the pane widths stay.                                      |
+| Play on the last turn                               | Starts again from the first turn.                                                                                                                                                             |
+| Playback and a kill fault                           | Playback pauses on arriving at the turn a kill fault follows.                                                                                                                                 |
+| Kill overlay                                        | The workspace and the inspector are inert and the focus stays on Restart. The timeline stays usable: choosing a turn closes the overlay. Escape does not close it.                            |
+| Restart                                             | Selects the fault's `resumeTurn` and starts verification.                                                                                                                                     |
+| A bar segment                                       | Selects the first item the trace includes in that slot.                                                                                                                                       |
+| The selected row                                    | Scrolled into view by changing the pane's scroll position. The page does not scroll.                                                                                                          |
+| The mismatch link                                   | Switches to the Diff tab in place. Its `href` is the same view's address with `tab=diff`, for a click with a modifier key.                                                                    |
+
+## 2026-12-27 · Points the screen specification left open
+
+| Point                        | Decision                                                                                                                                                                                                                                                                                      |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Loading                      | A progress bar in the context band and placeholder rows in both panes. The bar shows a percentage only when the response has a `Content-Length` and no `Content-Encoding`; otherwise it shows activity without a fraction.                                                                    |
+| A file that fails validation | The error panel names the first failing field. A button loads the file again.                                                                                                                                                                                                                 |
+| An unknown scenario          | An id that is not a slug, or a 404 for its run file, shows "No scenario has this id." with a link to `/scenarios`. The test server answers 404 for a missing file under `/runs/` and `/assets/`; a deployment must do the same, or a missing run file is reported as a file that is not JSON. |
+| Reading the body             | The loader stops reading at the size limit, so the message states the limit and not the file's size.                                                                                                                                                                                          |
+| A payload stored by link     | `payload.href` must be a relative URL that resolves to the run file's origin: no scheme, no leading `//`, no backslash. The fetched file must have exactly `payload.bytes` bytes.                                                                                                             |
+| Pane handle                  | Each pane keeps at least 320 pixels. Arrow keys move the handle by 16 pixels; a double click returns to equal widths. The width is not in the address and is not stored.                                                                                                                      |
+| Inspector                    | Open at first when the window is at least 1280 pixels wide (`--cl-size-breakpoint-wide`), collapsed otherwise.                                                                                                                                                                                |
+| Long lists                   | A group of more than 200 rows, and a request of more than 200 blocks, set `content-visibility: auto` on each row with an estimated height of `--cl-size-row-estimate`. Rows are not removed from the document, so find-in-page and the accessibility tree keep them.                          |
+| Timeline                     | Past eight turns the row scrolls sideways.                                                                                                                                                                                                                                                    |
+| Bar animation                | The 220 ms width transition only. No storyboard for an item leaving the bar.                                                                                                                                                                                                                  |
+| Shortcut help                | A "?" button at the right end of the dock opens a list of the four shortcuts. Escape or a click outside closes it.                                                                                                                                                                            |
+| "Offered, not rendered"      | Open at first on a refused turn.                                                                                                                                                                                                                                                              |
+| Diff tab, CWA pane           | States the re-assembly result. After a re-assembly it shows the recorded hash and the re-assembled hash in full.                                                                                                                                                                              |
+| Headings                     | The scenario title is the `h1`, pane titles and the inspector title are `h2`, group titles and payload section names are `h3`.                                                                                                                                                                |
+| Reference screenshots        | The four reference states were compared by eye at 1440 by 900. No baseline images are committed.                                                                                                                                                                                              |
+
+Differences from the design canvas that follow from the documents: the panes are titled "Pi" and "CWA"; the status line uses the full sentences; Transport and Kill are 44 pixels tall.
+
+Known: a verified status sentence takes three lines at 1440 wide, which makes the dock about 10 pixels taller than it is before verification.
+
+Not checked: the run view below 1280 pixels wide against a reference; layout in Firefox and WebKit beyond what the verification tests exercise; the percentage form of the progress bar in a browser (the loader's progress reports are unit-tested).
+
+## 2026-12-27 · Tokens added for the run view
+
+| Token                       | Value  | Used for                                                              |
+| --------------------------- | ------ | --------------------------------------------------------------------- |
+| `--cl-size-row-estimate`    | 40px   | The estimated height of a row that `content-visibility` skips         |
+| `--cl-size-breakpoint-wide` | 1280px | Read by script: the window width from which the inspector starts open |
+| `--cl-size-status-min`      | 260px  | The narrowest the verify status line gets before the strip wraps      |
+
+`--cl-motion-verify-step` is now zero under `prefers-reduced-motion`, with the other duration tokens.

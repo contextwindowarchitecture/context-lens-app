@@ -6,7 +6,7 @@ The app compares [Pi](https://pi.dev) alone with Pi running a CWA assembler. It 
 
 ## Status
 
-The scaffold, the data layer and the component library are in place. The scaffold covers routing, static prerendering, design tokens, fonts, a generated Content-Security-Policy, and the lint, test and CI setup. The data layer loads and validates run files and computes every displayed value from them. The component library is in `app/components/`; the gallery at `/dev/components` shows each component in each state. The three product routes still render placeholders.
+The scaffold, the data layer, the component library and the run view are in place. The scaffold covers routing, static prerendering, design tokens, fonts, a generated Content-Security-Policy, and the lint, test and CI setup. The data layer loads and validates run files and computes every displayed value from them. The component library is in `app/components/`; the gallery at `/dev/components` shows each component in each state. The run view at `/run/:scenarioId` shows one scenario turn by turn and verifies each turn in the browser. The landing page and the receipt page still render placeholders, and the scenario picker at `/scenarios` is not built.
 
 ## Prerequisites
 
@@ -15,7 +15,7 @@ The scaffold, the data layer and the component library are in place. The scaffol
 | Node.js | 26 (see `.node-version`); 22.22 or later is required |
 | pnpm    | 12 (see `packageManager` in `package.json`)          |
 
-The browser tests need Chromium. Install it once:
+The browser tests need Chromium, Firefox and WebKit. Install them once:
 
 ```bash
 pnpm exec playwright install chromium firefox webkit
@@ -23,21 +23,21 @@ pnpm exec playwright install chromium firefox webkit
 
 ## Commands
 
-| Command                | What it does                                                                                                                                                                             |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm install`         | Installs dependencies                                                                                                                                                                    |
-| `pnpm dev`             | Starts the development server in fixture mode: run files come from `fixtures/` and `/dev/components` exists                                                                              |
-| `pnpm build`           | Checks the run files in `public/runs` and requires them to be recorded, then writes the static site to `build/client` and its Content-Security-Policy to `build/csp/document-policy.txt` |
-| `pnpm build:fixtures`  | Writes a fixture build to `build-fixtures/`: run files from `fixtures/` at `/runs/`, plus the `/dev/components` route. For development and tests; never deployed.                        |
-| `pnpm typecheck`       | Generates route types, then runs the TypeScript compiler                                                                                                                                 |
-| `pnpm lint`            | Checks linting and formatting with Biome                                                                                                                                                 |
-| `pnpm format`          | Applies Biome's formatting and safe fixes                                                                                                                                                |
-| `pnpm test`            | Runs the unit tests with Vitest                                                                                                                                                          |
-| `pnpm test:e2e`        | Runs `pnpm build:fixtures`, then the browser tests with Playwright against `build-fixtures/client`, served with the generated policy                                                     |
-| `pnpm check:runs`      | Checks every run file in `fixtures/`: schemas, invariants, and that `index.json` matches                                                                                                 |
-| `pnpm generate`        | Regenerates the types and validators in `app/lib/runfile/generated/` from `schema/`                                                                                                      |
-| `pnpm check:generated` | Exits with status 1 when the generated files differ from what `schema/` produces                                                                                                         |
-| `pnpm build:index`     | Rewrites `fixtures/index.json` from the run files                                                                                                                                        |
+| Command                | What it does                                                                                                                                                                                                                                                            |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install`         | Installs dependencies                                                                                                                                                                                                                                                   |
+| `pnpm dev`             | Starts the development server in fixture mode: run files come from `fixtures/` and `/dev/components` exists                                                                                                                                                             |
+| `pnpm build`           | Checks the run files in `public/runs` and requires them to be recorded, then writes the static site to `build/client` and two Content-Security-Policy files to `build/csp/`: `document-policy.txt` for pages and `worker-policy.txt` for the verification worker script |
+| `pnpm build:fixtures`  | Writes a fixture build to `build-fixtures/`: run files from `fixtures/` at `/runs/`, plus the `/dev/components` route. For development and tests; never deployed.                                                                                                       |
+| `pnpm typecheck`       | Generates route types, then runs the TypeScript compiler                                                                                                                                                                                                                |
+| `pnpm lint`            | Checks linting and formatting with Biome                                                                                                                                                                                                                                |
+| `pnpm format`          | Applies Biome's formatting and safe fixes                                                                                                                                                                                                                               |
+| `pnpm test`            | Runs the unit tests with Vitest                                                                                                                                                                                                                                         |
+| `pnpm test:e2e`        | Runs `pnpm build:fixtures`, then the browser tests with Playwright against `build-fixtures/client`, served with the generated policies. Verification tests run in Chromium, Firefox and WebKit; the others run in Chromium.                                             |
+| `pnpm check:runs`      | Checks every run file in `fixtures/`: schemas, invariants, and that `index.json` matches                                                                                                                                                                                |
+| `pnpm generate`        | Regenerates the types and validators in `app/lib/runfile/generated/` from `schema/`                                                                                                                                                                                     |
+| `pnpm check:generated` | Exits with status 1 when the generated files differ from what `schema/` produces                                                                                                                                                                                        |
+| `pnpm build:index`     | Rewrites `fixtures/index.json` from the run files                                                                                                                                                                                                                       |
 
 `pnpm build` prints one line for each prerendered page, for example `Prerender (html): / -> build/client/index.html`.
 
@@ -49,26 +49,29 @@ pnpm exec playwright install chromium firefox webkit
 | Rendered in the browser | `/run/:scenarioId` and any path that is not a file | The web server returns `build/client/__spa-fallback.html`, which starts the app.                                                     |
 | Fixture build only      | `/dev/components`                                  | As rendered in the browser. The route is registered only when `CONTEXT_LENS_RUNS=fixtures`; `pnpm build` output does not contain it. |
 
+The verification worker script, `assets/verify-worker-<hash>.js`, is served with the policy in `build/csp/worker-policy.txt`; every other response gets `build/csp/document-policy.txt`. The Verification section gives the reason.
+
 The policy allows inline scripts only by hash, and only the fallback page has any. `pnpm build` fails when another page contains an inline script or when any page contains an inline style. The reasons are in `docs/decisions.md`.
 
 ## Layout
 
-| Path                          | Contents                                                                          |
-| ----------------------------- | --------------------------------------------------------------------------------- |
-| `app/`                        | Routes, root layout, stylesheets and fonts                                        |
-| `app/lib/runfile/`            | Run-file types, loader, CWA contract lookups and formatting                       |
-| `app/components/`             | Components, each with a CSS Module                                                |
-| `app/features/dev/`           | The component gallery and its sample data. Fixture builds only.                   |
-| `app/features/run/derive.ts`  | Functions that compute displayed values from one turn                             |
-| `build-mode.ts`               | Selects a production or fixture build from `CONTEXT_LENS_RUNS`                    |
-| `tokens/`                     | Design tokens: `tokens.json` is the source, `tokens.css` is what the app loads    |
-| `schema/run-file.schema.json` | JSON Schema for the run-file format                                               |
-| `schema/cwa/`                 | CWA schemas and contract data, copied unmodified at the commit in `cwa.lock.json` |
-| `fixtures/`                   | Three scenario run files for development and tests                                |
-| `tools/check-run-files.mjs`   | Run-file invariant checker                                                        |
-| `scripts/`                    | Build and test helpers                                                            |
-| `tests/unit/`, `tests/e2e/`   | Unit tests and browser tests                                                      |
-| `docs/decisions.md`           | Decisions made during the build, and open issues                                  |
+| Path                          | Contents                                                                                                                                                                                                                                 |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/`                        | Routes, root layout, stylesheets and fonts                                                                                                                                                                                               |
+| `app/lib/runfile/`            | Run-file types, loader, CWA contract lookups and formatting                                                                                                                                                                              |
+| `app/components/`             | Components, each with a CSS Module                                                                                                                                                                                                       |
+| `app/features/dev/`           | The component gallery and its sample data. Fixture builds only.                                                                                                                                                                          |
+| `app/features/run/`           | The run view: `derive.ts` computes displayed values from one turn, `reducer.ts` holds the view state, `url-state.ts` reads and writes the address, `hooks.ts` connects the state to the browser, `RunView.tsx` and `panes.tsx` render it |
+| `app/features/verify/`        | Verification: the check sequence, its status sentences, the worker that runs the assembler, and the shims the assembler needs in a browser                                                                                               |
+| `build-mode.ts`               | Selects a production or fixture build from `CONTEXT_LENS_RUNS`                                                                                                                                                                           |
+| `tokens/`                     | Design tokens: `tokens.json` is the source, `tokens.css` is what the app loads                                                                                                                                                           |
+| `schema/run-file.schema.json` | JSON Schema for the run-file format                                                                                                                                                                                                      |
+| `schema/cwa/`                 | CWA schemas and contract data, copied unmodified at the commit in `cwa.lock.json`                                                                                                                                                        |
+| `fixtures/`                   | Three scenario run files for development and tests                                                                                                                                                                                       |
+| `tools/check-run-files.mjs`   | Run-file invariant checker                                                                                                                                                                                                               |
+| `scripts/`                    | Build and test helpers                                                                                                                                                                                                                   |
+| `tests/unit/`, `tests/e2e/`   | Unit tests and browser tests                                                                                                                                                                                                             |
+| `docs/decisions.md`           | Decisions made during the build, and open issues                                                                                                                                                                                         |
 
 ## Run files
 
@@ -113,6 +116,58 @@ version: "0.1.0" is not supported. This build reads 0.2.x.
 ```
 
 After a change to a file in `schema/`, run `pnpm generate` and commit the result. After a change to a run file in `fixtures/`, run `pnpm build:index`. CI fails when either output is out of date.
+
+## Run view
+
+`/run/:scenarioId` fetches `/runs/<scenarioId>.run.json` and renders it in the browser. With the development server running, open `http://localhost:5173/run/prompt-injection`. The fixture scenarios are `prompt-injection`, `overflow` and `crash-resume`.
+
+The address holds the view's position:
+
+| Parameter | Example            | When absent or not valid |
+| --------- | ------------------ | ------------------------ |
+| `turn`    | `?turn=3`          | The first turn           |
+| `tab`     | `&tab=diff`        | `trace`                  |
+| `item`    | `&item=obs:call_2` | No item selected         |
+
+A turn chosen by the user adds a history entry. A turn reached by playback, a tab change and a selection replace the current entry.
+
+Keyboard shortcuts:
+
+| Key                     | Action                   | Not when                                                            |
+| ----------------------- | ------------------------ | ------------------------------------------------------------------- |
+| Left arrow, Right arrow | Previous turn, next turn | The focus is in the tab list, a menu, a field or on the pane handle |
+| Space                   | Play or pause            | The focus is on a button, a link, a tab or a field                  |
+| V                       | Verify replay            | The turn was refused, or a check is running                         |
+| Escape                  | Clear the selection      |                                                                     |
+
+A shortcut is ignored while Ctrl, Alt or the Command key is held. The "?" button at the right end of the dock lists the shortcuts.
+
+States other than a loaded run:
+
+| State                                   | What the view shows                                                                                                      |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| The file is downloading                 | A progress bar, with a percentage when the server states the length, and placeholder rows in both panes                  |
+| The file fails validation               | The first failing field and what is wrong with it, and a button that loads the file again                                |
+| The id is not a slug, or no file has it | "No scenario has this id." and a link to `/scenarios`. The web server must answer 404 for a missing file under `/runs/`. |
+
+## Verification
+
+"Verify replay" runs these checks on the turn on screen, in this order:
+
+| Step | Check                                                                                                | Computed with                                          |
+| ---- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 1    | The stored payload hashes to `trace.result.hash` and `payload.sha256`                                | Web Crypto, SHA-256                                    |
+| 2    | Re-assembling the stored snapshot gives the stored bytes, the same hash and the same snapshot digest | `@contextwindowarchitecture/assembler` in a Web Worker |
+| 3    | Each other assembler's recorded hash equals the recomputed one, in the order of `assemblers`         | String comparison                                      |
+| 4    | On a turn with `replaysTurn`: the digest and hash equal that turn's                                  | String comparison                                      |
+
+The status line names what was recomputed in the browser and what was only recorded in the run file. Every check runs even after one fails, and the status line reports the first failure. A refused turn has no payload, so "Verify replay" is disabled there. A change of turn cancels a running verification.
+
+When the worker cannot load or cannot run, steps 1, 3 and 4 still run and the status line ends with "Not re-assembled in this browser." The chips keep the result of the recorded comparisons, and the Diff tab states that the snapshot was not re-assembled.
+
+The assembler validates a snapshot with code it compiles at run time, which needs `'unsafe-eval'`. The document's policy does not allow it. The worker script is therefore served with its own policy, `default-src 'none'; script-src 'self' 'unsafe-eval'`, which applies inside the worker only. A deployment must send `build/csp/worker-policy.txt` for `assets/verify-worker-<hash>.js` and `build/csp/document-policy.txt` for everything else; `scripts/serve-static.mjs` does this for the browser tests. Without the worker's policy, re-assembly does not run and the view says so.
+
+The assembler package is pinned to one exact version in `package.json`. `app/features/verify/assembler-version.ts` states the same version, and a unit test fails when the two differ. When the run file records a different version for the TypeScript assembler, the status line states both.
 
 ## Components
 

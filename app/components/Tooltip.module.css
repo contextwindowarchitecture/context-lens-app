@@ -1,0 +1,41 @@
+.anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+/* The transparent padding joins the bubble to its trigger, so the pointer can move onto the bubble. */
+.tip {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  left: 50%;
+  width: max-content;
+  max-width: var(--cl-size-tooltip-max);
+  padding-top: var(--cl-size-tooltip-gap);
+  transform: translateX(-50%);
+  visibility: hidden;
+}
+
+.bubble {
+  display: block;
+  padding: var(--cl-space-1_5) var(--cl-space-2_5);
+  background: var(--cl-bg-tooltip);
+  border: var(--cl-size-border) solid var(--cl-border-strong);
+  border-radius: var(--cl-radius-control);
+  color: var(--cl-text-body);
+  font: var(--cl-type-small);
+}
+
+/* On hover after the delay; on keyboard focus at once. */
+.anchor:hover > .tip {
+  visibility: visible;
+  transition: visibility 0s var(--cl-motion-tooltip-delay);
+}
+
+.anchor:focus-within > .tip {
+  visibility: visible;
+}
+
+.anchor.dismissed > .tip {
+  visibility: hidden;
+}

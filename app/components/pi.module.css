@@ -1,0 +1,73 @@
+/* PiBlock, its group heading, CompactionDivider and WarningBanner. */
+
+.groupHeading {
+  color: var(--cl-text-muted);
+  font: var(--cl-type-small);
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-0_5);
+  padding: var(--cl-space-1_25) var(--cl-space-3);
+  background: var(--cl-bg-surface);
+  border: var(--cl-size-border) solid var(--cl-border-default);
+  border-radius: var(--cl-radius-control);
+  color: var(--cl-text-body);
+  font: var(--cl-type-mono);
+}
+
+.injection {
+  border-color: var(--cl-status-injection-border-strong);
+}
+
+.changed {
+  border-color: var(--cl-status-compressed-border-strong);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--cl-space-3);
+  color: var(--cl-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.injection .note {
+  color: var(--cl-status-injection-fg);
+}
+
+.changed .note {
+  color: var(--cl-status-compressed-fg);
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: var(--cl-space-2);
+  color: var(--cl-status-compressed-fg);
+  font: var(--cl-type-small);
+  overflow-wrap: anywhere;
+}
+
+.divider::before,
+.divider::after {
+  flex: 1;
+  height: var(--cl-size-border);
+  background: var(--cl-status-compressed-border);
+  content: "";
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--cl-space-2);
+  padding: var(--cl-space-2) var(--cl-space-3);
+  background: var(--cl-status-compressed-tint);
+  border: var(--cl-size-border) solid var(--cl-status-compressed-border);
+  border-radius: var(--cl-radius-control);
+  color: var(--cl-status-compressed-fg);
+  font-weight: var(--cl-font-weight-medium);
+  overflow-wrap: anywhere;
+}

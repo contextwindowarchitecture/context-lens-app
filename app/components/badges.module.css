@@ -1,0 +1,62 @@
+/* StatusBadge, InjectionTag, AuthorityPill, StagedChip and the mono tag. */
+
+.badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--cl-space-1);
+  padding: var(--cl-space-px) var(--cl-space-2);
+  border-radius: var(--cl-radius-pill);
+  font: var(--cl-type-small);
+  font-weight: var(--cl-font-weight-medium);
+  white-space: nowrap;
+}
+
+.included,
+.verified {
+  background: var(--cl-status-included-bg);
+  color: var(--cl-status-included-fg);
+}
+
+.compressed {
+  background: var(--cl-status-compressed-bg);
+  color: var(--cl-status-compressed-fg);
+}
+
+.excluded {
+  background: var(--cl-status-excluded-bg);
+  color: var(--cl-status-excluded-fg);
+}
+
+.mismatch {
+  background: var(--cl-status-refused-bg);
+  color: var(--cl-status-refused-fg);
+}
+
+.injection {
+  background: var(--cl-status-injection-bg);
+  color: var(--cl-status-injection-fg);
+}
+
+.staged {
+  gap: var(--cl-space-1_5);
+  padding: var(--cl-space-1) var(--cl-space-2_5);
+  border: var(--cl-size-border) solid var(--cl-border-strong);
+  color: var(--cl-text-soft);
+  font-weight: inherit;
+}
+
+.stagedIcon {
+  color: var(--cl-status-compressed-fg);
+}
+
+.authority,
+.tag {
+  flex: none;
+  padding: 0 var(--cl-space-1_5);
+  border: var(--cl-size-border) solid var(--cl-border-strong);
+  border-radius: var(--cl-radius-sm);
+  color: var(--cl-text-soft);
+  font: var(--cl-type-mono);
+  overflow-wrap: anywhere;
+}

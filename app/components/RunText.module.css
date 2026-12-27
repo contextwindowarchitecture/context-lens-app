@@ -1,0 +1,27 @@
+/* Text from a run file: white space kept, long tokens broken anywhere. */
+.text {
+  font: var(--cl-type-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mark {
+  border-radius: var(--cl-radius-xs);
+  color: var(--cl-status-injection-on-tint);
+  outline: var(--cl-size-border) solid var(--cl-status-injection-outline);
+  outline-offset: var(--cl-space-px);
+}
+
+.more > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cl-size-chip);
+  margin-top: var(--cl-space-1);
+  color: var(--cl-accent-text);
+  font: var(--cl-type-small);
+  cursor: pointer;
+}
+
+.more > summary:hover {
+  color: var(--cl-accent-text-hover);
+}

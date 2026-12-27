@@ -1,0 +1,180 @@
+/* Tabs, PaneResizer, ModeToggle, Transport and the kill overlay. */
+
+.tabBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cl-space-4);
+  border-bottom: var(--cl-size-border) solid var(--cl-border-default);
+}
+
+.tabList {
+  display: flex;
+}
+
+.tab {
+  height: var(--cl-size-tab);
+  padding: 0 var(--cl-space-3_5);
+  background: transparent;
+  border: 0;
+  border-bottom: var(--cl-size-border-thick) solid transparent;
+  color: var(--cl-text-muted);
+  font: var(--cl-type-body);
+  font-weight: var(--cl-font-weight-medium);
+  cursor: pointer;
+}
+
+.tab:hover {
+  background: var(--cl-state-hover);
+  color: var(--cl-text-primary);
+}
+
+.tab:active {
+  background: var(--cl-state-pressed);
+}
+
+.tab:focus-visible {
+  outline-offset: calc(-1 * var(--cl-focus-offset));
+}
+
+.tab[aria-selected="true"] {
+  border-bottom-color: var(--cl-accent-ring);
+  color: var(--cl-text-primary);
+}
+
+.tabHint {
+  padding-right: var(--cl-space-4);
+  color: var(--cl-text-muted);
+  font: var(--cl-type-small);
+}
+
+.resizer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--cl-size-pane-resizer);
+  background: var(--cl-bg-surface);
+  border-right: var(--cl-size-border) solid var(--cl-border-default);
+  border-left: var(--cl-size-border) solid var(--cl-border-default);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.resizer:hover {
+  background: var(--cl-bg-raised);
+}
+
+.resizer:active {
+  background: var(--cl-bg-control-active);
+}
+
+.grip {
+  width: var(--cl-size-grip-width);
+  height: var(--cl-size-grip-height);
+  background: var(--cl-border-strong);
+  border-radius: var(--cl-radius-xs);
+}
+
+.mode {
+  display: inline-flex;
+  gap: var(--cl-space-0_75);
+  padding: var(--cl-space-0_75);
+  background: var(--cl-bg-raised);
+  border: var(--cl-size-border) solid var(--cl-border-default);
+  border-radius: var(--cl-radius-card);
+}
+
+.segment {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cl-space-1_5);
+  height: var(--cl-size-target-min);
+  padding: 0 var(--cl-space-3_5);
+  background: transparent;
+  border: 0;
+  border-radius: var(--cl-radius-control);
+  color: var(--cl-text-primary);
+  font: var(--cl-type-body);
+  font-weight: var(--cl-font-weight-medium);
+  cursor: pointer;
+}
+
+.compact .segment {
+  height: var(--cl-size-control-compact);
+}
+
+.segment[aria-pressed="true"] {
+  background: var(--cl-bg-control-active);
+}
+
+.segment[aria-disabled="true"] {
+  color: var(--cl-text-disabled);
+  cursor: not-allowed;
+}
+
+.transport {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cl-space-2);
+}
+
+.speed {
+  height: var(--cl-size-target-min);
+  padding: 0 var(--cl-space-2);
+  background: var(--cl-bg-surface);
+  border: var(--cl-size-border) solid var(--cl-border-default);
+  border-radius: var(--cl-radius-control);
+  color: var(--cl-text-body);
+  font: var(--cl-type-mono);
+  cursor: pointer;
+}
+
+.speed:hover {
+  border-color: var(--cl-border-strong);
+}
+
+.scrim {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--cl-space-4);
+  background: var(--cl-bg-overlay);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--cl-space-3);
+  width: 100%;
+  max-width: var(--cl-size-overlay-card);
+  padding: var(--cl-space-7);
+  background: var(--cl-bg-raised);
+  border: var(--cl-size-border) solid var(--cl-border-strong);
+  border-radius: var(--cl-radius-card);
+}
+
+.powerTile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cl-size-icon-tile);
+  height: var(--cl-size-icon-tile);
+  border: var(--cl-size-border) solid var(--cl-status-refused-border);
+  border-radius: var(--cl-radius-card);
+  color: var(--cl-status-refused-fg);
+}
+
+.dialogLabel {
+  color: var(--cl-text-muted);
+  font: var(--cl-type-small);
+}
+
+.dialogPoint {
+  font: var(--cl-type-section);
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,30 @@
+.spinner {
+  flex: none;
+  width: var(--cl-size-spinner);
+  height: var(--cl-size-spinner);
+  border: var(--cl-size-border-thick) solid var(--cl-decor-separator);
+  border-top-color: var(--cl-accent-text);
+  border-radius: 50%;
+  animation: turn var(--cl-motion-spinner);
+}
+
+.ring {
+  flex: none;
+  width: var(--cl-size-ring);
+  height: var(--cl-size-ring);
+  border: var(--cl-size-border-ring) solid var(--cl-decor-idle-ring);
+  border-radius: 50%;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* A static ring under reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}

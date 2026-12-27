@@ -1,0 +1,30 @@
+.icon {
+  flex: none;
+  width: var(--cl-size-icon);
+  height: var(--cl-size-icon);
+}
+
+.xs {
+  width: var(--cl-size-icon-xs);
+  height: var(--cl-size-icon-xs);
+}
+
+.sm {
+  width: var(--cl-size-icon-sm);
+  height: var(--cl-size-icon-sm);
+}
+
+.md {
+  width: var(--cl-size-icon-md);
+  height: var(--cl-size-icon-md);
+}
+
+.lg {
+  width: var(--cl-size-icon-lg);
+  height: var(--cl-size-icon-lg);
+}
+
+.xl {
+  width: var(--cl-size-icon-xl);
+  height: var(--cl-size-icon-xl);
+}

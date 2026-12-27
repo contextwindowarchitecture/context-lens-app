@@ -1,0 +1,114 @@
+.button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cl-space-2);
+  min-height: var(--cl-size-target-min);
+  padding: 0 var(--cl-space-4);
+  border: var(--cl-size-border) solid transparent;
+  border-radius: var(--cl-radius-control);
+  font: var(--cl-type-body);
+  font-weight: var(--cl-font-weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.compact {
+  min-height: var(--cl-size-control-compact);
+}
+
+.primary {
+  padding: 0 var(--cl-space-4_5);
+  background: var(--cl-accent-solid);
+  color: var(--cl-text-on-accent);
+}
+
+.primary:hover {
+  background: var(--cl-accent-solid-hover);
+  color: var(--cl-text-on-accent);
+}
+
+.primary:active {
+  background: var(--cl-accent-solid-pressed);
+}
+
+.secondary,
+.icon {
+  background: transparent;
+  color: var(--cl-text-primary);
+}
+
+.secondary {
+  border-color: var(--cl-border-strong);
+}
+
+.icon {
+  width: var(--cl-size-target-min);
+  padding: 0;
+  border-color: var(--cl-border-default);
+  color: var(--cl-text-body);
+}
+
+.ghost {
+  width: var(--cl-size-ghost-button);
+  min-height: var(--cl-size-ghost-button);
+  padding: 0;
+  background: transparent;
+  color: var(--cl-text-muted);
+}
+
+.secondary:hover,
+.icon:hover,
+.ghost:hover {
+  background: var(--cl-state-hover);
+  color: var(--cl-text-primary);
+}
+
+.secondary:active,
+.icon:active,
+.ghost:active {
+  background: var(--cl-state-pressed);
+}
+
+.inverse {
+  background: var(--cl-inverse-bg);
+  color: var(--cl-text-on-inverse);
+}
+
+.inverse:hover {
+  background: var(--cl-inverse-bg-hover);
+  color: var(--cl-text-on-inverse);
+}
+
+.inverse:active {
+  background: var(--cl-inverse-bg-pressed);
+}
+
+.danger {
+  padding: 0 var(--cl-space-3_5);
+  background: transparent;
+  border-color: var(--cl-status-refused-border-emphasis);
+  color: var(--cl-status-refused-fg);
+}
+
+.danger:hover {
+  background: var(--cl-status-refused-tint);
+}
+
+.danger:active {
+  background: var(--cl-status-refused-bg);
+}
+
+/* One disabled look for every variant. */
+.button:disabled,
+.button[aria-disabled="true"],
+.button:disabled:hover,
+.button[aria-disabled="true"]:hover,
+.button[aria-disabled="true"]:active {
+  background: transparent;
+  border-color: var(--cl-border-default);
+  color: var(--cl-text-disabled);
+  cursor: not-allowed;
+}

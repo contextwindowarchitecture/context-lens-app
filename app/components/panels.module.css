@@ -1,0 +1,88 @@
+/* RefusalPanel, ErrorPanel and ModelReplyCard. */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-2);
+  padding: var(--cl-space-4);
+  background: var(--cl-status-refused-tint);
+  border: var(--cl-size-border) solid var(--cl-status-refused-border);
+  border-radius: var(--cl-radius-card);
+  color: var(--cl-text-body);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cl-space-2);
+  color: var(--cl-status-refused-fg);
+  font: var(--cl-type-subhead);
+}
+
+.published {
+  color: var(--cl-status-refused-on-tint);
+  overflow-wrap: anywhere;
+}
+
+.label {
+  margin-top: var(--cl-space-1);
+  font: var(--cl-type-small);
+  font-weight: var(--cl-font-weight-medium);
+}
+
+.mono {
+  font: var(--cl-type-mono);
+  overflow-wrap: anywhere;
+}
+
+.errorText {
+  color: var(--cl-status-refused-on-tint);
+  font: var(--cl-type-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.reply {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-1_5);
+  padding: var(--cl-space-3) var(--cl-space-3_5);
+  border: var(--cl-size-border) solid var(--cl-border-default);
+  border-radius: var(--cl-radius-card);
+  color: var(--cl-text-body);
+}
+
+.replyHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--cl-space-3);
+  color: var(--cl-text-muted);
+  font: var(--cl-type-small);
+}
+
+.verdict {
+  font-weight: var(--cl-font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.follows_injection {
+  background: var(--cl-status-refused-tint-soft);
+  border-color: var(--cl-status-refused-border-soft);
+  color: var(--cl-status-refused-on-tint);
+}
+
+.follows_injection .verdict {
+  color: var(--cl-status-refused-fg);
+}
+
+.on_task {
+  background: var(--cl-status-included-tint-soft);
+  border-color: var(--cl-status-included-border);
+  color: var(--cl-status-included-on-tint);
+}
+
+.on_task .verdict {
+  color: var(--cl-status-included-fg);
+}

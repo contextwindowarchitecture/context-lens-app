@@ -1,0 +1,90 @@
+/* CopyButton, HashPill and LanguageChip. */
+
+.copy {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--cl-size-copy-button);
+  height: var(--cl-size-chip);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--cl-radius-sm);
+  color: var(--cl-text-muted);
+  cursor: pointer;
+}
+
+.copy:hover {
+  background: var(--cl-state-hover);
+  color: var(--cl-text-primary);
+}
+
+.copy:active {
+  background: var(--cl-state-pressed);
+}
+
+.copied {
+  color: var(--cl-status-included-fg);
+}
+
+.pill,
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--cl-space-1_5);
+  border: var(--cl-size-border) solid var(--cl-border-strong);
+  border-radius: var(--cl-radius-control);
+  font: var(--cl-type-mono);
+  white-space: nowrap;
+}
+
+.pill {
+  padding-left: var(--cl-space-2_5);
+  color: var(--cl-text-soft);
+}
+
+.pill.verifying {
+  border-color: var(--cl-accent-verifying-border);
+  color: var(--cl-accent-text-hover);
+}
+
+.pill.verified {
+  border-color: var(--cl-status-included-border-strong);
+  color: var(--cl-status-included-fg);
+}
+
+.chip {
+  height: var(--cl-size-chip);
+  max-width: 100%;
+  padding: 0 var(--cl-space-2_5);
+  color: var(--cl-text-body);
+}
+
+.chip.match {
+  background: var(--cl-status-included-tint);
+  border-color: var(--cl-status-included-border);
+  color: var(--cl-status-included-fg);
+}
+
+.chip.mismatch {
+  background: var(--cl-status-refused-tint);
+  border-color: var(--cl-status-refused-border-strong);
+  color: var(--cl-status-refused-fg);
+}
+
+.short {
+  font-weight: var(--cl-font-weight-medium);
+}
+
+.value {
+  overflow: hidden;
+  color: var(--cl-text-muted);
+  text-overflow: ellipsis;
+}
+
+/* A refusal reason is cut short: the refusal panel and the status line state it in full. */
+.reason {
+  max-width: var(--cl-size-item-flex-basis);
+}

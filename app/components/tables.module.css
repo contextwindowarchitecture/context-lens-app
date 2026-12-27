@@ -1,0 +1,108 @@
+/* TraceTable and HashTable on the receipt. */
+
+.scroll {
+  border: var(--cl-size-border) solid var(--cl-border-default);
+  border-radius: var(--cl-radius-card);
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--cl-type-small);
+  table-layout: fixed;
+}
+
+/* Minimum widths of 720 and 640, built from tokens: two minimum panes, plus 80 for the trace table. */
+.trace {
+  min-width: calc(2 * var(--cl-size-pane-min) + var(--cl-space-20));
+}
+
+.hashes {
+  min-width: calc(2 * var(--cl-size-pane-min));
+}
+
+.table th,
+.table td {
+  padding: var(--cl-space-2_25) var(--cl-space-3);
+  border-top: var(--cl-size-border) solid var(--cl-border-default);
+  font-weight: inherit;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.table thead th {
+  background: var(--cl-bg-surface);
+  border-top: 0;
+  color: var(--cl-text-muted);
+  font-weight: var(--cl-font-weight-medium);
+}
+
+.mono {
+  font: var(--cl-type-mono);
+}
+
+.table .number {
+  font: var(--cl-type-mono);
+  text-align: right;
+}
+
+.cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cl-space-1) var(--cl-space-1_5);
+}
+
+.dimmed {
+  color: var(--cl-text-muted);
+}
+
+.table tfoot th,
+.table tfoot td {
+  color: var(--cl-text-soft);
+}
+
+.w8 {
+  width: 8%;
+}
+
+.w13 {
+  width: 13%;
+}
+
+.w15 {
+  width: 15%;
+}
+
+.w16 {
+  width: 16%;
+}
+
+.w20 {
+  width: 20%;
+}
+
+.w24 {
+  width: 24%;
+}
+
+.w26 {
+  width: 26%;
+}
+
+.w58 {
+  width: 58%;
+}
+
+.identical {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cl-space-1);
+  color: var(--cl-status-included-fg);
+}
+
+.version {
+  color: var(--cl-text-muted);
+}

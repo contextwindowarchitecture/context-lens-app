@@ -1,0 +1,90 @@
+.bar {
+  position: relative;
+}
+
+.track {
+  display: block;
+  width: 100%;
+  height: var(--cl-size-bar);
+  background: var(--cl-bg-track);
+  border-radius: var(--cl-radius-control);
+  overflow: hidden;
+}
+
+.hero .track {
+  height: var(--cl-size-bar-hero);
+}
+
+.share .track {
+  height: var(--cl-size-bar-share);
+}
+
+.segment {
+  fill: var(--slot-color);
+  transition:
+    x var(--cl-motion-duration-base) var(--cl-motion-easing),
+    width var(--cl-motion-duration-base) var(--cl-motion-easing),
+    opacity var(--cl-motion-duration-fast) var(--cl-motion-easing);
+}
+
+.wrappers {
+  fill: var(--cl-slot-wrappers);
+}
+
+.dimmed {
+  opacity: var(--cl-opacity-dimmed);
+}
+
+/* The 2px gap between neighbours: a line in the track color over each shared edge. */
+.gap {
+  stroke: var(--cl-bg-track);
+  stroke-width: var(--cl-size-border-thick);
+}
+
+.fill {
+  width: 100%;
+  height: 100%;
+}
+
+.margin {
+  background: var(--cl-slot-margin);
+}
+
+.reserved {
+  background: var(--cl-slot-reserved);
+}
+
+/* A real button over each selectable segment. The focus ring sits inside the track, which clips. */
+.hit {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.hit:hover {
+  background: var(--cl-state-pressed);
+}
+
+.hit:focus-visible {
+  outline-offset: calc(-1 * var(--cl-focus-offset));
+}
+
+/* The input-budget marker: a 2px line that overshoots the track by 4px above and below. */
+.marker {
+  position: absolute;
+  top: calc(-1 * var(--cl-size-marker-overshoot));
+  left: 0;
+  width: 100%;
+  height: calc(100% + 2 * var(--cl-size-marker-overshoot));
+  overflow: visible;
+  pointer-events: none;
+}
+
+.markerLine {
+  stroke: var(--cl-text-primary);
+  stroke-width: var(--cl-size-border-thick);
+}

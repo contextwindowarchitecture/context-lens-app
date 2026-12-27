@@ -1,0 +1,79 @@
+/* One class per CWA slot. Each sets --slot-color; a dot uses it as background, a bar segment as fill.
+   A slot id the contract does not list falls back to the Wrappers gray. */
+
+.slot {
+  --slot-color: var(--cl-slot-wrappers);
+}
+
+.governance-instructions {
+  --slot-color: var(--cl-slot-governance-instructions);
+}
+
+.governance-capabilities {
+  --slot-color: var(--cl-slot-governance-capabilities);
+}
+
+.governance-examples {
+  --slot-color: var(--cl-slot-governance-examples);
+}
+
+.governance-output_contract {
+  --slot-color: var(--cl-slot-governance-output_contract);
+}
+
+.state-user {
+  --slot-color: var(--cl-slot-state-user);
+}
+
+.state-task {
+  --slot-color: var(--cl-slot-state-task);
+}
+
+.evidence-knowledge {
+  --slot-color: var(--cl-slot-evidence-knowledge);
+}
+
+.evidence-tool_results {
+  --slot-color: var(--cl-slot-evidence-tool_results);
+}
+
+.interaction-memory {
+  --slot-color: var(--cl-slot-interaction-memory);
+}
+
+.interaction-history {
+  --slot-color: var(--cl-slot-interaction-history);
+}
+
+.interaction-query {
+  --slot-color: var(--cl-slot-interaction-query);
+}
+
+.dot,
+.swatch {
+  flex: none;
+  border-radius: var(--cl-radius-xs);
+  background: var(--slot-color);
+}
+
+.dot {
+  width: var(--cl-size-dot);
+  height: var(--cl-size-dot);
+}
+
+.swatch {
+  width: var(--cl-size-swatch);
+  height: var(--cl-size-swatch);
+}
+
+.wrappers {
+  background: var(--cl-slot-wrappers);
+}
+
+.margin {
+  background: var(--cl-slot-margin);
+}
+
+.reserved {
+  background: var(--cl-slot-reserved-swatch);
+}

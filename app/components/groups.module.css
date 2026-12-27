@@ -1,0 +1,66 @@
+/* SlotGroup and ExcludedGroup. */
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-1_5);
+}
+
+.heading {
+  font: inherit;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--cl-space-2);
+  width: 100%;
+  min-height: var(--cl-size-group-heading);
+  padding: 0 var(--cl-space-1);
+  background: transparent;
+  border: 0;
+  border-radius: var(--cl-radius-sm);
+  color: var(--cl-text-primary);
+  font: var(--cl-type-small);
+  font-weight: var(--cl-font-weight-medium);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tall {
+  min-height: var(--cl-size-excluded-toggle);
+}
+
+.toggle:hover {
+  background: var(--cl-state-hover);
+}
+
+.toggle:active {
+  background: var(--cl-state-pressed);
+}
+
+.chevron {
+  color: var(--cl-text-muted);
+}
+
+.toggle[aria-expanded="true"] > .chevron {
+  transform: rotate(90deg);
+}
+
+.meta {
+  color: var(--cl-text-muted);
+  font: var(--cl-type-mono);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-1_5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows[hidden] {
+  display: none;
+}

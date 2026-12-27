@@ -1,0 +1,72 @@
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-2);
+}
+
+.block > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--cl-size-target-min);
+  font-weight: var(--cl-font-weight-medium);
+  cursor: pointer;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.rawToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cl-space-1_5);
+  min-height: var(--cl-size-chip);
+  color: var(--cl-text-muted);
+  font: var(--cl-type-small);
+  cursor: pointer;
+}
+
+.rawToggle > input {
+  margin: 0;
+  accent-color: var(--cl-accent-solid);
+}
+
+.body,
+.sections,
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-2);
+}
+
+.sectionName {
+  color: var(--cl-text-muted);
+  font: var(--cl-type-small);
+}
+
+.entry,
+.raw,
+.plain {
+  padding: var(--cl-space-1_25) var(--cl-space-3);
+  background: var(--cl-bg-surface);
+  border: var(--cl-size-border) solid var(--cl-border-default);
+  border-radius: var(--cl-radius-control);
+  color: var(--cl-text-body);
+}
+
+.entryId {
+  color: var(--cl-text-muted);
+  font: var(--cl-type-mono);
+  overflow-wrap: anywhere;
+}
+
+/* The checkbox switches between the two views without scripts. */
+.body > .raw,
+.body:has(.rawToggle > input:checked) > .sections {
+  display: none;
+}
+
+.body:has(.rawToggle > input:checked) > .raw {
+  display: block;
+}

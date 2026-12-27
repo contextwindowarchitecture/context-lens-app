@@ -1,0 +1,40 @@
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--cl-space-1) var(--cl-space-5);
+  color: var(--cl-text-soft);
+  font: var(--cl-type-small);
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cl-space-1) var(--cl-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry,
+.markerEntry {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cl-space-1_5);
+}
+
+.count {
+  color: var(--cl-text-muted);
+  font: var(--cl-type-mono);
+}
+
+/* Stays at the right edge when the list wraps onto a line of its own. */
+.markerEntry {
+  margin-left: auto;
+}
+
+.markerMark {
+  width: var(--cl-size-border-thick);
+  height: var(--cl-size-marker-legend);
+  background: var(--cl-text-primary);
+}

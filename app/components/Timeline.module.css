@@ -1,0 +1,130 @@
+.timeline {
+  display: flex;
+  align-items: stretch;
+}
+
+.turns {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+/* Equal widths; past eight turns the row scrolls sideways. */
+.turns > li {
+  flex: 1 0 12.5%;
+  min-width: 0;
+}
+
+.turn {
+  display: flex;
+  align-items: center;
+  gap: var(--cl-space-2_5);
+  width: 100%;
+  height: var(--cl-size-timeline);
+  padding: 0 var(--cl-space-3_5);
+  background: transparent;
+  border: 0;
+  border-top: var(--cl-size-border-thick) solid transparent;
+  border-radius: 0 0 var(--cl-radius-control) var(--cl-radius-control);
+  color: var(--cl-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.turn:hover {
+  background: var(--cl-state-hover);
+}
+
+.turn:active {
+  background: var(--cl-state-pressed);
+}
+
+.turn:focus-visible {
+  outline-offset: calc(-1 * var(--cl-focus-offset));
+}
+
+.past {
+  border-top-color: var(--cl-decor-separator);
+}
+
+.current,
+.current:hover {
+  background: var(--cl-bg-raised);
+  border-top-color: var(--cl-accent-ring);
+}
+
+.dot {
+  flex: none;
+  width: var(--cl-size-swatch);
+  height: var(--cl-size-swatch);
+  background: var(--cl-accent-text);
+  border-radius: 50%;
+}
+
+.current .dot {
+  box-shadow: 0 0 0 var(--cl-size-halo) var(--cl-accent-ring-soft);
+}
+
+/* A future turn without a marker: hollow. */
+.future .dot.plain {
+  background: transparent;
+  border: var(--cl-size-halo) solid var(--cl-decor-separator);
+}
+
+.marked {
+  border-radius: var(--cl-radius-xs);
+}
+
+.injection {
+  --marker-color: var(--cl-status-injection-outline);
+}
+
+.compaction {
+  --marker-color: var(--cl-status-compressed-fg);
+}
+
+.refusal,
+.crash {
+  --marker-color: var(--cl-status-refused-fg);
+}
+
+.dot.marked {
+  background: var(--marker-color);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tag {
+  overflow: hidden;
+  color: var(--marker-color, var(--cl-text-muted));
+  font: var(--cl-type-mono-tag);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title {
+  overflow: hidden;
+  font: var(--cl-type-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.payoff {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: var(--cl-size-inspector);
+  padding: 0 var(--cl-space-4);
+  border-left: var(--cl-size-border) solid var(--cl-border-default);
+  color: var(--cl-text-muted);
+  font: var(--cl-type-mono);
+  overflow-wrap: anywhere;
+}

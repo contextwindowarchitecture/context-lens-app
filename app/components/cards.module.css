@@ -1,0 +1,186 @@
+/* ScenarioCard, ClaimCard, StepCard, HonestyStrip, Wordmark, Breadcrumb, ProgressBar and Skeleton. */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-3);
+  min-width: 0;
+  padding: var(--cl-space-6);
+  background: var(--cl-bg-surface);
+  border: var(--cl-size-border) solid var(--cl-border-default);
+  border-radius: var(--cl-radius-card);
+}
+
+.outlined {
+  background: transparent;
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cl-size-icon-tile);
+  height: var(--cl-size-icon-tile);
+  border: var(--cl-size-border) solid var(--cl-border-strong);
+  border-radius: var(--cl-radius-card);
+  color: var(--cl-text-muted);
+}
+
+.crash {
+  color: var(--cl-status-refused-fg);
+}
+
+.refusal {
+  color: var(--cl-status-compressed-fg);
+}
+
+.injection {
+  color: var(--cl-status-injection-fg);
+}
+
+.cardTitle {
+  font: var(--cl-type-section);
+  overflow-wrap: anywhere;
+}
+
+.stepTitle {
+  font: var(--cl-type-subhead);
+}
+
+.muted {
+  color: var(--cl-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.proof {
+  margin-top: auto;
+  color: var(--cl-text-soft);
+  font: var(--cl-type-mono);
+  overflow-wrap: anywhere;
+}
+
+.stepNumber {
+  color: var(--cl-accent-text);
+  font: var(--cl-type-mono);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cl-space-3);
+  margin-top: auto;
+  padding-top: var(--cl-space-4);
+  border-top: var(--cl-size-border) solid var(--cl-border-default);
+}
+
+.footerMeta {
+  color: var(--cl-text-muted);
+  font: var(--cl-type-mono);
+}
+
+.honesty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cl-space-2);
+  padding: var(--cl-space-3) var(--cl-space-6);
+  background: var(--cl-bg-surface);
+  color: var(--cl-text-body);
+}
+
+.honestyIcon {
+  color: var(--cl-status-compressed-fg);
+}
+
+.wordmark {
+  color: var(--cl-text-primary);
+  font: var(--cl-type-subhead);
+  letter-spacing: var(--cl-type-title-tracking);
+  text-decoration: none;
+}
+
+.wordmark:hover {
+  color: var(--cl-text-primary);
+  text-decoration: underline;
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: var(--cl-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.breadcrumb > li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cl-space-2);
+  min-height: var(--cl-size-target-min);
+  overflow-wrap: anywhere;
+}
+
+.breadcrumb > li + li::before {
+  color: var(--cl-decor-separator);
+  content: "/";
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-1_5);
+}
+
+.progressHead {
+  display: flex;
+  justify-content: space-between;
+  color: var(--cl-text-muted);
+  font: var(--cl-type-small);
+}
+
+.percent {
+  font: var(--cl-type-mono);
+}
+
+.progressBar {
+  display: block;
+  width: 100%;
+  height: var(--cl-size-progress);
+  background: var(--cl-bg-progress-track);
+  border: 0;
+  border-radius: var(--cl-radius-progress);
+  overflow: hidden;
+  appearance: none;
+}
+
+.progressBar::-webkit-progress-bar {
+  background: var(--cl-bg-progress-track);
+}
+
+.progressBar::-webkit-progress-value {
+  background: var(--cl-accent-ring);
+}
+
+.progressBar::-moz-progress-bar {
+  background: var(--cl-accent-ring);
+}
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-2);
+}
+
+.skeletonRow {
+  height: var(--cl-size-skeleton);
+  background: var(--cl-bg-raised);
+  border-radius: var(--cl-radius-control);
+}
+
+/* The last block is shorter, as a paragraph's last line is. */
+.skeletonRow:last-child:not(:first-child) {
+  width: 70%;
+}

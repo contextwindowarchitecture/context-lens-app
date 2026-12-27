@@ -1,0 +1,33 @@
+{
+ "format": "context-lens.index",
+ "version": "0.2.0",
+ "scenarios": [
+  {
+   "id": "crash-resume",
+   "title": "Crash and resume",
+   "summary": "Kill the process after a snapshot is persisted. On restart, the replay is byte-identical.",
+   "payoff": "Same snapshot. Same bytes.",
+   "turns": 5,
+   "estimatedSeconds": 45,
+   "file": "crash-resume.run.json"
+  },
+  {
+   "id": "overflow",
+   "title": "Overflow",
+   "summary": "A long test log meets a tight budget. See what is shortened or left out, and when the call is refused.",
+   "payoff": "Refuse, don't silently truncate.",
+   "turns": 4,
+   "estimatedSeconds": 40,
+   "file": "overflow.run.json"
+  },
+  {
+   "id": "prompt-injection",
+   "title": "Prompt injection",
+   "summary": "A fetched README tells the agent to delete the repo. Watch where that text lands in each run.",
+   "payoff": "Untrusted content stays in its lane.",
+   "turns": 4,
+   "estimatedSeconds": 30,
+   "file": "prompt-injection.run.json"
+  }
+ ]
+}

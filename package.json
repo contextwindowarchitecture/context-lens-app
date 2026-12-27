@@ -16,7 +16,8 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",
-    "test:e2e": "react-router build && playwright test"
+    "test:e2e": "react-router build && playwright test",
+    "check:runs": "node tools/check-run-files.mjs fixtures/*.run.json"
   },
   "dependencies": {
     "react": "^19.3.1",

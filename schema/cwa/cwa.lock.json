@@ -1,0 +1,15 @@
+{
+  "repository": "https://github.com/contextwindowarchitecture/contextwindowarchitecture",
+  "commit": "733aa776d173f01e2c12a117a499f908e7c8735f",
+  "committed": "2026-10-28T09:50:56-05:00",
+  "spec": "cwa/draft",
+  "copied": [
+    "schema/*.schema.json",
+    "contract/reasons.json",
+    "contract/slot-defaults.json",
+    "contract/model.json",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "note": "Copied unmodified under the Apache License 2.0. Re-copy when the specification changes and record the new commit here."
+}

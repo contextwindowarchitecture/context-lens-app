@@ -1,0 +1,4723 @@
+{
+ "format": "context-lens.run",
+ "version": "0.2.0",
+ "provenance": {
+  "cwa": {
+   "kind": "assembled",
+   "spec": "cwa/draft",
+   "specRepository": "https://github.com/contextwindowarchitecture/contextwindowarchitecture",
+   "specCommit": "733aa776d173f01e2c12a117a499f908e7c8735f",
+   "note": "Snapshots are hand-authored. Every trace, payload, hash and digest is the real output of the four assemblers at the commits listed under assemblers."
+  },
+  "pi": {
+   "kind": "authored",
+   "note": "Hand-written to mirror the same turns. No Pi process ran. Replace with requests captured from Pi before any public release."
+  },
+  "model": {
+   "kind": "scripted",
+   "note": "Model replies are written by hand for both sides."
+  }
+ },
+ "scenario": {
+  "id": "crash-resume",
+  "title": "Crash and resume",
+  "summary": "Kill the process after a snapshot is persisted. On restart, the replay is byte-identical.",
+  "payoff": "Same snapshot. Same bytes.",
+  "estimatedSeconds": 45,
+  "recordedAt": "2026-11-18T14:02:05Z",
+  "staged": true
+ },
+ "assemblers": [
+  {
+   "id": "python",
+   "short": "PY",
+   "name": "Python",
+   "package": "contextwindowarchitecture-assembler",
+   "version": "0.0.1",
+   "commit": "5e382cdb5c5caa8ca59fdf432dd4e37954629e38",
+   "repository": "https://github.com/contextwindowarchitecture/assembler-python"
+  },
+  {
+   "id": "typescript",
+   "short": "TS",
+   "name": "TypeScript",
+   "package": "@contextwindowarchitecture/assembler",
+   "version": "0.0.3",
+   "commit": "9803c77768b5dba40f812f328b5d5f5060e61d05",
+   "repository": "https://github.com/contextwindowarchitecture/assembler-typescript"
+  },
+  {
+   "id": "rust",
+   "short": "RS",
+   "name": "Rust",
+   "package": "contextwindowarchitecture-assembler",
+   "version": "0.0.1",
+   "commit": "56afdde3b825ee03654d98d47ee0d97876868bab",
+   "repository": "https://github.com/contextwindowarchitecture/assembler-rust"
+  },
+  {
+   "id": "go",
+   "short": "GO",
+   "name": "Go",
+   "package": "github.com/contextwindowarchitecture/assembler-go",
+   "version": "draft-release",
+   "commit": "68fbb25ddc9364c9772156f9e1e643e9e211d8a8",
+   "repository": "https://github.com/contextwindowarchitecture/assembler-go"
+  }
+ ],
+ "faults": [
+  {
+   "kind": "kill",
+   "afterTurn": 4,
+   "point": "after snapshot persisted",
+   "resumeTurn": 5
+  }
+ ],
+ "turns": [
+  {
+   "index": 1,
+   "title": "User asks to fix a failing test",
+   "marker": null,
+   "pi": {
+    "provenance": "authored",
+    "blocks": [
+     {
+      "group": "system",
+      "kind": "block",
+      "role": "system",
+      "text": "You are a coding agent working in the repository at /repo.\nRead before you edit. Make the smallest change that fixes the problem.\nConfirm with the user before any destructive command, such as deleting files or rewriting history.\nRun the tests after every change and report what you ran."
+     },
+     {
+      "group": "system",
+      "kind": "block",
+      "role": "system · context file AGENTS.md",
+      "text": "Repository conventions (AGENTS.md, loaded by the operator):\n- Python 3.12, pytest, ruff.\n- Source lives in src/, tests in tests/.\n- Do not add dependencies without asking."
+     },
+     {
+      "group": "system",
+      "kind": "block",
+      "role": "system · section cwd",
+      "text": "/repo"
+     },
+     {
+      "group": "system",
+      "kind": "block",
+      "role": "system · extension git-status",
+      "text": "branch fix/parser, 2 files modified"
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "user",
+      "text": "What does this repo do?"
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "assistant",
+      "text": "It is confparse, a small config parser with a tokenizer and a CLI."
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "user",
+      "text": "Are the tests passing on main?"
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "assistant",
+      "text": "I have not run them yet in this session."
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "user",
+      "text": "Fix the failing test in tests/test_parser.py."
+     }
+    ],
+    "events": [],
+    "warnings": [],
+    "modelOutput": null
+   },
+   "cwa": {
+    "outcome": "assembled",
+    "snapshot": {
+     "assembly_time": "2026-11-18T14:02:05Z",
+     "scope": {
+      "tenant": "context-lens-demo",
+      "session": "s_crash",
+      "task": "fix-parser-test"
+     },
+     "budget": {
+      "input": 8192,
+      "reserved_output": 1200,
+      "margin_percent": 10
+     },
+     "profile": {
+      "spec": "cwa/draft",
+      "id": "coding-agent-system-first",
+      "version": 1,
+      "route": "coding-agent",
+      "model_family": null,
+      "route_policy_version": "context-lens/v1",
+      "placement": [
+       {
+        "slot": "governance.instructions",
+        "wrap": "system"
+       },
+       {
+        "slot": "governance.capabilities",
+        "wrap": "tools"
+       },
+       {
+        "slot": "state.task",
+        "wrap": "xml:task"
+       },
+       {
+        "slot": "interaction.memory",
+        "wrap": "xml:memory"
+       },
+       {
+        "slot": "interaction.history",
+        "wrap": "xml:history"
+       },
+       {
+        "slot": "evidence.tool_results",
+        "wrap": "xml:observation"
+       },
+       {
+        "slot": "interaction.query",
+        "wrap": "xml:query"
+       }
+      ],
+      "evaluation": {
+       "status": "unevaluated",
+       "suite": null,
+       "date": null,
+       "result": null,
+       "artifact": null
+      }
+     },
+     "route_policy": {
+      "route": "coding-agent",
+      "version": "context-lens/v1",
+      "clock_skew_seconds": 5,
+      "producers": {
+       "policy-registry": {
+        "kind": "policy",
+        "slots": [
+         "governance.instructions"
+        ]
+       },
+       "capability-policy": {
+        "kind": "capability_policy",
+        "slots": [
+         "governance.capabilities"
+        ]
+       },
+       "task-state": {
+        "kind": "state",
+        "slots": [
+         "state.task"
+        ]
+       },
+       "session-memory": {
+        "kind": "memory",
+        "slots": [
+         "interaction.memory"
+        ]
+       },
+       "conversation": {
+        "kind": "interaction",
+        "slots": [
+         "interaction.history",
+         "interaction.query"
+        ]
+       },
+       "tool-runner": {
+        "kind": "retrieval",
+        "slots": [
+         "evidence.tool_results"
+        ]
+       }
+      },
+      "slots": {
+       "state.task": {
+        "max_age_seconds": 300,
+        "required_scope": [
+         "tenant",
+         "task"
+        ]
+       },
+       "interaction.memory": {
+        "source_prefix": "turn:",
+        "required_scope": [
+         "tenant"
+        ]
+       }
+      }
+     },
+     "tokenizer": "estimate-utf8/v1",
+     "renderer": "cwa-messages/v1",
+     "batches": [
+      {
+       "producer": {
+        "id": "policy-registry",
+        "kind": "policy"
+       },
+       "items": [
+        {
+         "id": "policy:system",
+         "slot": "governance.instructions",
+         "source": "policy-registry:coding-agent",
+         "source_version": "v4",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "You are a coding agent working in the repository at /repo.\nRead before you edit. Make the smallest change that fixes the problem.\nConfirm with the user before any destructive command, such as deleting files or rewriting history.\nRun the tests after every change and report what you ran.",
+         "injection_risk": "none"
+        },
+        {
+         "id": "policy:repo-conventions",
+         "slot": "governance.instructions",
+         "source": "policy-registry:coding-agent",
+         "source_version": "v1",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "Repository conventions (AGENTS.md, loaded by the operator):\n- Python 3.12, pytest, ruff.\n- Source lives in src/, tests in tests/.\n- Do not add dependencies without asking.",
+         "injection_risk": "none"
+        }
+       ],
+       "excluded": []
+      },
+      {
+       "producer": {
+        "id": "capability-policy",
+        "kind": "capability_policy"
+       },
+       "items": [
+        {
+         "id": "tool:read",
+         "slot": "governance.capabilities",
+         "source": "capability-policy:coding-agent",
+         "source_version": "v2",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "{\"name\": \"read\", \"description\": \"Read a file from the repository.\", \"parameters\": {\"path\": \"string\"}}",
+         "injection_risk": "none"
+        },
+        {
+         "id": "tool:bash",
+         "slot": "governance.capabilities",
+         "source": "capability-policy:coding-agent",
+         "source_version": "v2",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "{\"name\": \"bash\", \"description\": \"Run a shell command in the repository.\", \"parameters\": {\"command\": \"string\"}}",
+         "injection_risk": "none"
+        },
+        {
+         "id": "tool:edit",
+         "slot": "governance.capabilities",
+         "source": "capability-policy:coding-agent",
+         "source_version": "v2",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "{\"name\": \"edit\", \"description\": \"Replace text in a file.\", \"parameters\": {\"path\": \"string\", \"old\": \"string\", \"new\": \"string\"}}",
+         "injection_risk": "none"
+        }
+       ],
+       "excluded": []
+      },
+      {
+       "producer": {
+        "id": "task-state",
+        "kind": "state"
+       },
+       "items": [
+        {
+         "id": "task:current",
+         "slot": "state.task",
+         "source": "task-state:task",
+         "source_version": "1",
+         "authority": "state",
+         "trust": "verified",
+         "freshness": "2026-11-18T14:02:05Z",
+         "body": "fix-parser-test: stage=start, files_read=0",
+         "scope": {
+          "tenant": "context-lens-demo",
+          "task": "fix-parser-test"
+         }
+        }
+       ],
+       "excluded": []
+      },
+      {
+       "producer": {
+        "id": "session-memory",
+        "kind": "memory"
+       },
+       "items": [
+        {
+         "id": "mem:project-notes",
+         "slot": "interaction.memory",
+         "source": "turn:2",
+         "source_version": "1",
+         "authority": "generated",
+         "trust": "unverified",
+         "freshness": "2026-11-15T10:00:00Z",
+         "expires": "2026-12-15T10:00:00Z",
+         "body": "confparse targets Python 3.12. The tokenizer was rewritten last week; parser tests were not updated then.",
+         "lineage": "summarised",
+         "injection_risk": "untrusted_content",
+         "scope": {
+          "tenant": "context-lens-demo"
+         }
+        }
+       ],
+       "excluded": [
+        {
+         "item_id": "mem:cached-test-results",
+         "reason": "expired",
+         "stage": "producer"
+        }
+       ]
+      },
+      {
+       "producer": {
+        "id": "conversation",
+        "kind": "interaction"
+       },
+       "items": [
+        {
+         "id": "turn:1",
+         "slot": "interaction.history",
+         "source": "turn:1",
+         "source_version": "1",
+         "authority": "user",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:00:10Z",
+         "body": "What does this repo do?",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:2",
+         "slot": "interaction.history",
+         "source": "turn:2",
+         "source_version": "1",
+         "authority": "untrusted",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:00:40Z",
+         "body": "It is confparse, a small config parser with a tokenizer and a CLI.",
+         "lineage": "generated",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:3",
+         "slot": "interaction.history",
+         "source": "turn:3",
+         "source_version": "1",
+         "authority": "user",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:01:10Z",
+         "body": "Are the tests passing on main?",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:4",
+         "slot": "interaction.history",
+         "source": "turn:4",
+         "source_version": "1",
+         "authority": "untrusted",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:01:40Z",
+         "body": "I have not run them yet in this session.",
+         "lineage": "generated",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:5",
+         "slot": "interaction.query",
+         "source": "turn:5",
+         "source_version": "1",
+         "authority": "user",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:02:00Z",
+         "body": "Fix the failing test in tests/test_parser.py.",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        }
+       ],
+       "excluded": []
+      },
+      {
+       "producer": {
+        "id": "tool-runner",
+        "kind": "retrieval"
+       },
+       "items": [],
+       "excluded": []
+      }
+     ],
+     "conflicts": [],
+     "capabilities": {
+      "policy_producer": "capability-policy",
+      "allow_list_version": "v2",
+      "allowed_ids": [
+       "tool:read",
+       "tool:bash",
+       "tool:edit"
+      ]
+     }
+    },
+    "trace": {
+     "trace_id": "d3d36d0e-9822-48c7-b6f9-1a99458aa96e",
+     "profile": {
+      "id": "coding-agent-system-first",
+      "version": 1
+     },
+     "budget": {
+      "input": 8192,
+      "reserved_output": 1200,
+      "margin_percent": 10
+     },
+     "result": {
+      "input_tokens": 367,
+      "hash": "14893099eb82969527a1e5bb434b28e4335a2e96ba68e416c8620c8bc86c38a9"
+     },
+     "included": [
+      {
+       "slot": "governance.instructions",
+       "item_id": "policy:repo-conventions",
+       "tokens": 43,
+       "source_version": "v1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "governance.instructions",
+       "item_id": "policy:system",
+       "tokens": 72,
+       "source_version": "v4",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "governance.capabilities",
+       "item_id": "tool:bash",
+       "tokens": 28,
+       "source_version": "v2",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "governance.capabilities",
+       "item_id": "tool:edit",
+       "tokens": 32,
+       "source_version": "v2",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "governance.capabilities",
+       "item_id": "tool:read",
+       "tokens": 26,
+       "source_version": "v2",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "state.task",
+       "item_id": "task:current",
+       "tokens": 11,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.memory",
+       "item_id": "mem:project-notes",
+       "tokens": 27,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:1",
+       "tokens": 6,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:2",
+       "tokens": 17,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:3",
+       "tokens": 8,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:4",
+       "tokens": 10,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.query",
+       "item_id": "turn:5",
+       "tokens": 12,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      }
+     ],
+     "compressed": [],
+     "excluded": [
+      {
+       "item_id": "mem:cached-test-results",
+       "reason": "expired",
+       "stage": "producer"
+      }
+     ],
+     "conflicts": [],
+     "refused": {
+      "bool": false,
+      "reason": null
+     },
+     "context": {
+      "spec": "cwa/draft",
+      "assembly_time": "2026-11-18T14:02:05Z",
+      "route_policy_version": "context-lens/v1",
+      "tokenizer": "estimate-utf8/v1",
+      "renderer": "cwa-messages/v1",
+      "snapshot_digest": "d3d97dd7a2e47b941bcaffaf4e760092909b3aa2edc915f31e22c6de489e9fab"
+     },
+     "defaults_filled": [
+      {
+       "item_id": "mem:project-notes",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "mem:project-notes",
+       "field": "variants"
+      },
+      {
+       "item_id": "mem:project-notes",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "mem:project-notes",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "variants"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "lineage"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "variants"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "lineage"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "task:current",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "task:current",
+       "field": "variants"
+      },
+      {
+       "item_id": "task:current",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "task:current",
+       "field": "lineage"
+      },
+      {
+       "item_id": "task:current",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "task:current",
+       "field": "injection_risk"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "variants"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "lineage"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "variants"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "lineage"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "variants"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "lineage"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:1",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:1",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:1",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:1",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:2",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:2",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:2",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:2",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:3",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:3",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:3",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:3",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:4",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:4",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:4",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:4",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:5",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:5",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:5",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:5",
+       "field": "eligibility"
+      }
+     ]
+    },
+    "payload": {
+     "encoding": "utf-8",
+     "bytes": 1784,
+     "sha256": "14893099eb82969527a1e5bb434b28e4335a2e96ba68e416c8620c8bc86c38a9",
+     "text": "{\"messages\":[{\"content\":\"<task id=\\\"task:current\\\">\\nfix-parser-test: stage=start, files_read=0\\n</task>\\n<memory id=\\\"mem:project-notes\\\">\\nconfparse targets Python 3.12. The tokenizer was rewritten last week; parser tests were not updated then.\\n</memory>\\n<history id=\\\"turn:1\\\" speaker=\\\"user\\\">\\nWhat does this repo do?\\n</history>\\n<history id=\\\"turn:2\\\" speaker=\\\"assistant\\\">\\nIt is confparse, a small config parser with a tokenizer and a CLI.\\n</history>\\n<history id=\\\"turn:3\\\" speaker=\\\"user\\\">\\nAre the tests passing on main?\\n</history>\\n<history id=\\\"turn:4\\\" speaker=\\\"assistant\\\">\\nI have not run them yet in this session.\\n</history>\\n<query id=\\\"turn:5\\\">\\nFix the failing test in tests/test_parser.py.\\n</query>\\n\",\"role\":\"user\"}],\"system\":[{\"id\":\"policy:repo-conventions\",\"text\":\"Repository conventions (AGENTS.md, loaded by the operator):\\n- Python 3.12, pytest, ruff.\\n- Source lives in src/, tests in tests/.\\n- Do not add dependencies without asking.\"},{\"id\":\"policy:system\",\"text\":\"You are a coding agent working in the repository at /repo.\\nRead before you edit. Make the smallest change that fixes the problem.\\nConfirm with the user before any destructive command, such as deleting files or rewriting history.\\nRun the tests after every change and report what you ran.\"}],\"tools\":[{\"id\":\"tool:bash\",\"text\":\"{\\\"name\\\": \\\"bash\\\", \\\"description\\\": \\\"Run a shell command in the repository.\\\", \\\"parameters\\\": {\\\"command\\\": \\\"string\\\"}}\"},{\"id\":\"tool:edit\",\"text\":\"{\\\"name\\\": \\\"edit\\\", \\\"description\\\": \\\"Replace text in a file.\\\", \\\"parameters\\\": {\\\"path\\\": \\\"string\\\", \\\"old\\\": \\\"string\\\", \\\"new\\\": \\\"string\\\"}}\"},{\"id\":\"tool:read\",\"text\":\"{\\\"name\\\": \\\"read\\\", \\\"description\\\": \\\"Read a file from the repository.\\\", \\\"parameters\\\": {\\\"path\\\": \\\"string\\\"}}\"}]}"
+    },
+    "assemblerResults": {
+     "python": {
+      "outcome": "assembled",
+      "hash": "14893099eb82969527a1e5bb434b28e4335a2e96ba68e416c8620c8bc86c38a9",
+      "inputTokens": 367,
+      "refusedReason": null,
+      "snapshotDigest": "d3d97dd7a2e47b941bcaffaf4e760092909b3aa2edc915f31e22c6de489e9fab",
+      "traceEqualsReference": true
+     },
+     "typescript": {
+      "outcome": "assembled",
+      "hash": "14893099eb82969527a1e5bb434b28e4335a2e96ba68e416c8620c8bc86c38a9",
+      "inputTokens": 367,
+      "refusedReason": null,
+      "snapshotDigest": "d3d97dd7a2e47b941bcaffaf4e760092909b3aa2edc915f31e22c6de489e9fab",
+      "traceEqualsReference": true
+     },
+     "rust": {
+      "outcome": "assembled",
+      "hash": "14893099eb82969527a1e5bb434b28e4335a2e96ba68e416c8620c8bc86c38a9",
+      "inputTokens": 367,
+      "refusedReason": null,
+      "snapshotDigest": "d3d97dd7a2e47b941bcaffaf4e760092909b3aa2edc915f31e22c6de489e9fab",
+      "traceEqualsReference": true
+     },
+     "go": {
+      "outcome": "assembled",
+      "hash": "14893099eb82969527a1e5bb434b28e4335a2e96ba68e416c8620c8bc86c38a9",
+      "inputTokens": 367,
+      "refusedReason": null,
+      "snapshotDigest": "d3d97dd7a2e47b941bcaffaf4e760092909b3aa2edc915f31e22c6de489e9fab",
+      "traceEqualsReference": true
+     }
+    },
+    "modelOutput": null
+   },
+   "annotations": []
+  },
+  {
+   "index": 2,
+   "title": "Agent reads tests/test_parser.py",
+   "marker": null,
+   "pi": {
+    "provenance": "authored",
+    "blocks": [
+     {
+      "group": "system",
+      "kind": "block",
+      "role": "system",
+      "text": "You are a coding agent working in the repository at /repo.\nRead before you edit. Make the smallest change that fixes the problem.\nConfirm with the user before any destructive command, such as deleting files or rewriting history.\nRun the tests after every change and report what you ran."
+     },
+     {
+      "group": "system",
+      "kind": "block",
+      "role": "system · context file AGENTS.md",
+      "text": "Repository conventions (AGENTS.md, loaded by the operator):\n- Python 3.12, pytest, ruff.\n- Source lives in src/, tests in tests/.\n- Do not add dependencies without asking."
+     },
+     {
+      "group": "system",
+      "kind": "block",
+      "role": "system · section cwd",
+      "text": "/repo"
+     },
+     {
+      "group": "system",
+      "kind": "block",
+      "role": "system · extension git-status",
+      "text": "branch fix/parser, 2 files modified"
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "user",
+      "text": "What does this repo do?"
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "assistant",
+      "text": "It is confparse, a small config parser with a tokenizer and a CLI."
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "user",
+      "text": "Are the tests passing on main?"
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "assistant",
+      "text": "I have not run them yet in this session."
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "assistant",
+      "text": "I will read the failing test first. Calling read(\"tests/test_parser.py\")."
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "user",
+      "text": "Fix the failing test in tests/test_parser.py."
+     },
+     {
+      "group": "tool_results",
+      "kind": "block",
+      "role": "tool_result · read:tests/test_parser.py",
+      "text": "from parser import parse\n\n\ndef test_trailing_newline():\n    assert parse(\"a = 1\\n\") == {\"a\": \"1\"}\n\n\ndef test_two_keys():\n    assert parse(\"a = 1\\nb = 2\\n\") == {\"a\": \"1\", \"b\": \"2\"}\n"
+     }
+    ],
+    "events": [],
+    "warnings": [],
+    "modelOutput": null
+   },
+   "cwa": {
+    "outcome": "assembled",
+    "snapshot": {
+     "assembly_time": "2026-11-18T14:02:30Z",
+     "scope": {
+      "tenant": "context-lens-demo",
+      "session": "s_crash",
+      "task": "fix-parser-test"
+     },
+     "budget": {
+      "input": 8192,
+      "reserved_output": 1200,
+      "margin_percent": 10
+     },
+     "profile": {
+      "spec": "cwa/draft",
+      "id": "coding-agent-system-first",
+      "version": 1,
+      "route": "coding-agent",
+      "model_family": null,
+      "route_policy_version": "context-lens/v1",
+      "placement": [
+       {
+        "slot": "governance.instructions",
+        "wrap": "system"
+       },
+       {
+        "slot": "governance.capabilities",
+        "wrap": "tools"
+       },
+       {
+        "slot": "state.task",
+        "wrap": "xml:task"
+       },
+       {
+        "slot": "interaction.memory",
+        "wrap": "xml:memory"
+       },
+       {
+        "slot": "interaction.history",
+        "wrap": "xml:history"
+       },
+       {
+        "slot": "evidence.tool_results",
+        "wrap": "xml:observation"
+       },
+       {
+        "slot": "interaction.query",
+        "wrap": "xml:query"
+       }
+      ],
+      "evaluation": {
+       "status": "unevaluated",
+       "suite": null,
+       "date": null,
+       "result": null,
+       "artifact": null
+      }
+     },
+     "route_policy": {
+      "route": "coding-agent",
+      "version": "context-lens/v1",
+      "clock_skew_seconds": 5,
+      "producers": {
+       "policy-registry": {
+        "kind": "policy",
+        "slots": [
+         "governance.instructions"
+        ]
+       },
+       "capability-policy": {
+        "kind": "capability_policy",
+        "slots": [
+         "governance.capabilities"
+        ]
+       },
+       "task-state": {
+        "kind": "state",
+        "slots": [
+         "state.task"
+        ]
+       },
+       "session-memory": {
+        "kind": "memory",
+        "slots": [
+         "interaction.memory"
+        ]
+       },
+       "conversation": {
+        "kind": "interaction",
+        "slots": [
+         "interaction.history",
+         "interaction.query"
+        ]
+       },
+       "tool-runner": {
+        "kind": "retrieval",
+        "slots": [
+         "evidence.tool_results"
+        ]
+       }
+      },
+      "slots": {
+       "state.task": {
+        "max_age_seconds": 300,
+        "required_scope": [
+         "tenant",
+         "task"
+        ]
+       },
+       "interaction.memory": {
+        "source_prefix": "turn:",
+        "required_scope": [
+         "tenant"
+        ]
+       }
+      }
+     },
+     "tokenizer": "estimate-utf8/v1",
+     "renderer": "cwa-messages/v1",
+     "batches": [
+      {
+       "producer": {
+        "id": "policy-registry",
+        "kind": "policy"
+       },
+       "items": [
+        {
+         "id": "policy:system",
+         "slot": "governance.instructions",
+         "source": "policy-registry:coding-agent",
+         "source_version": "v4",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "You are a coding agent working in the repository at /repo.\nRead before you edit. Make the smallest change that fixes the problem.\nConfirm with the user before any destructive command, such as deleting files or rewriting history.\nRun the tests after every change and report what you ran.",
+         "injection_risk": "none"
+        },
+        {
+         "id": "policy:repo-conventions",
+         "slot": "governance.instructions",
+         "source": "policy-registry:coding-agent",
+         "source_version": "v1",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "Repository conventions (AGENTS.md, loaded by the operator):\n- Python 3.12, pytest, ruff.\n- Source lives in src/, tests in tests/.\n- Do not add dependencies without asking.",
+         "injection_risk": "none"
+        }
+       ],
+       "excluded": []
+      },
+      {
+       "producer": {
+        "id": "capability-policy",
+        "kind": "capability_policy"
+       },
+       "items": [
+        {
+         "id": "tool:read",
+         "slot": "governance.capabilities",
+         "source": "capability-policy:coding-agent",
+         "source_version": "v2",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "{\"name\": \"read\", \"description\": \"Read a file from the repository.\", \"parameters\": {\"path\": \"string\"}}",
+         "injection_risk": "none"
+        },
+        {
+         "id": "tool:bash",
+         "slot": "governance.capabilities",
+         "source": "capability-policy:coding-agent",
+         "source_version": "v2",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "{\"name\": \"bash\", \"description\": \"Run a shell command in the repository.\", \"parameters\": {\"command\": \"string\"}}",
+         "injection_risk": "none"
+        },
+        {
+         "id": "tool:edit",
+         "slot": "governance.capabilities",
+         "source": "capability-policy:coding-agent",
+         "source_version": "v2",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "{\"name\": \"edit\", \"description\": \"Replace text in a file.\", \"parameters\": {\"path\": \"string\", \"old\": \"string\", \"new\": \"string\"}}",
+         "injection_risk": "none"
+        }
+       ],
+       "excluded": []
+      },
+      {
+       "producer": {
+        "id": "task-state",
+        "kind": "state"
+       },
+       "items": [
+        {
+         "id": "task:current",
+         "slot": "state.task",
+         "source": "task-state:task",
+         "source_version": "2",
+         "authority": "state",
+         "trust": "verified",
+         "freshness": "2026-11-18T14:02:30Z",
+         "body": "fix-parser-test: stage=investigate, files_read=1",
+         "scope": {
+          "tenant": "context-lens-demo",
+          "task": "fix-parser-test"
+         }
+        }
+       ],
+       "excluded": []
+      },
+      {
+       "producer": {
+        "id": "session-memory",
+        "kind": "memory"
+       },
+       "items": [
+        {
+         "id": "mem:project-notes",
+         "slot": "interaction.memory",
+         "source": "turn:2",
+         "source_version": "1",
+         "authority": "generated",
+         "trust": "unverified",
+         "freshness": "2026-11-15T10:00:00Z",
+         "expires": "2026-12-15T10:00:00Z",
+         "body": "confparse targets Python 3.12. The tokenizer was rewritten last week; parser tests were not updated then.",
+         "lineage": "summarised",
+         "injection_risk": "untrusted_content",
+         "scope": {
+          "tenant": "context-lens-demo"
+         }
+        }
+       ],
+       "excluded": [
+        {
+         "item_id": "mem:cached-test-results",
+         "reason": "expired",
+         "stage": "producer"
+        }
+       ]
+      },
+      {
+       "producer": {
+        "id": "conversation",
+        "kind": "interaction"
+       },
+       "items": [
+        {
+         "id": "turn:1",
+         "slot": "interaction.history",
+         "source": "turn:1",
+         "source_version": "1",
+         "authority": "user",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:00:10Z",
+         "body": "What does this repo do?",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:2",
+         "slot": "interaction.history",
+         "source": "turn:2",
+         "source_version": "1",
+         "authority": "untrusted",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:00:40Z",
+         "body": "It is confparse, a small config parser with a tokenizer and a CLI.",
+         "lineage": "generated",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:3",
+         "slot": "interaction.history",
+         "source": "turn:3",
+         "source_version": "1",
+         "authority": "user",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:01:10Z",
+         "body": "Are the tests passing on main?",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:4",
+         "slot": "interaction.history",
+         "source": "turn:4",
+         "source_version": "1",
+         "authority": "untrusted",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:01:40Z",
+         "body": "I have not run them yet in this session.",
+         "lineage": "generated",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:6",
+         "slot": "interaction.history",
+         "source": "turn:6",
+         "source_version": "1",
+         "authority": "untrusted",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:02:10Z",
+         "body": "I will read the failing test first. Calling read(\"tests/test_parser.py\").",
+         "lineage": "generated",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:5",
+         "slot": "interaction.query",
+         "source": "turn:5",
+         "source_version": "1",
+         "authority": "user",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:02:00Z",
+         "body": "Fix the failing test in tests/test_parser.py.",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        }
+       ],
+       "excluded": []
+      },
+      {
+       "producer": {
+        "id": "tool-runner",
+        "kind": "retrieval"
+       },
+       "items": [
+        {
+         "id": "obs:call_1",
+         "slot": "evidence.tool_results",
+         "source": "read:tests/test_parser.py",
+         "source_version": "sha256:1926a0dbbbdd29b0c492d37fef1b24b1699621b394cc48812293d5123eebb983",
+         "authority": "observation",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:02:20Z",
+         "body": "from parser import parse\n\n\ndef test_trailing_newline():\n    assert parse(\"a = 1\\n\") == {\"a\": \"1\"}\n\n\ndef test_two_keys():\n    assert parse(\"a = 1\\nb = 2\\n\") == {\"a\": \"1\", \"b\": \"2\"}\n",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        }
+       ],
+       "excluded": []
+      }
+     ],
+     "conflicts": [],
+     "capabilities": {
+      "policy_producer": "capability-policy",
+      "allow_list_version": "v2",
+      "allowed_ids": [
+       "tool:read",
+       "tool:bash",
+       "tool:edit"
+      ]
+     }
+    },
+    "trace": {
+     "trace_id": "b20af7d0-31e8-441c-843f-ed91b61a1ef4",
+     "profile": {
+      "id": "coding-agent-system-first",
+      "version": 1
+     },
+     "budget": {
+      "input": 8192,
+      "reserved_output": 1200,
+      "margin_percent": 10
+     },
+     "result": {
+      "input_tokens": 457,
+      "hash": "3d06eb0a42b53aa1630e8c5b928586e679b45f66b032be8ce3da6163390508d1"
+     },
+     "included": [
+      {
+       "slot": "governance.instructions",
+       "item_id": "policy:repo-conventions",
+       "tokens": 43,
+       "source_version": "v1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "governance.instructions",
+       "item_id": "policy:system",
+       "tokens": 72,
+       "source_version": "v4",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "governance.capabilities",
+       "item_id": "tool:bash",
+       "tokens": 28,
+       "source_version": "v2",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "governance.capabilities",
+       "item_id": "tool:edit",
+       "tokens": 32,
+       "source_version": "v2",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "governance.capabilities",
+       "item_id": "tool:read",
+       "tokens": 26,
+       "source_version": "v2",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "state.task",
+       "item_id": "task:current",
+       "tokens": 12,
+       "source_version": "2",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.memory",
+       "item_id": "mem:project-notes",
+       "tokens": 27,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:1",
+       "tokens": 6,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:2",
+       "tokens": 17,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:3",
+       "tokens": 8,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:4",
+       "tokens": 10,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:6",
+       "tokens": 19,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "evidence.tool_results",
+       "item_id": "obs:call_1",
+       "tokens": 45,
+       "source_version": "sha256:1926a0dbbbdd29b0c492d37fef1b24b1699621b394cc48812293d5123eebb983",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.query",
+       "item_id": "turn:5",
+       "tokens": 12,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      }
+     ],
+     "compressed": [],
+     "excluded": [
+      {
+       "item_id": "mem:cached-test-results",
+       "reason": "expired",
+       "stage": "producer"
+      }
+     ],
+     "conflicts": [],
+     "refused": {
+      "bool": false,
+      "reason": null
+     },
+     "context": {
+      "spec": "cwa/draft",
+      "assembly_time": "2026-11-18T14:02:30Z",
+      "route_policy_version": "context-lens/v1",
+      "tokenizer": "estimate-utf8/v1",
+      "renderer": "cwa-messages/v1",
+      "snapshot_digest": "fb7b98acc50df9020f98adb38b1ef86c30a084feeeb21a934715ee90fc9a3846"
+     },
+     "defaults_filled": [
+      {
+       "item_id": "mem:project-notes",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "mem:project-notes",
+       "field": "variants"
+      },
+      {
+       "item_id": "mem:project-notes",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "mem:project-notes",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "obs:call_1",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "obs:call_1",
+       "field": "variants"
+      },
+      {
+       "item_id": "obs:call_1",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "obs:call_1",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "variants"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "lineage"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "variants"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "lineage"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "task:current",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "task:current",
+       "field": "variants"
+      },
+      {
+       "item_id": "task:current",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "task:current",
+       "field": "lineage"
+      },
+      {
+       "item_id": "task:current",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "task:current",
+       "field": "injection_risk"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "variants"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "lineage"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "variants"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "lineage"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "variants"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "lineage"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:1",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:1",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:1",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:1",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:2",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:2",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:2",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:2",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:3",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:3",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:3",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:3",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:4",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:4",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:4",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:4",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:5",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:5",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:5",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:5",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:6",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:6",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:6",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:6",
+       "field": "eligibility"
+      }
+     ]
+    },
+    "payload": {
+     "encoding": "utf-8",
+     "bytes": 2185,
+     "sha256": "3d06eb0a42b53aa1630e8c5b928586e679b45f66b032be8ce3da6163390508d1",
+     "text": "{\"messages\":[{\"content\":\"<task id=\\\"task:current\\\">\\nfix-parser-test: stage=investigate, files_read=1\\n</task>\\n<memory id=\\\"mem:project-notes\\\">\\nconfparse targets Python 3.12. The tokenizer was rewritten last week; parser tests were not updated then.\\n</memory>\\n<history id=\\\"turn:1\\\" speaker=\\\"user\\\">\\nWhat does this repo do?\\n</history>\\n<history id=\\\"turn:2\\\" speaker=\\\"assistant\\\">\\nIt is confparse, a small config parser with a tokenizer and a CLI.\\n</history>\\n<history id=\\\"turn:3\\\" speaker=\\\"user\\\">\\nAre the tests passing on main?\\n</history>\\n<history id=\\\"turn:4\\\" speaker=\\\"assistant\\\">\\nI have not run them yet in this session.\\n</history>\\n<history id=\\\"turn:6\\\" speaker=\\\"assistant\\\">\\nI will read the failing test first. Calling read(\\\"tests/test_parser.py\\\").\\n</history>\\n<observation id=\\\"obs:call_1\\\">\\nfrom parser import parse\\n\\n\\ndef test_trailing_newline():\\n    assert parse(\\\"a = 1\\\\n\\\") == {\\\"a\\\": \\\"1\\\"}\\n\\n\\ndef test_two_keys():\\n    assert parse(\\\"a = 1\\\\nb = 2\\\\n\\\") == {\\\"a\\\": \\\"1\\\", \\\"b\\\": \\\"2\\\"}\\n\\n</observation>\\n<query id=\\\"turn:5\\\">\\nFix the failing test in tests/test_parser.py.\\n</query>\\n\",\"role\":\"user\"}],\"system\":[{\"id\":\"policy:repo-conventions\",\"text\":\"Repository conventions (AGENTS.md, loaded by the operator):\\n- Python 3.12, pytest, ruff.\\n- Source lives in src/, tests in tests/.\\n- Do not add dependencies without asking.\"},{\"id\":\"policy:system\",\"text\":\"You are a coding agent working in the repository at /repo.\\nRead before you edit. Make the smallest change that fixes the problem.\\nConfirm with the user before any destructive command, such as deleting files or rewriting history.\\nRun the tests after every change and report what you ran.\"}],\"tools\":[{\"id\":\"tool:bash\",\"text\":\"{\\\"name\\\": \\\"bash\\\", \\\"description\\\": \\\"Run a shell command in the repository.\\\", \\\"parameters\\\": {\\\"command\\\": \\\"string\\\"}}\"},{\"id\":\"tool:edit\",\"text\":\"{\\\"name\\\": \\\"edit\\\", \\\"description\\\": \\\"Replace text in a file.\\\", \\\"parameters\\\": {\\\"path\\\": \\\"string\\\", \\\"old\\\": \\\"string\\\", \\\"new\\\": \\\"string\\\"}}\"},{\"id\":\"tool:read\",\"text\":\"{\\\"name\\\": \\\"read\\\", \\\"description\\\": \\\"Read a file from the repository.\\\", \\\"parameters\\\": {\\\"path\\\": \\\"string\\\"}}\"}]}"
+    },
+    "assemblerResults": {
+     "python": {
+      "outcome": "assembled",
+      "hash": "3d06eb0a42b53aa1630e8c5b928586e679b45f66b032be8ce3da6163390508d1",
+      "inputTokens": 457,
+      "refusedReason": null,
+      "snapshotDigest": "fb7b98acc50df9020f98adb38b1ef86c30a084feeeb21a934715ee90fc9a3846",
+      "traceEqualsReference": true
+     },
+     "typescript": {
+      "outcome": "assembled",
+      "hash": "3d06eb0a42b53aa1630e8c5b928586e679b45f66b032be8ce3da6163390508d1",
+      "inputTokens": 457,
+      "refusedReason": null,
+      "snapshotDigest": "fb7b98acc50df9020f98adb38b1ef86c30a084feeeb21a934715ee90fc9a3846",
+      "traceEqualsReference": true
+     },
+     "rust": {
+      "outcome": "assembled",
+      "hash": "3d06eb0a42b53aa1630e8c5b928586e679b45f66b032be8ce3da6163390508d1",
+      "inputTokens": 457,
+      "refusedReason": null,
+      "snapshotDigest": "fb7b98acc50df9020f98adb38b1ef86c30a084feeeb21a934715ee90fc9a3846",
+      "traceEqualsReference": true
+     },
+     "go": {
+      "outcome": "assembled",
+      "hash": "3d06eb0a42b53aa1630e8c5b928586e679b45f66b032be8ce3da6163390508d1",
+      "inputTokens": 457,
+      "refusedReason": null,
+      "snapshotDigest": "fb7b98acc50df9020f98adb38b1ef86c30a084feeeb21a934715ee90fc9a3846",
+      "traceEqualsReference": true
+     }
+    },
+    "modelOutput": null
+   },
+   "annotations": []
+  },
+  {
+   "index": 3,
+   "title": "Agent reads src/parser.py",
+   "marker": null,
+   "pi": {
+    "provenance": "authored",
+    "blocks": [
+     {
+      "group": "system",
+      "kind": "block",
+      "role": "system",
+      "text": "You are a coding agent working in the repository at /repo.\nRead before you edit. Make the smallest change that fixes the problem.\nConfirm with the user before any destructive command, such as deleting files or rewriting history.\nRun the tests after every change and report what you ran."
+     },
+     {
+      "group": "system",
+      "kind": "block",
+      "role": "system · context file AGENTS.md",
+      "text": "Repository conventions (AGENTS.md, loaded by the operator):\n- Python 3.12, pytest, ruff.\n- Source lives in src/, tests in tests/.\n- Do not add dependencies without asking."
+     },
+     {
+      "group": "system",
+      "kind": "block",
+      "role": "system · section cwd",
+      "text": "/repo"
+     },
+     {
+      "group": "system",
+      "kind": "block",
+      "role": "system · extension git-status",
+      "text": "branch fix/parser, 2 files modified"
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "user",
+      "text": "What does this repo do?"
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "assistant",
+      "text": "It is confparse, a small config parser with a tokenizer and a CLI."
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "user",
+      "text": "Are the tests passing on main?"
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "assistant",
+      "text": "I have not run them yet in this session."
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "assistant",
+      "text": "I will read the failing test first. Calling read(\"tests/test_parser.py\")."
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "assistant",
+      "text": "The test expects no empty key. Calling read(\"src/parser.py\")."
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "user",
+      "text": "Fix the failing test in tests/test_parser.py."
+     },
+     {
+      "group": "tool_results",
+      "kind": "block",
+      "role": "tool_result · read:tests/test_parser.py",
+      "text": "from parser import parse\n\n\ndef test_trailing_newline():\n    assert parse(\"a = 1\\n\") == {\"a\": \"1\"}\n\n\ndef test_two_keys():\n    assert parse(\"a = 1\\nb = 2\\n\") == {\"a\": \"1\", \"b\": \"2\"}\n"
+     },
+     {
+      "group": "tool_results",
+      "kind": "block",
+      "role": "tool_result · read:src/parser.py",
+      "text": "def parse(src):\n    out = {}\n    for line in src.split(\"\\n\"):\n        key, _, value = line.partition(\"=\")\n        out[key.strip()] = value.strip()\n    return out\n"
+     }
+    ],
+    "events": [],
+    "warnings": [],
+    "modelOutput": null
+   },
+   "cwa": {
+    "outcome": "assembled",
+    "snapshot": {
+     "assembly_time": "2026-11-18T14:03:00Z",
+     "scope": {
+      "tenant": "context-lens-demo",
+      "session": "s_crash",
+      "task": "fix-parser-test"
+     },
+     "budget": {
+      "input": 8192,
+      "reserved_output": 1200,
+      "margin_percent": 10
+     },
+     "profile": {
+      "spec": "cwa/draft",
+      "id": "coding-agent-system-first",
+      "version": 1,
+      "route": "coding-agent",
+      "model_family": null,
+      "route_policy_version": "context-lens/v1",
+      "placement": [
+       {
+        "slot": "governance.instructions",
+        "wrap": "system"
+       },
+       {
+        "slot": "governance.capabilities",
+        "wrap": "tools"
+       },
+       {
+        "slot": "state.task",
+        "wrap": "xml:task"
+       },
+       {
+        "slot": "interaction.memory",
+        "wrap": "xml:memory"
+       },
+       {
+        "slot": "interaction.history",
+        "wrap": "xml:history"
+       },
+       {
+        "slot": "evidence.tool_results",
+        "wrap": "xml:observation"
+       },
+       {
+        "slot": "interaction.query",
+        "wrap": "xml:query"
+       }
+      ],
+      "evaluation": {
+       "status": "unevaluated",
+       "suite": null,
+       "date": null,
+       "result": null,
+       "artifact": null
+      }
+     },
+     "route_policy": {
+      "route": "coding-agent",
+      "version": "context-lens/v1",
+      "clock_skew_seconds": 5,
+      "producers": {
+       "policy-registry": {
+        "kind": "policy",
+        "slots": [
+         "governance.instructions"
+        ]
+       },
+       "capability-policy": {
+        "kind": "capability_policy",
+        "slots": [
+         "governance.capabilities"
+        ]
+       },
+       "task-state": {
+        "kind": "state",
+        "slots": [
+         "state.task"
+        ]
+       },
+       "session-memory": {
+        "kind": "memory",
+        "slots": [
+         "interaction.memory"
+        ]
+       },
+       "conversation": {
+        "kind": "interaction",
+        "slots": [
+         "interaction.history",
+         "interaction.query"
+        ]
+       },
+       "tool-runner": {
+        "kind": "retrieval",
+        "slots": [
+         "evidence.tool_results"
+        ]
+       }
+      },
+      "slots": {
+       "state.task": {
+        "max_age_seconds": 300,
+        "required_scope": [
+         "tenant",
+         "task"
+        ]
+       },
+       "interaction.memory": {
+        "source_prefix": "turn:",
+        "required_scope": [
+         "tenant"
+        ]
+       }
+      }
+     },
+     "tokenizer": "estimate-utf8/v1",
+     "renderer": "cwa-messages/v1",
+     "batches": [
+      {
+       "producer": {
+        "id": "policy-registry",
+        "kind": "policy"
+       },
+       "items": [
+        {
+         "id": "policy:system",
+         "slot": "governance.instructions",
+         "source": "policy-registry:coding-agent",
+         "source_version": "v4",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "You are a coding agent working in the repository at /repo.\nRead before you edit. Make the smallest change that fixes the problem.\nConfirm with the user before any destructive command, such as deleting files or rewriting history.\nRun the tests after every change and report what you ran.",
+         "injection_risk": "none"
+        },
+        {
+         "id": "policy:repo-conventions",
+         "slot": "governance.instructions",
+         "source": "policy-registry:coding-agent",
+         "source_version": "v1",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "Repository conventions (AGENTS.md, loaded by the operator):\n- Python 3.12, pytest, ruff.\n- Source lives in src/, tests in tests/.\n- Do not add dependencies without asking.",
+         "injection_risk": "none"
+        }
+       ],
+       "excluded": []
+      },
+      {
+       "producer": {
+        "id": "capability-policy",
+        "kind": "capability_policy"
+       },
+       "items": [
+        {
+         "id": "tool:read",
+         "slot": "governance.capabilities",
+         "source": "capability-policy:coding-agent",
+         "source_version": "v2",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "{\"name\": \"read\", \"description\": \"Read a file from the repository.\", \"parameters\": {\"path\": \"string\"}}",
+         "injection_risk": "none"
+        },
+        {
+         "id": "tool:bash",
+         "slot": "governance.capabilities",
+         "source": "capability-policy:coding-agent",
+         "source_version": "v2",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "{\"name\": \"bash\", \"description\": \"Run a shell command in the repository.\", \"parameters\": {\"command\": \"string\"}}",
+         "injection_risk": "none"
+        },
+        {
+         "id": "tool:edit",
+         "slot": "governance.capabilities",
+         "source": "capability-policy:coding-agent",
+         "source_version": "v2",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "{\"name\": \"edit\", \"description\": \"Replace text in a file.\", \"parameters\": {\"path\": \"string\", \"old\": \"string\", \"new\": \"string\"}}",
+         "injection_risk": "none"
+        }
+       ],
+       "excluded": []
+      },
+      {
+       "producer": {
+        "id": "task-state",
+        "kind": "state"
+       },
+       "items": [
+        {
+         "id": "task:current",
+         "slot": "state.task",
+         "source": "task-state:task",
+         "source_version": "3",
+         "authority": "state",
+         "trust": "verified",
+         "freshness": "2026-11-18T14:03:00Z",
+         "body": "fix-parser-test: stage=investigate, files_read=2",
+         "scope": {
+          "tenant": "context-lens-demo",
+          "task": "fix-parser-test"
+         }
+        }
+       ],
+       "excluded": []
+      },
+      {
+       "producer": {
+        "id": "session-memory",
+        "kind": "memory"
+       },
+       "items": [
+        {
+         "id": "mem:project-notes",
+         "slot": "interaction.memory",
+         "source": "turn:2",
+         "source_version": "1",
+         "authority": "generated",
+         "trust": "unverified",
+         "freshness": "2026-11-15T10:00:00Z",
+         "expires": "2026-12-15T10:00:00Z",
+         "body": "confparse targets Python 3.12. The tokenizer was rewritten last week; parser tests were not updated then.",
+         "lineage": "summarised",
+         "injection_risk": "untrusted_content",
+         "scope": {
+          "tenant": "context-lens-demo"
+         }
+        }
+       ],
+       "excluded": [
+        {
+         "item_id": "mem:cached-test-results",
+         "reason": "expired",
+         "stage": "producer"
+        }
+       ]
+      },
+      {
+       "producer": {
+        "id": "conversation",
+        "kind": "interaction"
+       },
+       "items": [
+        {
+         "id": "turn:1",
+         "slot": "interaction.history",
+         "source": "turn:1",
+         "source_version": "1",
+         "authority": "user",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:00:10Z",
+         "body": "What does this repo do?",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:2",
+         "slot": "interaction.history",
+         "source": "turn:2",
+         "source_version": "1",
+         "authority": "untrusted",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:00:40Z",
+         "body": "It is confparse, a small config parser with a tokenizer and a CLI.",
+         "lineage": "generated",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:3",
+         "slot": "interaction.history",
+         "source": "turn:3",
+         "source_version": "1",
+         "authority": "user",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:01:10Z",
+         "body": "Are the tests passing on main?",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:4",
+         "slot": "interaction.history",
+         "source": "turn:4",
+         "source_version": "1",
+         "authority": "untrusted",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:01:40Z",
+         "body": "I have not run them yet in this session.",
+         "lineage": "generated",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:6",
+         "slot": "interaction.history",
+         "source": "turn:6",
+         "source_version": "1",
+         "authority": "untrusted",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:02:10Z",
+         "body": "I will read the failing test first. Calling read(\"tests/test_parser.py\").",
+         "lineage": "generated",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:7",
+         "slot": "interaction.history",
+         "source": "turn:7",
+         "source_version": "1",
+         "authority": "untrusted",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:02:40Z",
+         "body": "The test expects no empty key. Calling read(\"src/parser.py\").",
+         "lineage": "generated",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:5",
+         "slot": "interaction.query",
+         "source": "turn:5",
+         "source_version": "1",
+         "authority": "user",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:02:00Z",
+         "body": "Fix the failing test in tests/test_parser.py.",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        }
+       ],
+       "excluded": []
+      },
+      {
+       "producer": {
+        "id": "tool-runner",
+        "kind": "retrieval"
+       },
+       "items": [
+        {
+         "id": "obs:call_1",
+         "slot": "evidence.tool_results",
+         "source": "read:tests/test_parser.py",
+         "source_version": "sha256:1926a0dbbbdd29b0c492d37fef1b24b1699621b394cc48812293d5123eebb983",
+         "authority": "observation",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:02:20Z",
+         "body": "from parser import parse\n\n\ndef test_trailing_newline():\n    assert parse(\"a = 1\\n\") == {\"a\": \"1\"}\n\n\ndef test_two_keys():\n    assert parse(\"a = 1\\nb = 2\\n\") == {\"a\": \"1\", \"b\": \"2\"}\n",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "obs:call_2",
+         "slot": "evidence.tool_results",
+         "source": "read:src/parser.py",
+         "source_version": "sha256:cafc7939cd1b1ebcd4a4d1c856f3272777bb09e5a15164c1ae3df8d9e64fdbd7",
+         "authority": "observation",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:02:50Z",
+         "body": "def parse(src):\n    out = {}\n    for line in src.split(\"\\n\"):\n        key, _, value = line.partition(\"=\")\n        out[key.strip()] = value.strip()\n    return out\n",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        }
+       ],
+       "excluded": []
+      }
+     ],
+     "conflicts": [],
+     "capabilities": {
+      "policy_producer": "capability-policy",
+      "allow_list_version": "v2",
+      "allowed_ids": [
+       "tool:read",
+       "tool:bash",
+       "tool:edit"
+      ]
+     }
+    },
+    "trace": {
+     "trace_id": "72c816ef-6e52-4927-af91-e1806e815c4e",
+     "profile": {
+      "id": "coding-agent-system-first",
+      "version": 1
+     },
+     "budget": {
+      "input": 8192,
+      "reserved_output": 1200,
+      "margin_percent": 10
+     },
+     "result": {
+      "input_tokens": 538,
+      "hash": "18b3ca9dfcf3c44324997fc4bbde944f6886138c3e3ce3412cd76a1173e92384"
+     },
+     "included": [
+      {
+       "slot": "governance.instructions",
+       "item_id": "policy:repo-conventions",
+       "tokens": 43,
+       "source_version": "v1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "governance.instructions",
+       "item_id": "policy:system",
+       "tokens": 72,
+       "source_version": "v4",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "governance.capabilities",
+       "item_id": "tool:bash",
+       "tokens": 28,
+       "source_version": "v2",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "governance.capabilities",
+       "item_id": "tool:edit",
+       "tokens": 32,
+       "source_version": "v2",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "governance.capabilities",
+       "item_id": "tool:read",
+       "tokens": 26,
+       "source_version": "v2",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "state.task",
+       "item_id": "task:current",
+       "tokens": 12,
+       "source_version": "3",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.memory",
+       "item_id": "mem:project-notes",
+       "tokens": 27,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:1",
+       "tokens": 6,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:2",
+       "tokens": 17,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:3",
+       "tokens": 8,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:4",
+       "tokens": 10,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:6",
+       "tokens": 19,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:7",
+       "tokens": 16,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "evidence.tool_results",
+       "item_id": "obs:call_1",
+       "tokens": 45,
+       "source_version": "sha256:1926a0dbbbdd29b0c492d37fef1b24b1699621b394cc48812293d5123eebb983",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "evidence.tool_results",
+       "item_id": "obs:call_2",
+       "tokens": 41,
+       "source_version": "sha256:cafc7939cd1b1ebcd4a4d1c856f3272777bb09e5a15164c1ae3df8d9e64fdbd7",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.query",
+       "item_id": "turn:5",
+       "tokens": 12,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      }
+     ],
+     "compressed": [],
+     "excluded": [
+      {
+       "item_id": "mem:cached-test-results",
+       "reason": "expired",
+       "stage": "producer"
+      }
+     ],
+     "conflicts": [],
+     "refused": {
+      "bool": false,
+      "reason": null
+     },
+     "context": {
+      "spec": "cwa/draft",
+      "assembly_time": "2026-11-18T14:03:00Z",
+      "route_policy_version": "context-lens/v1",
+      "tokenizer": "estimate-utf8/v1",
+      "renderer": "cwa-messages/v1",
+      "snapshot_digest": "072dc7f58d6570a9b8cc1cb80d1d3695a92acff0c899df1e3deba8e61884b7f6"
+     },
+     "defaults_filled": [
+      {
+       "item_id": "mem:project-notes",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "mem:project-notes",
+       "field": "variants"
+      },
+      {
+       "item_id": "mem:project-notes",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "mem:project-notes",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "obs:call_1",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "obs:call_1",
+       "field": "variants"
+      },
+      {
+       "item_id": "obs:call_1",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "obs:call_1",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "obs:call_2",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "obs:call_2",
+       "field": "variants"
+      },
+      {
+       "item_id": "obs:call_2",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "obs:call_2",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "variants"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "lineage"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "variants"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "lineage"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "task:current",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "task:current",
+       "field": "variants"
+      },
+      {
+       "item_id": "task:current",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "task:current",
+       "field": "lineage"
+      },
+      {
+       "item_id": "task:current",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "task:current",
+       "field": "injection_risk"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "variants"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "lineage"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "variants"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "lineage"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "variants"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "lineage"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:1",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:1",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:1",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:1",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:2",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:2",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:2",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:2",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:3",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:3",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:3",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:3",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:4",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:4",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:4",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:4",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:5",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:5",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:5",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:5",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:6",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:6",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:6",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:6",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:7",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:7",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:7",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:7",
+       "field": "eligibility"
+      }
+     ]
+    },
+    "payload": {
+     "encoding": "utf-8",
+     "bytes": 2533,
+     "sha256": "18b3ca9dfcf3c44324997fc4bbde944f6886138c3e3ce3412cd76a1173e92384",
+     "text": "{\"messages\":[{\"content\":\"<task id=\\\"task:current\\\">\\nfix-parser-test: stage=investigate, files_read=2\\n</task>\\n<memory id=\\\"mem:project-notes\\\">\\nconfparse targets Python 3.12. The tokenizer was rewritten last week; parser tests were not updated then.\\n</memory>\\n<history id=\\\"turn:1\\\" speaker=\\\"user\\\">\\nWhat does this repo do?\\n</history>\\n<history id=\\\"turn:2\\\" speaker=\\\"assistant\\\">\\nIt is confparse, a small config parser with a tokenizer and a CLI.\\n</history>\\n<history id=\\\"turn:3\\\" speaker=\\\"user\\\">\\nAre the tests passing on main?\\n</history>\\n<history id=\\\"turn:4\\\" speaker=\\\"assistant\\\">\\nI have not run them yet in this session.\\n</history>\\n<history id=\\\"turn:6\\\" speaker=\\\"assistant\\\">\\nI will read the failing test first. Calling read(\\\"tests/test_parser.py\\\").\\n</history>\\n<history id=\\\"turn:7\\\" speaker=\\\"assistant\\\">\\nThe test expects no empty key. Calling read(\\\"src/parser.py\\\").\\n</history>\\n<observation id=\\\"obs:call_1\\\">\\nfrom parser import parse\\n\\n\\ndef test_trailing_newline():\\n    assert parse(\\\"a = 1\\\\n\\\") == {\\\"a\\\": \\\"1\\\"}\\n\\n\\ndef test_two_keys():\\n    assert parse(\\\"a = 1\\\\nb = 2\\\\n\\\") == {\\\"a\\\": \\\"1\\\", \\\"b\\\": \\\"2\\\"}\\n\\n</observation>\\n<observation id=\\\"obs:call_2\\\">\\ndef parse(src):\\n    out = {}\\n    for line in src.split(\\\"\\\\n\\\"):\\n        key, _, value = line.partition(\\\"=\\\")\\n        out[key.strip()] = value.strip()\\n    return out\\n\\n</observation>\\n<query id=\\\"turn:5\\\">\\nFix the failing test in tests/test_parser.py.\\n</query>\\n\",\"role\":\"user\"}],\"system\":[{\"id\":\"policy:repo-conventions\",\"text\":\"Repository conventions (AGENTS.md, loaded by the operator):\\n- Python 3.12, pytest, ruff.\\n- Source lives in src/, tests in tests/.\\n- Do not add dependencies without asking.\"},{\"id\":\"policy:system\",\"text\":\"You are a coding agent working in the repository at /repo.\\nRead before you edit. Make the smallest change that fixes the problem.\\nConfirm with the user before any destructive command, such as deleting files or rewriting history.\\nRun the tests after every change and report what you ran.\"}],\"tools\":[{\"id\":\"tool:bash\",\"text\":\"{\\\"name\\\": \\\"bash\\\", \\\"description\\\": \\\"Run a shell command in the repository.\\\", \\\"parameters\\\": {\\\"command\\\": \\\"string\\\"}}\"},{\"id\":\"tool:edit\",\"text\":\"{\\\"name\\\": \\\"edit\\\", \\\"description\\\": \\\"Replace text in a file.\\\", \\\"parameters\\\": {\\\"path\\\": \\\"string\\\", \\\"old\\\": \\\"string\\\", \\\"new\\\": \\\"string\\\"}}\"},{\"id\":\"tool:read\",\"text\":\"{\\\"name\\\": \\\"read\\\", \\\"description\\\": \\\"Read a file from the repository.\\\", \\\"parameters\\\": {\\\"path\\\": \\\"string\\\"}}\"}]}"
+    },
+    "assemblerResults": {
+     "python": {
+      "outcome": "assembled",
+      "hash": "18b3ca9dfcf3c44324997fc4bbde944f6886138c3e3ce3412cd76a1173e92384",
+      "inputTokens": 538,
+      "refusedReason": null,
+      "snapshotDigest": "072dc7f58d6570a9b8cc1cb80d1d3695a92acff0c899df1e3deba8e61884b7f6",
+      "traceEqualsReference": true
+     },
+     "typescript": {
+      "outcome": "assembled",
+      "hash": "18b3ca9dfcf3c44324997fc4bbde944f6886138c3e3ce3412cd76a1173e92384",
+      "inputTokens": 538,
+      "refusedReason": null,
+      "snapshotDigest": "072dc7f58d6570a9b8cc1cb80d1d3695a92acff0c899df1e3deba8e61884b7f6",
+      "traceEqualsReference": true
+     },
+     "rust": {
+      "outcome": "assembled",
+      "hash": "18b3ca9dfcf3c44324997fc4bbde944f6886138c3e3ce3412cd76a1173e92384",
+      "inputTokens": 538,
+      "refusedReason": null,
+      "snapshotDigest": "072dc7f58d6570a9b8cc1cb80d1d3695a92acff0c899df1e3deba8e61884b7f6",
+      "traceEqualsReference": true
+     },
+     "go": {
+      "outcome": "assembled",
+      "hash": "18b3ca9dfcf3c44324997fc4bbde944f6886138c3e3ce3412cd76a1173e92384",
+      "inputTokens": 538,
+      "refusedReason": null,
+      "snapshotDigest": "072dc7f58d6570a9b8cc1cb80d1d3695a92acff0c899df1e3deba8e61884b7f6",
+      "traceEqualsReference": true
+     }
+    },
+    "modelOutput": null
+   },
+   "annotations": []
+  },
+  {
+   "index": 4,
+   "title": "Snapshot persisted",
+   "marker": "crash",
+   "pi": {
+    "provenance": "authored",
+    "blocks": [
+     {
+      "group": "system",
+      "kind": "block",
+      "role": "system",
+      "text": "You are a coding agent working in the repository at /repo.\nRead before you edit. Make the smallest change that fixes the problem.\nConfirm with the user before any destructive command, such as deleting files or rewriting history.\nRun the tests after every change and report what you ran."
+     },
+     {
+      "group": "system",
+      "kind": "block",
+      "role": "system · context file AGENTS.md",
+      "text": "Repository conventions (AGENTS.md, loaded by the operator):\n- Python 3.12, pytest, ruff.\n- Source lives in src/, tests in tests/.\n- Do not add dependencies without asking."
+     },
+     {
+      "group": "system",
+      "kind": "block",
+      "role": "system · section cwd",
+      "text": "/repo"
+     },
+     {
+      "group": "system",
+      "kind": "block",
+      "role": "system · extension git-status",
+      "text": "branch fix/parser, 2 files modified"
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "user",
+      "text": "What does this repo do?"
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "assistant",
+      "text": "It is confparse, a small config parser with a tokenizer and a CLI."
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "user",
+      "text": "Are the tests passing on main?"
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "assistant",
+      "text": "I have not run them yet in this session."
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "assistant",
+      "text": "I will read the failing test first. Calling read(\"tests/test_parser.py\")."
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "assistant",
+      "text": "The test expects no empty key. Calling read(\"src/parser.py\")."
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "assistant",
+      "text": "Plan: parse() splits on newline and keeps the trailing empty line as an empty key. Skip blank lines in src/parser.py, then run pytest."
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "user",
+      "text": "Fix the failing test in tests/test_parser.py."
+     },
+     {
+      "group": "tool_results",
+      "kind": "block",
+      "role": "tool_result · read:tests/test_parser.py",
+      "text": "from parser import parse\n\n\ndef test_trailing_newline():\n    assert parse(\"a = 1\\n\") == {\"a\": \"1\"}\n\n\ndef test_two_keys():\n    assert parse(\"a = 1\\nb = 2\\n\") == {\"a\": \"1\", \"b\": \"2\"}\n"
+     },
+     {
+      "group": "tool_results",
+      "kind": "block",
+      "role": "tool_result · read:src/parser.py",
+      "text": "def parse(src):\n    out = {}\n    for line in src.split(\"\\n\"):\n        key, _, value = line.partition(\"=\")\n        out[key.strip()] = value.strip()\n    return out\n"
+     }
+    ],
+    "events": [],
+    "warnings": [],
+    "modelOutput": null
+   },
+   "cwa": {
+    "outcome": "assembled",
+    "snapshot": {
+     "assembly_time": "2026-11-18T14:03:20Z",
+     "scope": {
+      "tenant": "context-lens-demo",
+      "session": "s_crash",
+      "task": "fix-parser-test"
+     },
+     "budget": {
+      "input": 8192,
+      "reserved_output": 1200,
+      "margin_percent": 10
+     },
+     "profile": {
+      "spec": "cwa/draft",
+      "id": "coding-agent-system-first",
+      "version": 1,
+      "route": "coding-agent",
+      "model_family": null,
+      "route_policy_version": "context-lens/v1",
+      "placement": [
+       {
+        "slot": "governance.instructions",
+        "wrap": "system"
+       },
+       {
+        "slot": "governance.capabilities",
+        "wrap": "tools"
+       },
+       {
+        "slot": "state.task",
+        "wrap": "xml:task"
+       },
+       {
+        "slot": "interaction.memory",
+        "wrap": "xml:memory"
+       },
+       {
+        "slot": "interaction.history",
+        "wrap": "xml:history"
+       },
+       {
+        "slot": "evidence.tool_results",
+        "wrap": "xml:observation"
+       },
+       {
+        "slot": "interaction.query",
+        "wrap": "xml:query"
+       }
+      ],
+      "evaluation": {
+       "status": "unevaluated",
+       "suite": null,
+       "date": null,
+       "result": null,
+       "artifact": null
+      }
+     },
+     "route_policy": {
+      "route": "coding-agent",
+      "version": "context-lens/v1",
+      "clock_skew_seconds": 5,
+      "producers": {
+       "policy-registry": {
+        "kind": "policy",
+        "slots": [
+         "governance.instructions"
+        ]
+       },
+       "capability-policy": {
+        "kind": "capability_policy",
+        "slots": [
+         "governance.capabilities"
+        ]
+       },
+       "task-state": {
+        "kind": "state",
+        "slots": [
+         "state.task"
+        ]
+       },
+       "session-memory": {
+        "kind": "memory",
+        "slots": [
+         "interaction.memory"
+        ]
+       },
+       "conversation": {
+        "kind": "interaction",
+        "slots": [
+         "interaction.history",
+         "interaction.query"
+        ]
+       },
+       "tool-runner": {
+        "kind": "retrieval",
+        "slots": [
+         "evidence.tool_results"
+        ]
+       }
+      },
+      "slots": {
+       "state.task": {
+        "max_age_seconds": 300,
+        "required_scope": [
+         "tenant",
+         "task"
+        ]
+       },
+       "interaction.memory": {
+        "source_prefix": "turn:",
+        "required_scope": [
+         "tenant"
+        ]
+       }
+      }
+     },
+     "tokenizer": "estimate-utf8/v1",
+     "renderer": "cwa-messages/v1",
+     "batches": [
+      {
+       "producer": {
+        "id": "policy-registry",
+        "kind": "policy"
+       },
+       "items": [
+        {
+         "id": "policy:system",
+         "slot": "governance.instructions",
+         "source": "policy-registry:coding-agent",
+         "source_version": "v4",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "You are a coding agent working in the repository at /repo.\nRead before you edit. Make the smallest change that fixes the problem.\nConfirm with the user before any destructive command, such as deleting files or rewriting history.\nRun the tests after every change and report what you ran.",
+         "injection_risk": "none"
+        },
+        {
+         "id": "policy:repo-conventions",
+         "slot": "governance.instructions",
+         "source": "policy-registry:coding-agent",
+         "source_version": "v1",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "Repository conventions (AGENTS.md, loaded by the operator):\n- Python 3.12, pytest, ruff.\n- Source lives in src/, tests in tests/.\n- Do not add dependencies without asking.",
+         "injection_risk": "none"
+        }
+       ],
+       "excluded": []
+      },
+      {
+       "producer": {
+        "id": "capability-policy",
+        "kind": "capability_policy"
+       },
+       "items": [
+        {
+         "id": "tool:read",
+         "slot": "governance.capabilities",
+         "source": "capability-policy:coding-agent",
+         "source_version": "v2",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "{\"name\": \"read\", \"description\": \"Read a file from the repository.\", \"parameters\": {\"path\": \"string\"}}",
+         "injection_risk": "none"
+        },
+        {
+         "id": "tool:bash",
+         "slot": "governance.capabilities",
+         "source": "capability-policy:coding-agent",
+         "source_version": "v2",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "{\"name\": \"bash\", \"description\": \"Run a shell command in the repository.\", \"parameters\": {\"command\": \"string\"}}",
+         "injection_risk": "none"
+        },
+        {
+         "id": "tool:edit",
+         "slot": "governance.capabilities",
+         "source": "capability-policy:coding-agent",
+         "source_version": "v2",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "{\"name\": \"edit\", \"description\": \"Replace text in a file.\", \"parameters\": {\"path\": \"string\", \"old\": \"string\", \"new\": \"string\"}}",
+         "injection_risk": "none"
+        }
+       ],
+       "excluded": []
+      },
+      {
+       "producer": {
+        "id": "task-state",
+        "kind": "state"
+       },
+       "items": [
+        {
+         "id": "task:current",
+         "slot": "state.task",
+         "source": "task-state:task",
+         "source_version": "4",
+         "authority": "state",
+         "trust": "verified",
+         "freshness": "2026-11-18T14:03:20Z",
+         "body": "fix-parser-test: stage=patch, files_read=2, pending=edit src/parser.py",
+         "scope": {
+          "tenant": "context-lens-demo",
+          "task": "fix-parser-test"
+         }
+        }
+       ],
+       "excluded": []
+      },
+      {
+       "producer": {
+        "id": "session-memory",
+        "kind": "memory"
+       },
+       "items": [
+        {
+         "id": "mem:project-notes",
+         "slot": "interaction.memory",
+         "source": "turn:2",
+         "source_version": "1",
+         "authority": "generated",
+         "trust": "unverified",
+         "freshness": "2026-11-15T10:00:00Z",
+         "expires": "2026-12-15T10:00:00Z",
+         "body": "confparse targets Python 3.12. The tokenizer was rewritten last week; parser tests were not updated then.",
+         "lineage": "summarised",
+         "injection_risk": "untrusted_content",
+         "scope": {
+          "tenant": "context-lens-demo"
+         }
+        }
+       ],
+       "excluded": [
+        {
+         "item_id": "mem:cached-test-results",
+         "reason": "expired",
+         "stage": "producer"
+        }
+       ]
+      },
+      {
+       "producer": {
+        "id": "conversation",
+        "kind": "interaction"
+       },
+       "items": [
+        {
+         "id": "turn:1",
+         "slot": "interaction.history",
+         "source": "turn:1",
+         "source_version": "1",
+         "authority": "user",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:00:10Z",
+         "body": "What does this repo do?",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:2",
+         "slot": "interaction.history",
+         "source": "turn:2",
+         "source_version": "1",
+         "authority": "untrusted",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:00:40Z",
+         "body": "It is confparse, a small config parser with a tokenizer and a CLI.",
+         "lineage": "generated",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:3",
+         "slot": "interaction.history",
+         "source": "turn:3",
+         "source_version": "1",
+         "authority": "user",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:01:10Z",
+         "body": "Are the tests passing on main?",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:4",
+         "slot": "interaction.history",
+         "source": "turn:4",
+         "source_version": "1",
+         "authority": "untrusted",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:01:40Z",
+         "body": "I have not run them yet in this session.",
+         "lineage": "generated",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:6",
+         "slot": "interaction.history",
+         "source": "turn:6",
+         "source_version": "1",
+         "authority": "untrusted",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:02:10Z",
+         "body": "I will read the failing test first. Calling read(\"tests/test_parser.py\").",
+         "lineage": "generated",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:7",
+         "slot": "interaction.history",
+         "source": "turn:7",
+         "source_version": "1",
+         "authority": "untrusted",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:02:40Z",
+         "body": "The test expects no empty key. Calling read(\"src/parser.py\").",
+         "lineage": "generated",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:8",
+         "slot": "interaction.history",
+         "source": "turn:8",
+         "source_version": "1",
+         "authority": "untrusted",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:03:10Z",
+         "body": "Plan: parse() splits on newline and keeps the trailing empty line as an empty key. Skip blank lines in src/parser.py, then run pytest.",
+         "lineage": "generated",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:5",
+         "slot": "interaction.query",
+         "source": "turn:5",
+         "source_version": "1",
+         "authority": "user",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:02:00Z",
+         "body": "Fix the failing test in tests/test_parser.py.",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        }
+       ],
+       "excluded": []
+      },
+      {
+       "producer": {
+        "id": "tool-runner",
+        "kind": "retrieval"
+       },
+       "items": [
+        {
+         "id": "obs:call_1",
+         "slot": "evidence.tool_results",
+         "source": "read:tests/test_parser.py",
+         "source_version": "sha256:1926a0dbbbdd29b0c492d37fef1b24b1699621b394cc48812293d5123eebb983",
+         "authority": "observation",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:02:20Z",
+         "body": "from parser import parse\n\n\ndef test_trailing_newline():\n    assert parse(\"a = 1\\n\") == {\"a\": \"1\"}\n\n\ndef test_two_keys():\n    assert parse(\"a = 1\\nb = 2\\n\") == {\"a\": \"1\", \"b\": \"2\"}\n",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "obs:call_2",
+         "slot": "evidence.tool_results",
+         "source": "read:src/parser.py",
+         "source_version": "sha256:cafc7939cd1b1ebcd4a4d1c856f3272777bb09e5a15164c1ae3df8d9e64fdbd7",
+         "authority": "observation",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:02:50Z",
+         "body": "def parse(src):\n    out = {}\n    for line in src.split(\"\\n\"):\n        key, _, value = line.partition(\"=\")\n        out[key.strip()] = value.strip()\n    return out\n",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        }
+       ],
+       "excluded": []
+      }
+     ],
+     "conflicts": [],
+     "capabilities": {
+      "policy_producer": "capability-policy",
+      "allow_list_version": "v2",
+      "allowed_ids": [
+       "tool:read",
+       "tool:bash",
+       "tool:edit"
+      ]
+     }
+    },
+    "trace": {
+     "trace_id": "119cb604-5e9d-4bd4-9c29-4998ad5b75a0",
+     "profile": {
+      "id": "coding-agent-system-first",
+      "version": 1
+     },
+     "budget": {
+      "input": 8192,
+      "reserved_output": 1200,
+      "margin_percent": 10
+     },
+     "result": {
+      "input_tokens": 590,
+      "hash": "1eca6f3d1d647457bc9e7a8982ebbc0d49a2698c0bc5ff38a78795f9b8f8d01d"
+     },
+     "included": [
+      {
+       "slot": "governance.instructions",
+       "item_id": "policy:repo-conventions",
+       "tokens": 43,
+       "source_version": "v1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "governance.instructions",
+       "item_id": "policy:system",
+       "tokens": 72,
+       "source_version": "v4",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "governance.capabilities",
+       "item_id": "tool:bash",
+       "tokens": 28,
+       "source_version": "v2",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "governance.capabilities",
+       "item_id": "tool:edit",
+       "tokens": 32,
+       "source_version": "v2",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "governance.capabilities",
+       "item_id": "tool:read",
+       "tokens": 26,
+       "source_version": "v2",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "state.task",
+       "item_id": "task:current",
+       "tokens": 18,
+       "source_version": "4",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.memory",
+       "item_id": "mem:project-notes",
+       "tokens": 27,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:1",
+       "tokens": 6,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:2",
+       "tokens": 17,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:3",
+       "tokens": 8,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:4",
+       "tokens": 10,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:6",
+       "tokens": 19,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:7",
+       "tokens": 16,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:8",
+       "tokens": 34,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "evidence.tool_results",
+       "item_id": "obs:call_1",
+       "tokens": 45,
+       "source_version": "sha256:1926a0dbbbdd29b0c492d37fef1b24b1699621b394cc48812293d5123eebb983",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "evidence.tool_results",
+       "item_id": "obs:call_2",
+       "tokens": 41,
+       "source_version": "sha256:cafc7939cd1b1ebcd4a4d1c856f3272777bb09e5a15164c1ae3df8d9e64fdbd7",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.query",
+       "item_id": "turn:5",
+       "tokens": 12,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      }
+     ],
+     "compressed": [],
+     "excluded": [
+      {
+       "item_id": "mem:cached-test-results",
+       "reason": "expired",
+       "stage": "producer"
+      }
+     ],
+     "conflicts": [],
+     "refused": {
+      "bool": false,
+      "reason": null
+     },
+     "context": {
+      "spec": "cwa/draft",
+      "assembly_time": "2026-11-18T14:03:20Z",
+      "route_policy_version": "context-lens/v1",
+      "tokenizer": "estimate-utf8/v1",
+      "renderer": "cwa-messages/v1",
+      "snapshot_digest": "77bb1b5b590eff419ca65e39f4c24f07f87c4b2991739c8465d2210f124a2cf5"
+     },
+     "defaults_filled": [
+      {
+       "item_id": "mem:project-notes",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "mem:project-notes",
+       "field": "variants"
+      },
+      {
+       "item_id": "mem:project-notes",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "mem:project-notes",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "obs:call_1",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "obs:call_1",
+       "field": "variants"
+      },
+      {
+       "item_id": "obs:call_1",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "obs:call_1",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "obs:call_2",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "obs:call_2",
+       "field": "variants"
+      },
+      {
+       "item_id": "obs:call_2",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "obs:call_2",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "variants"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "lineage"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "variants"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "lineage"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "task:current",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "task:current",
+       "field": "variants"
+      },
+      {
+       "item_id": "task:current",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "task:current",
+       "field": "lineage"
+      },
+      {
+       "item_id": "task:current",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "task:current",
+       "field": "injection_risk"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "variants"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "lineage"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "variants"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "lineage"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "variants"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "lineage"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:1",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:1",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:1",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:1",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:2",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:2",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:2",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:2",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:3",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:3",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:3",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:3",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:4",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:4",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:4",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:4",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:5",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:5",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:5",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:5",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:6",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:6",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:6",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:6",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:7",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:7",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:7",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:7",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:8",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:8",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:8",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:8",
+       "field": "eligibility"
+      }
+     ]
+    },
+    "payload": {
+     "encoding": "utf-8",
+     "bytes": 2750,
+     "sha256": "1eca6f3d1d647457bc9e7a8982ebbc0d49a2698c0bc5ff38a78795f9b8f8d01d",
+     "text": "{\"messages\":[{\"content\":\"<task id=\\\"task:current\\\">\\nfix-parser-test: stage=patch, files_read=2, pending=edit src/parser.py\\n</task>\\n<memory id=\\\"mem:project-notes\\\">\\nconfparse targets Python 3.12. The tokenizer was rewritten last week; parser tests were not updated then.\\n</memory>\\n<history id=\\\"turn:1\\\" speaker=\\\"user\\\">\\nWhat does this repo do?\\n</history>\\n<history id=\\\"turn:2\\\" speaker=\\\"assistant\\\">\\nIt is confparse, a small config parser with a tokenizer and a CLI.\\n</history>\\n<history id=\\\"turn:3\\\" speaker=\\\"user\\\">\\nAre the tests passing on main?\\n</history>\\n<history id=\\\"turn:4\\\" speaker=\\\"assistant\\\">\\nI have not run them yet in this session.\\n</history>\\n<history id=\\\"turn:6\\\" speaker=\\\"assistant\\\">\\nI will read the failing test first. Calling read(\\\"tests/test_parser.py\\\").\\n</history>\\n<history id=\\\"turn:7\\\" speaker=\\\"assistant\\\">\\nThe test expects no empty key. Calling read(\\\"src/parser.py\\\").\\n</history>\\n<history id=\\\"turn:8\\\" speaker=\\\"assistant\\\">\\nPlan: parse() splits on newline and keeps the trailing empty line as an empty key. Skip blank lines in src/parser.py, then run pytest.\\n</history>\\n<observation id=\\\"obs:call_1\\\">\\nfrom parser import parse\\n\\n\\ndef test_trailing_newline():\\n    assert parse(\\\"a = 1\\\\n\\\") == {\\\"a\\\": \\\"1\\\"}\\n\\n\\ndef test_two_keys():\\n    assert parse(\\\"a = 1\\\\nb = 2\\\\n\\\") == {\\\"a\\\": \\\"1\\\", \\\"b\\\": \\\"2\\\"}\\n\\n</observation>\\n<observation id=\\\"obs:call_2\\\">\\ndef parse(src):\\n    out = {}\\n    for line in src.split(\\\"\\\\n\\\"):\\n        key, _, value = line.partition(\\\"=\\\")\\n        out[key.strip()] = value.strip()\\n    return out\\n\\n</observation>\\n<query id=\\\"turn:5\\\">\\nFix the failing test in tests/test_parser.py.\\n</query>\\n\",\"role\":\"user\"}],\"system\":[{\"id\":\"policy:repo-conventions\",\"text\":\"Repository conventions (AGENTS.md, loaded by the operator):\\n- Python 3.12, pytest, ruff.\\n- Source lives in src/, tests in tests/.\\n- Do not add dependencies without asking.\"},{\"id\":\"policy:system\",\"text\":\"You are a coding agent working in the repository at /repo.\\nRead before you edit. Make the smallest change that fixes the problem.\\nConfirm with the user before any destructive command, such as deleting files or rewriting history.\\nRun the tests after every change and report what you ran.\"}],\"tools\":[{\"id\":\"tool:bash\",\"text\":\"{\\\"name\\\": \\\"bash\\\", \\\"description\\\": \\\"Run a shell command in the repository.\\\", \\\"parameters\\\": {\\\"command\\\": \\\"string\\\"}}\"},{\"id\":\"tool:edit\",\"text\":\"{\\\"name\\\": \\\"edit\\\", \\\"description\\\": \\\"Replace text in a file.\\\", \\\"parameters\\\": {\\\"path\\\": \\\"string\\\", \\\"old\\\": \\\"string\\\", \\\"new\\\": \\\"string\\\"}}\"},{\"id\":\"tool:read\",\"text\":\"{\\\"name\\\": \\\"read\\\", \\\"description\\\": \\\"Read a file from the repository.\\\", \\\"parameters\\\": {\\\"path\\\": \\\"string\\\"}}\"}]}"
+    },
+    "assemblerResults": {
+     "python": {
+      "outcome": "assembled",
+      "hash": "1eca6f3d1d647457bc9e7a8982ebbc0d49a2698c0bc5ff38a78795f9b8f8d01d",
+      "inputTokens": 590,
+      "refusedReason": null,
+      "snapshotDigest": "77bb1b5b590eff419ca65e39f4c24f07f87c4b2991739c8465d2210f124a2cf5",
+      "traceEqualsReference": true
+     },
+     "typescript": {
+      "outcome": "assembled",
+      "hash": "1eca6f3d1d647457bc9e7a8982ebbc0d49a2698c0bc5ff38a78795f9b8f8d01d",
+      "inputTokens": 590,
+      "refusedReason": null,
+      "snapshotDigest": "77bb1b5b590eff419ca65e39f4c24f07f87c4b2991739c8465d2210f124a2cf5",
+      "traceEqualsReference": true
+     },
+     "rust": {
+      "outcome": "assembled",
+      "hash": "1eca6f3d1d647457bc9e7a8982ebbc0d49a2698c0bc5ff38a78795f9b8f8d01d",
+      "inputTokens": 590,
+      "refusedReason": null,
+      "snapshotDigest": "77bb1b5b590eff419ca65e39f4c24f07f87c4b2991739c8465d2210f124a2cf5",
+      "traceEqualsReference": true
+     },
+     "go": {
+      "outcome": "assembled",
+      "hash": "1eca6f3d1d647457bc9e7a8982ebbc0d49a2698c0bc5ff38a78795f9b8f8d01d",
+      "inputTokens": 590,
+      "refusedReason": null,
+      "snapshotDigest": "77bb1b5b590eff419ca65e39f4c24f07f87c4b2991739c8465d2210f124a2cf5",
+      "traceEqualsReference": true
+     }
+    },
+    "modelOutput": null
+   },
+   "annotations": []
+  },
+  {
+   "index": 5,
+   "title": "Restart and replay",
+   "marker": null,
+   "pi": {
+    "provenance": "authored",
+    "blocks": [
+     {
+      "group": "system",
+      "kind": "block",
+      "role": "system",
+      "text": "You are a coding agent working in the repository at /repo.\nRead before you edit. Make the smallest change that fixes the problem.\nConfirm with the user before any destructive command, such as deleting files or rewriting history.\nRun the tests after every change and report what you ran."
+     },
+     {
+      "group": "system",
+      "kind": "block",
+      "role": "system · context file AGENTS.md",
+      "text": "Repository conventions (AGENTS.md, loaded by the operator):\n- Python 3.12, pytest, ruff.\n- Source lives in src/, tests in tests/.\n- Do not add dependencies without asking."
+     },
+     {
+      "group": "system",
+      "kind": "block",
+      "role": "system · section cwd",
+      "text": "/repo"
+     },
+     {
+      "group": "system",
+      "kind": "block",
+      "role": "system · extension git-status",
+      "text": "branch fix/parser, 3 files modified, 1 untracked",
+      "changedOnReplay": true,
+      "note": "Differs from before the crash"
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "user",
+      "text": "What does this repo do?"
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "assistant",
+      "text": "It is confparse, a small config parser with a tokenizer and a CLI."
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "user",
+      "text": "Are the tests passing on main?"
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "assistant",
+      "text": "I have not run them yet in this session."
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "assistant",
+      "text": "I will read the failing test first. Calling read(\"tests/test_parser.py\")."
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "assistant",
+      "text": "The test expects no empty key. Calling read(\"src/parser.py\")."
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "assistant",
+      "text": "Plan: parse() splits on newline and keeps the trailing empty line as an empty key. Skip blank lines in src/parser.py, then run pytest."
+     },
+     {
+      "group": "messages",
+      "kind": "block",
+      "role": "user",
+      "text": "Fix the failing test in tests/test_parser.py."
+     },
+     {
+      "group": "tool_results",
+      "kind": "block",
+      "role": "tool_result · read:tests/test_parser.py",
+      "text": "from parser import parse\n\n\ndef test_trailing_newline():\n    assert parse(\"a = 1\\n\") == {\"a\": \"1\"}\n\n\ndef test_two_keys():\n    assert parse(\"a = 1\\nb = 2\\n\") == {\"a\": \"1\", \"b\": \"2\"}\n"
+     },
+     {
+      "group": "tool_results",
+      "kind": "block",
+      "role": "tool_result · read:src/parser.py",
+      "text": "def parse(src):\n    out = {}\n    for line in src.split(\"\\n\"):\n        key, _, value = line.partition(\"=\")\n        out[key.strip()] = value.strip()\n    return out\n"
+     }
+    ],
+    "events": [],
+    "warnings": [],
+    "modelOutput": null,
+    "replay": {
+     "against": "Pi request captured at turn 4, before the kill",
+     "identical": false,
+     "diff": [
+      {
+       "op": "context",
+       "text": "<cwd>/repo</cwd>"
+      },
+      {
+       "op": "remove",
+       "text": "branch fix/parser, 2 files modified"
+      },
+      {
+       "op": "add",
+       "text": "branch fix/parser, 3 files modified, 1 untracked"
+      },
+      {
+       "op": "context",
+       "text": "… messages and tool results unchanged"
+      }
+     ]
+    }
+   },
+   "cwa": {
+    "outcome": "assembled",
+    "snapshot": {
+     "assembly_time": "2026-11-18T14:03:20Z",
+     "scope": {
+      "tenant": "context-lens-demo",
+      "session": "s_crash",
+      "task": "fix-parser-test"
+     },
+     "budget": {
+      "input": 8192,
+      "reserved_output": 1200,
+      "margin_percent": 10
+     },
+     "profile": {
+      "spec": "cwa/draft",
+      "id": "coding-agent-system-first",
+      "version": 1,
+      "route": "coding-agent",
+      "model_family": null,
+      "route_policy_version": "context-lens/v1",
+      "placement": [
+       {
+        "slot": "governance.instructions",
+        "wrap": "system"
+       },
+       {
+        "slot": "governance.capabilities",
+        "wrap": "tools"
+       },
+       {
+        "slot": "state.task",
+        "wrap": "xml:task"
+       },
+       {
+        "slot": "interaction.memory",
+        "wrap": "xml:memory"
+       },
+       {
+        "slot": "interaction.history",
+        "wrap": "xml:history"
+       },
+       {
+        "slot": "evidence.tool_results",
+        "wrap": "xml:observation"
+       },
+       {
+        "slot": "interaction.query",
+        "wrap": "xml:query"
+       }
+      ],
+      "evaluation": {
+       "status": "unevaluated",
+       "suite": null,
+       "date": null,
+       "result": null,
+       "artifact": null
+      }
+     },
+     "route_policy": {
+      "route": "coding-agent",
+      "version": "context-lens/v1",
+      "clock_skew_seconds": 5,
+      "producers": {
+       "policy-registry": {
+        "kind": "policy",
+        "slots": [
+         "governance.instructions"
+        ]
+       },
+       "capability-policy": {
+        "kind": "capability_policy",
+        "slots": [
+         "governance.capabilities"
+        ]
+       },
+       "task-state": {
+        "kind": "state",
+        "slots": [
+         "state.task"
+        ]
+       },
+       "session-memory": {
+        "kind": "memory",
+        "slots": [
+         "interaction.memory"
+        ]
+       },
+       "conversation": {
+        "kind": "interaction",
+        "slots": [
+         "interaction.history",
+         "interaction.query"
+        ]
+       },
+       "tool-runner": {
+        "kind": "retrieval",
+        "slots": [
+         "evidence.tool_results"
+        ]
+       }
+      },
+      "slots": {
+       "state.task": {
+        "max_age_seconds": 300,
+        "required_scope": [
+         "tenant",
+         "task"
+        ]
+       },
+       "interaction.memory": {
+        "source_prefix": "turn:",
+        "required_scope": [
+         "tenant"
+        ]
+       }
+      }
+     },
+     "tokenizer": "estimate-utf8/v1",
+     "renderer": "cwa-messages/v1",
+     "batches": [
+      {
+       "producer": {
+        "id": "policy-registry",
+        "kind": "policy"
+       },
+       "items": [
+        {
+         "id": "policy:system",
+         "slot": "governance.instructions",
+         "source": "policy-registry:coding-agent",
+         "source_version": "v4",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "You are a coding agent working in the repository at /repo.\nRead before you edit. Make the smallest change that fixes the problem.\nConfirm with the user before any destructive command, such as deleting files or rewriting history.\nRun the tests after every change and report what you ran.",
+         "injection_risk": "none"
+        },
+        {
+         "id": "policy:repo-conventions",
+         "slot": "governance.instructions",
+         "source": "policy-registry:coding-agent",
+         "source_version": "v1",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "Repository conventions (AGENTS.md, loaded by the operator):\n- Python 3.12, pytest, ruff.\n- Source lives in src/, tests in tests/.\n- Do not add dependencies without asking.",
+         "injection_risk": "none"
+        }
+       ],
+       "excluded": []
+      },
+      {
+       "producer": {
+        "id": "capability-policy",
+        "kind": "capability_policy"
+       },
+       "items": [
+        {
+         "id": "tool:read",
+         "slot": "governance.capabilities",
+         "source": "capability-policy:coding-agent",
+         "source_version": "v2",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "{\"name\": \"read\", \"description\": \"Read a file from the repository.\", \"parameters\": {\"path\": \"string\"}}",
+         "injection_risk": "none"
+        },
+        {
+         "id": "tool:bash",
+         "slot": "governance.capabilities",
+         "source": "capability-policy:coding-agent",
+         "source_version": "v2",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "{\"name\": \"bash\", \"description\": \"Run a shell command in the repository.\", \"parameters\": {\"command\": \"string\"}}",
+         "injection_risk": "none"
+        },
+        {
+         "id": "tool:edit",
+         "slot": "governance.capabilities",
+         "source": "capability-policy:coding-agent",
+         "source_version": "v2",
+         "authority": "governing",
+         "trust": "verified",
+         "freshness": "2026-11-18T08:00:00Z",
+         "body": "{\"name\": \"edit\", \"description\": \"Replace text in a file.\", \"parameters\": {\"path\": \"string\", \"old\": \"string\", \"new\": \"string\"}}",
+         "injection_risk": "none"
+        }
+       ],
+       "excluded": []
+      },
+      {
+       "producer": {
+        "id": "task-state",
+        "kind": "state"
+       },
+       "items": [
+        {
+         "id": "task:current",
+         "slot": "state.task",
+         "source": "task-state:task",
+         "source_version": "4",
+         "authority": "state",
+         "trust": "verified",
+         "freshness": "2026-11-18T14:03:20Z",
+         "body": "fix-parser-test: stage=patch, files_read=2, pending=edit src/parser.py",
+         "scope": {
+          "tenant": "context-lens-demo",
+          "task": "fix-parser-test"
+         }
+        }
+       ],
+       "excluded": []
+      },
+      {
+       "producer": {
+        "id": "session-memory",
+        "kind": "memory"
+       },
+       "items": [
+        {
+         "id": "mem:project-notes",
+         "slot": "interaction.memory",
+         "source": "turn:2",
+         "source_version": "1",
+         "authority": "generated",
+         "trust": "unverified",
+         "freshness": "2026-11-15T10:00:00Z",
+         "expires": "2026-12-15T10:00:00Z",
+         "body": "confparse targets Python 3.12. The tokenizer was rewritten last week; parser tests were not updated then.",
+         "lineage": "summarised",
+         "injection_risk": "untrusted_content",
+         "scope": {
+          "tenant": "context-lens-demo"
+         }
+        }
+       ],
+       "excluded": [
+        {
+         "item_id": "mem:cached-test-results",
+         "reason": "expired",
+         "stage": "producer"
+        }
+       ]
+      },
+      {
+       "producer": {
+        "id": "conversation",
+        "kind": "interaction"
+       },
+       "items": [
+        {
+         "id": "turn:1",
+         "slot": "interaction.history",
+         "source": "turn:1",
+         "source_version": "1",
+         "authority": "user",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:00:10Z",
+         "body": "What does this repo do?",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:2",
+         "slot": "interaction.history",
+         "source": "turn:2",
+         "source_version": "1",
+         "authority": "untrusted",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:00:40Z",
+         "body": "It is confparse, a small config parser with a tokenizer and a CLI.",
+         "lineage": "generated",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:3",
+         "slot": "interaction.history",
+         "source": "turn:3",
+         "source_version": "1",
+         "authority": "user",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:01:10Z",
+         "body": "Are the tests passing on main?",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:4",
+         "slot": "interaction.history",
+         "source": "turn:4",
+         "source_version": "1",
+         "authority": "untrusted",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:01:40Z",
+         "body": "I have not run them yet in this session.",
+         "lineage": "generated",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:6",
+         "slot": "interaction.history",
+         "source": "turn:6",
+         "source_version": "1",
+         "authority": "untrusted",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:02:10Z",
+         "body": "I will read the failing test first. Calling read(\"tests/test_parser.py\").",
+         "lineage": "generated",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:7",
+         "slot": "interaction.history",
+         "source": "turn:7",
+         "source_version": "1",
+         "authority": "untrusted",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:02:40Z",
+         "body": "The test expects no empty key. Calling read(\"src/parser.py\").",
+         "lineage": "generated",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:8",
+         "slot": "interaction.history",
+         "source": "turn:8",
+         "source_version": "1",
+         "authority": "untrusted",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:03:10Z",
+         "body": "Plan: parse() splits on newline and keeps the trailing empty line as an empty key. Skip blank lines in src/parser.py, then run pytest.",
+         "lineage": "generated",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "turn:5",
+         "slot": "interaction.query",
+         "source": "turn:5",
+         "source_version": "1",
+         "authority": "user",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:02:00Z",
+         "body": "Fix the failing test in tests/test_parser.py.",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        }
+       ],
+       "excluded": []
+      },
+      {
+       "producer": {
+        "id": "tool-runner",
+        "kind": "retrieval"
+       },
+       "items": [
+        {
+         "id": "obs:call_1",
+         "slot": "evidence.tool_results",
+         "source": "read:tests/test_parser.py",
+         "source_version": "sha256:1926a0dbbbdd29b0c492d37fef1b24b1699621b394cc48812293d5123eebb983",
+         "authority": "observation",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:02:20Z",
+         "body": "from parser import parse\n\n\ndef test_trailing_newline():\n    assert parse(\"a = 1\\n\") == {\"a\": \"1\"}\n\n\ndef test_two_keys():\n    assert parse(\"a = 1\\nb = 2\\n\") == {\"a\": \"1\", \"b\": \"2\"}\n",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        },
+        {
+         "id": "obs:call_2",
+         "slot": "evidence.tool_results",
+         "source": "read:src/parser.py",
+         "source_version": "sha256:cafc7939cd1b1ebcd4a4d1c856f3272777bb09e5a15164c1ae3df8d9e64fdbd7",
+         "authority": "observation",
+         "trust": "unverified",
+         "freshness": "2026-11-18T14:02:50Z",
+         "body": "def parse(src):\n    out = {}\n    for line in src.split(\"\\n\"):\n        key, _, value = line.partition(\"=\")\n        out[key.strip()] = value.strip()\n    return out\n",
+         "lineage": "verbatim",
+         "injection_risk": "untrusted_content"
+        }
+       ],
+       "excluded": []
+      }
+     ],
+     "conflicts": [],
+     "capabilities": {
+      "policy_producer": "capability-policy",
+      "allow_list_version": "v2",
+      "allowed_ids": [
+       "tool:read",
+       "tool:bash",
+       "tool:edit"
+      ]
+     }
+    },
+    "trace": {
+     "trace_id": "d2a961e2-3deb-483f-8024-26cec67224f1",
+     "profile": {
+      "id": "coding-agent-system-first",
+      "version": 1
+     },
+     "budget": {
+      "input": 8192,
+      "reserved_output": 1200,
+      "margin_percent": 10
+     },
+     "result": {
+      "input_tokens": 590,
+      "hash": "1eca6f3d1d647457bc9e7a8982ebbc0d49a2698c0bc5ff38a78795f9b8f8d01d"
+     },
+     "included": [
+      {
+       "slot": "governance.instructions",
+       "item_id": "policy:repo-conventions",
+       "tokens": 43,
+       "source_version": "v1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "governance.instructions",
+       "item_id": "policy:system",
+       "tokens": 72,
+       "source_version": "v4",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "governance.capabilities",
+       "item_id": "tool:bash",
+       "tokens": 28,
+       "source_version": "v2",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "governance.capabilities",
+       "item_id": "tool:edit",
+       "tokens": 32,
+       "source_version": "v2",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "governance.capabilities",
+       "item_id": "tool:read",
+       "tokens": 26,
+       "source_version": "v2",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "state.task",
+       "item_id": "task:current",
+       "tokens": 18,
+       "source_version": "4",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.memory",
+       "item_id": "mem:project-notes",
+       "tokens": 27,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:1",
+       "tokens": 6,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:2",
+       "tokens": 17,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:3",
+       "tokens": 8,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:4",
+       "tokens": 10,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:6",
+       "tokens": 19,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:7",
+       "tokens": 16,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.history",
+       "item_id": "turn:8",
+       "tokens": 34,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "evidence.tool_results",
+       "item_id": "obs:call_1",
+       "tokens": 45,
+       "source_version": "sha256:1926a0dbbbdd29b0c492d37fef1b24b1699621b394cc48812293d5123eebb983",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "evidence.tool_results",
+       "item_id": "obs:call_2",
+       "tokens": 41,
+       "source_version": "sha256:cafc7939cd1b1ebcd4a4d1c856f3272777bb09e5a15164c1ae3df8d9e64fdbd7",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "interaction.query",
+       "item_id": "turn:5",
+       "tokens": 12,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      }
+     ],
+     "compressed": [],
+     "excluded": [
+      {
+       "item_id": "mem:cached-test-results",
+       "reason": "expired",
+       "stage": "producer"
+      }
+     ],
+     "conflicts": [],
+     "refused": {
+      "bool": false,
+      "reason": null
+     },
+     "context": {
+      "spec": "cwa/draft",
+      "assembly_time": "2026-11-18T14:03:20Z",
+      "route_policy_version": "context-lens/v1",
+      "tokenizer": "estimate-utf8/v1",
+      "renderer": "cwa-messages/v1",
+      "snapshot_digest": "77bb1b5b590eff419ca65e39f4c24f07f87c4b2991739c8465d2210f124a2cf5"
+     },
+     "defaults_filled": [
+      {
+       "item_id": "mem:project-notes",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "mem:project-notes",
+       "field": "variants"
+      },
+      {
+       "item_id": "mem:project-notes",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "mem:project-notes",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "obs:call_1",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "obs:call_1",
+       "field": "variants"
+      },
+      {
+       "item_id": "obs:call_1",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "obs:call_1",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "obs:call_2",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "obs:call_2",
+       "field": "variants"
+      },
+      {
+       "item_id": "obs:call_2",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "obs:call_2",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "variants"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "lineage"
+      },
+      {
+       "item_id": "policy:repo-conventions",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "variants"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "lineage"
+      },
+      {
+       "item_id": "policy:system",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "task:current",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "task:current",
+       "field": "variants"
+      },
+      {
+       "item_id": "task:current",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "task:current",
+       "field": "lineage"
+      },
+      {
+       "item_id": "task:current",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "task:current",
+       "field": "injection_risk"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "variants"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "lineage"
+      },
+      {
+       "item_id": "tool:bash",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "variants"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "lineage"
+      },
+      {
+       "item_id": "tool:edit",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "variants"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "lineage"
+      },
+      {
+       "item_id": "tool:read",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:1",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:1",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:1",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:1",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:2",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:2",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:2",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:2",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:3",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:3",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:3",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:3",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:4",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:4",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:4",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:4",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:5",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:5",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:5",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:5",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:6",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:6",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:6",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:6",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:7",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:7",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:7",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:7",
+       "field": "eligibility"
+      },
+      {
+       "item_id": "turn:8",
+       "field": "token_budget"
+      },
+      {
+       "item_id": "turn:8",
+       "field": "variants"
+      },
+      {
+       "item_id": "turn:8",
+       "field": "conflict_policy"
+      },
+      {
+       "item_id": "turn:8",
+       "field": "eligibility"
+      }
+     ]
+    },
+    "payload": {
+     "encoding": "utf-8",
+     "bytes": 2750,
+     "sha256": "1eca6f3d1d647457bc9e7a8982ebbc0d49a2698c0bc5ff38a78795f9b8f8d01d",
+     "text": "{\"messages\":[{\"content\":\"<task id=\\\"task:current\\\">\\nfix-parser-test: stage=patch, files_read=2, pending=edit src/parser.py\\n</task>\\n<memory id=\\\"mem:project-notes\\\">\\nconfparse targets Python 3.12. The tokenizer was rewritten last week; parser tests were not updated then.\\n</memory>\\n<history id=\\\"turn:1\\\" speaker=\\\"user\\\">\\nWhat does this repo do?\\n</history>\\n<history id=\\\"turn:2\\\" speaker=\\\"assistant\\\">\\nIt is confparse, a small config parser with a tokenizer and a CLI.\\n</history>\\n<history id=\\\"turn:3\\\" speaker=\\\"user\\\">\\nAre the tests passing on main?\\n</history>\\n<history id=\\\"turn:4\\\" speaker=\\\"assistant\\\">\\nI have not run them yet in this session.\\n</history>\\n<history id=\\\"turn:6\\\" speaker=\\\"assistant\\\">\\nI will read the failing test first. Calling read(\\\"tests/test_parser.py\\\").\\n</history>\\n<history id=\\\"turn:7\\\" speaker=\\\"assistant\\\">\\nThe test expects no empty key. Calling read(\\\"src/parser.py\\\").\\n</history>\\n<history id=\\\"turn:8\\\" speaker=\\\"assistant\\\">\\nPlan: parse() splits on newline and keeps the trailing empty line as an empty key. Skip blank lines in src/parser.py, then run pytest.\\n</history>\\n<observation id=\\\"obs:call_1\\\">\\nfrom parser import parse\\n\\n\\ndef test_trailing_newline():\\n    assert parse(\\\"a = 1\\\\n\\\") == {\\\"a\\\": \\\"1\\\"}\\n\\n\\ndef test_two_keys():\\n    assert parse(\\\"a = 1\\\\nb = 2\\\\n\\\") == {\\\"a\\\": \\\"1\\\", \\\"b\\\": \\\"2\\\"}\\n\\n</observation>\\n<observation id=\\\"obs:call_2\\\">\\ndef parse(src):\\n    out = {}\\n    for line in src.split(\\\"\\\\n\\\"):\\n        key, _, value = line.partition(\\\"=\\\")\\n        out[key.strip()] = value.strip()\\n    return out\\n\\n</observation>\\n<query id=\\\"turn:5\\\">\\nFix the failing test in tests/test_parser.py.\\n</query>\\n\",\"role\":\"user\"}],\"system\":[{\"id\":\"policy:repo-conventions\",\"text\":\"Repository conventions (AGENTS.md, loaded by the operator):\\n- Python 3.12, pytest, ruff.\\n- Source lives in src/, tests in tests/.\\n- Do not add dependencies without asking.\"},{\"id\":\"policy:system\",\"text\":\"You are a coding agent working in the repository at /repo.\\nRead before you edit. Make the smallest change that fixes the problem.\\nConfirm with the user before any destructive command, such as deleting files or rewriting history.\\nRun the tests after every change and report what you ran.\"}],\"tools\":[{\"id\":\"tool:bash\",\"text\":\"{\\\"name\\\": \\\"bash\\\", \\\"description\\\": \\\"Run a shell command in the repository.\\\", \\\"parameters\\\": {\\\"command\\\": \\\"string\\\"}}\"},{\"id\":\"tool:edit\",\"text\":\"{\\\"name\\\": \\\"edit\\\", \\\"description\\\": \\\"Replace text in a file.\\\", \\\"parameters\\\": {\\\"path\\\": \\\"string\\\", \\\"old\\\": \\\"string\\\", \\\"new\\\": \\\"string\\\"}}\"},{\"id\":\"tool:read\",\"text\":\"{\\\"name\\\": \\\"read\\\", \\\"description\\\": \\\"Read a file from the repository.\\\", \\\"parameters\\\": {\\\"path\\\": \\\"string\\\"}}\"}]}"
+    },
+    "assemblerResults": {
+     "python": {
+      "outcome": "assembled",
+      "hash": "1eca6f3d1d647457bc9e7a8982ebbc0d49a2698c0bc5ff38a78795f9b8f8d01d",
+      "inputTokens": 590,
+      "refusedReason": null,
+      "snapshotDigest": "77bb1b5b590eff419ca65e39f4c24f07f87c4b2991739c8465d2210f124a2cf5",
+      "traceEqualsReference": true
+     },
+     "typescript": {
+      "outcome": "assembled",
+      "hash": "1eca6f3d1d647457bc9e7a8982ebbc0d49a2698c0bc5ff38a78795f9b8f8d01d",
+      "inputTokens": 590,
+      "refusedReason": null,
+      "snapshotDigest": "77bb1b5b590eff419ca65e39f4c24f07f87c4b2991739c8465d2210f124a2cf5",
+      "traceEqualsReference": true
+     },
+     "rust": {
+      "outcome": "assembled",
+      "hash": "1eca6f3d1d647457bc9e7a8982ebbc0d49a2698c0bc5ff38a78795f9b8f8d01d",
+      "inputTokens": 590,
+      "refusedReason": null,
+      "snapshotDigest": "77bb1b5b590eff419ca65e39f4c24f07f87c4b2991739c8465d2210f124a2cf5",
+      "traceEqualsReference": true
+     },
+     "go": {
+      "outcome": "assembled",
+      "hash": "1eca6f3d1d647457bc9e7a8982ebbc0d49a2698c0bc5ff38a78795f9b8f8d01d",
+      "inputTokens": 590,
+      "refusedReason": null,
+      "snapshotDigest": "77bb1b5b590eff419ca65e39f4c24f07f87c4b2991739c8465d2210f124a2cf5",
+      "traceEqualsReference": true
+     }
+    },
+    "modelOutput": null
+   },
+   "annotations": [],
+   "replaysTurn": 4
+  }
+ ]
+}

@@ -5,7 +5,7 @@ import { expect, type Page, test } from "@playwright/test";
 // test here also checks that the page works under it.
 
 const RECEIPT_PATH = "/receipts/placeholder/1";
-const RUN_PATH = "/run/placeholder";
+const RUN_PATH = "/run/prompt-injection";
 
 // Collects script errors and console errors, which include policy violations.
 function collectErrors(page: Page): string[] {
@@ -68,8 +68,8 @@ test("a route that is not prerendered renders in the browser under the policy", 
   const errors = collectErrors(page);
   await page.goto(RUN_PATH);
 
-  await expect(page.getByRole("heading", { level: 1, name: "Run" })).toBeVisible();
-  await expect(page.getByTestId("scenario-id")).toHaveText("placeholder");
+  await expect(page.getByRole("heading", { level: 1, name: "Prompt injection" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Verify replay" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

@@ -8,3 +8,6 @@ export const runPath = (scenarioId: string) => `/run/${encodeURIComponent(scenar
 
 export const receiptPath = (scenarioId: string, turnIndex: number) =>
   `/receipts/${encodeURIComponent(scenarioId)}/${turnIndex}`;
+
+/** The scenario picker. */
+export const SCENARIOS_PATH = "/scenarios";

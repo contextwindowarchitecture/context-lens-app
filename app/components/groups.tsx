@@ -7,9 +7,13 @@ import { Icon } from "./Icon";
 import { Swatch } from "./slot-color";
 
 /** Each child becomes one list item. */
+/** Above this many rows a list skips layout and paint for rows that are off screen. */
+export const LONG_LIST = 200;
+
 function Rows({ id, open, children }: { id: string; open: boolean; children: ReactNode }) {
+  const long = Children.count(children) > LONG_LIST;
   return (
-    <ul id={id} className={styles.rows} hidden={!open}>
+    <ul id={id} className={cx(styles.rows, long && styles.long)} hidden={!open}>
       {Children.map(children, (child) => (child ? <li>{child}</li> : null))}
     </ul>
   );

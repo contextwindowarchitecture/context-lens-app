@@ -194,6 +194,8 @@
   --cl-size-item-flex-basis: 140px;
   --cl-size-tooltip-gap: 6px;
   --cl-size-tooltip-max: 280px;
+  --cl-size-row-estimate: 40px;
+  --cl-size-breakpoint-wide: 1280px;
 
   --cl-opacity-dimmed: 0.3;
 
@@ -236,5 +238,6 @@
     --cl-motion-duration-fast: 0ms;
     --cl-motion-duration-base: 0ms;
     --cl-motion-duration-slow: 0ms;
+    --cl-motion-verify-step: 0ms;
   }
 }

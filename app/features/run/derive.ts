@@ -8,6 +8,8 @@ import type {
   CompressedRow,
   ExcludedRow,
   IncludedRow,
+  PiBlock,
+  PiReplay,
   PolicyField,
   Producer,
   RunFile,
@@ -404,4 +406,49 @@ export function replayIdentical(run: RunFile, turn: Turn): boolean | undefined {
     (turn.cwa.payload?.sha256 ?? null) === (original.cwa.payload?.sha256 ?? null) &&
     turn.cwa.trace.context.snapshot_digest === original.cwa.trace.context.snapshot_digest
   );
+}
+
+/** Lines that differ in a replay diff: a removed line and the added line that replaces it count once. */
+export function replayChangedLines(replay: PiReplay): number {
+  const removed = replay.diff.filter((line) => line.op === "remove").length;
+  const added = replay.diff.filter((line) => line.op === "add").length;
+  return Math.max(removed, added);
+}
+
+/** The first item `trace.included[]` renders in a slot: what a click on that bar segment selects. */
+export function firstIncludedIn(trace: Trace, slot: string): string | undefined {
+  return trace.included.find((row) => row.slot === slot)?.item_id;
+}
+
+/**
+ * The slot whose bar segment stays at full opacity for a selected item: an included item's slot,
+ * or the slot an excluded row names. Null for no selection and for a row that names no slot.
+ */
+export function slotOfSelection(trace: Trace, id: string | null): SlotId | null {
+  if (id === null) return null;
+  return (
+    trace.included.find((row) => row.item_id === id)?.slot ??
+    trace.excluded.find((row) => row.item_id === id)?.slot ??
+    null
+  );
+}
+
+export interface PiBlockView {
+  /** Position in `pi.blocks`. */
+  readonly index: number;
+  readonly block: PiBlock;
+  /** True for the first block of its group: a group heading goes above it. */
+  readonly startsGroup: boolean;
+  /** Annotations that name this block, with a range when they carry offsets. */
+  readonly annotations: readonly Annotation[];
+}
+
+/** Pi's blocks in order, each with the annotations that point at it. */
+export function piBlocks(turn: Turn): PiBlockView[] {
+  return turn.pi.blocks.map((block, index, all) => ({
+    index,
+    block,
+    startsGroup: all[index - 1]?.group !== block.group,
+    annotations: turn.annotations.filter((annotation) => annotation.piBlock === index),
+  }));
 }

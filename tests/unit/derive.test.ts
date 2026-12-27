@@ -7,6 +7,7 @@ import {
   excludedList,
   excludedReason,
   filledFields,
+  firstIncludedIn,
   groupMeta,
   includedReason,
   itemField,
@@ -15,12 +16,15 @@ import {
   markerLabel,
   markerPosition,
   offeredList,
+  piBlocks,
   readout,
   reasonText,
+  replayChangedLines,
   replayIdentical,
   scale,
   scenarioMarker,
   slotGroups,
+  slotOfSelection,
   slotOrder,
   slotTokens,
   totals,
@@ -503,5 +507,48 @@ describe("scenario marker", () => {
     const run = loadFixture("overflow");
     const plain = { ...run, turns: run.turns.filter((turn) => turn.marker !== "refusal") };
     expect(scenarioMarker(plain)).toBeNull();
+  });
+});
+
+describe("run view helpers", () => {
+  it("counts a removed line and the added line that replaces it once", () => {
+    const { replay } = turnOf("crash-resume", 5).pi;
+    if (!replay) throw new Error("turn 5 has a replay");
+    expect(replayChangedLines(replay)).toBe(1);
+    expect(replayChangedLines({ ...replay, diff: [] })).toBe(0);
+    const extra = [...replay.diff, { op: "add", text: "one more" } as const];
+    expect(replayChangedLines({ ...replay, diff: extra })).toBe(2);
+  });
+
+  it("selects the first included item of a slot, and none for a slot with no rows", () => {
+    const { trace } = turnOf("prompt-injection", 3).cwa;
+    expect(firstIncludedIn(trace, "evidence.tool_results")).toBe("obs:call_1");
+    expect(firstIncludedIn(trace, "evidence.retrieved")).toBeUndefined();
+  });
+
+  it("names the slot of a selected item, included or excluded", () => {
+    const { trace } = turnOf("prompt-injection", 3).cwa;
+    expect(slotOfSelection(trace, null)).toBeNull();
+    expect(slotOfSelection(trace, "obs:call_2")).toBe("evidence.tool_results");
+    expect(slotOfSelection(trace, "no-such-item")).toBeNull();
+    const excluded = trace.excluded[0];
+    if (!excluded) throw new Error("turn 3 excludes an item");
+    expect(slotOfSelection(trace, excluded.item_id)).toBe(excluded.slot ?? null);
+  });
+
+  it("marks the first block of each group and joins annotations to their block", () => {
+    const turn = turnOf("prompt-injection", 3);
+    const blocks = piBlocks(turn);
+    expect(blocks).toHaveLength(turn.pi.blocks.length);
+    expect(blocks.filter((view) => view.startsGroup).map((view) => view.block.group)).toEqual([
+      "system",
+      "messages",
+      "tool_results",
+    ]);
+    const annotated = blocks.filter((view) => view.annotations.length > 0);
+    expect(annotated).toHaveLength(1);
+    const [view] = annotated;
+    const [annotation] = view?.annotations ?? [];
+    expect(view?.block.text.slice(annotation?.start, annotation?.end)).toBe(annotation?.text);
   });
 });

@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import { Button } from "./Button";
 import { cx } from "./cx";
 import { HashPill, type HashPillState } from "./HashPill";
@@ -22,6 +23,8 @@ interface VerifyStripProps {
   receiptHref: string;
   /** Shown beside a mismatch status. */
   diffHref?: string;
+  /** Called on a plain click of the Diff link, in place of following it. */
+  onOpenDiff?: () => void;
 }
 
 /** The dock's bottom row: the verify button, one chip per assembler, the status line and the hash. */
@@ -34,7 +37,16 @@ export function VerifyStrip({
   hashState,
   receiptHref,
   diffHref,
+  onOpenDiff,
 }: VerifyStripProps) {
+  // A click with a modifier key or another button still follows the link.
+  const openDiff = (event: MouseEvent) => {
+    if (!onOpenDiff || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
+      return;
+    }
+    event.preventDefault();
+    onOpenDiff();
+  };
   return (
     <div className={styles.strip}>
       <Button variant="inverse" icon="shield-check" disabled={verifyDisabled} onClick={onVerify}>
@@ -52,7 +64,9 @@ export function VerifyStrip({
         {diffHref ? (
           <>
             {" "}
-            <a href={diffHref}>Open the Diff tab</a>
+            <a href={diffHref} onClick={openDiff}>
+              Open the Diff tab
+            </a>
           </>
         ) : null}
       </p>

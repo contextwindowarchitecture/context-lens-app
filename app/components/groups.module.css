@@ -64,3 +64,9 @@
 .rows[hidden] {
   display: none;
 }
+
+/* A long list: rows off screen keep their place in the page but are not laid out or painted. */
+.long > li {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto var(--cl-size-row-estimate);
+}

@@ -1,0 +1,321 @@
+/* The run view's shell. Only the two panes and the inspector scroll; the page does not. */
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: var(--cl-size-shell-min-height);
+}
+
+.topBar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cl-space-2) var(--cl-space-4);
+  padding: var(--cl-space-1_5) var(--cl-space-4);
+  border-bottom: var(--cl-size-border) solid var(--cl-border-default);
+}
+
+.crumb {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--cl-space-2_5);
+  min-width: 0;
+}
+
+.slash {
+  color: var(--cl-text-muted);
+}
+
+.title {
+  min-width: 0;
+  font: var(--cl-type-body);
+  font-weight: var(--cl-font-weight-medium);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cl-space-2);
+}
+
+.band {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--cl-space-2);
+  padding: var(--cl-space-3) var(--cl-space-4);
+  border-bottom: var(--cl-size-border) solid var(--cl-border-default);
+}
+
+.bandHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cl-space-1) var(--cl-space-4);
+}
+
+.turnLine {
+  display: flex;
+  align-items: baseline;
+  gap: var(--cl-space-2_5);
+  min-width: 0;
+}
+
+.turnLabel {
+  flex: none;
+  font-weight: var(--cl-font-weight-semibold);
+}
+
+.turnTitle {
+  color: var(--cl-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.readout {
+  color: var(--cl-text-muted);
+  font: var(--cl-type-mono);
+}
+
+.refusedReadout {
+  color: var(--cl-status-refused-fg);
+}
+
+/* Tabs and panes on the left, the inspector on the right. The kill overlay covers this row. */
+.middle {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.workspace {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tabsRow {
+  flex: none;
+}
+
+.panes {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.pane {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* After the handle moves, the left pane has the width the handle chose. */
+.sized > .pane:first-child {
+  flex: none;
+  width: var(--pane-left);
+}
+
+.paneHead {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--cl-space-2);
+  padding: var(--cl-space-2_5) var(--cl-space-4);
+}
+
+.paneTitle {
+  font: var(--cl-type-body);
+  font-weight: var(--cl-font-weight-semibold);
+}
+
+.caption {
+  color: var(--cl-text-muted);
+  font: var(--cl-type-small);
+}
+
+.paneBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--cl-space-1_5);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.paneBody:focus-visible {
+  outline-offset: calc(-1 * var(--cl-focus-offset));
+}
+
+/* A flex column shrinks its children to fit; a scrolling body keeps each at its own height. */
+.paneBody > * {
+  flex: none;
+}
+
+.piBody {
+  padding: var(--cl-space-2) var(--cl-space-4) var(--cl-space-3);
+}
+
+.cwaBody {
+  padding: var(--cl-space-3) var(--cl-space-4) var(--cl-space-4);
+}
+
+.blocks,
+.blockSlot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-1_5);
+}
+
+/* A long request: blocks off screen keep their place but are not laid out or painted. */
+.longBlocks > .blockSlot {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto var(--cl-size-row-estimate);
+}
+
+.muted {
+  color: var(--cl-text-muted);
+}
+
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: var(--cl-space-2);
+  font-weight: var(--cl-font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.ok {
+  color: var(--cl-status-included-fg);
+}
+
+.differs {
+  color: var(--cl-status-compressed-fg);
+}
+
+.bad {
+  color: var(--cl-status-refused-fg);
+}
+
+.hashes {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--cl-space-1) var(--cl-space-3);
+  margin: 0;
+  font: var(--cl-type-small);
+}
+
+.hashes > dt {
+  color: var(--cl-text-muted);
+}
+
+.hashes > dd {
+  margin: 0;
+  font: var(--cl-type-mono);
+  overflow-wrap: anywhere;
+}
+
+.inspector {
+  display: flex;
+  flex: none;
+  min-height: 0;
+}
+
+.dock {
+  flex: none;
+  background: var(--cl-bg-inset);
+  border-top: var(--cl-size-border) solid var(--cl-border-default);
+}
+
+.timelineRow {
+  border-bottom: var(--cl-size-border) solid var(--cl-border-default);
+}
+
+.verifyRow {
+  display: flex;
+  align-items: center;
+}
+
+.verifyRow > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.help {
+  position: relative;
+  flex: none;
+  padding-right: var(--cl-space-4);
+}
+
+.helpPanel {
+  position: absolute;
+  z-index: 3;
+  right: var(--cl-space-4);
+  bottom: calc(100% + var(--cl-size-tooltip-gap));
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-2);
+  width: var(--cl-size-tooltip-max);
+  padding: var(--cl-space-3) var(--cl-space-4);
+  background: var(--cl-bg-raised);
+  border: var(--cl-size-border) solid var(--cl-border-strong);
+  border-radius: var(--cl-radius-card);
+}
+
+.helpPanel[hidden] {
+  display: none;
+}
+
+.helpTitle {
+  font: var(--cl-type-small);
+  font-weight: var(--cl-font-weight-semibold);
+}
+
+.shortcuts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-1_5);
+  margin: 0;
+  font: var(--cl-type-small);
+}
+
+.shortcuts dt {
+  font: var(--cl-type-mono);
+}
+
+.shortcuts dd {
+  margin: 0;
+  color: var(--cl-text-muted);
+}
+
+/* Loading: two columns of placeholders where the panes will be. */
+.loadingPanes {
+  flex-direction: row;
+}
+
+.loadingPanes > .paneBody {
+  flex: 1 1 0;
+  overflow: hidden;
+}
+
+/* A file that cannot be shown, or an id that names no scenario. */
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-4);
+  width: 100%;
+  max-width: var(--cl-size-container-receipt);
+  margin: 0 auto;
+  padding: var(--cl-space-8) var(--cl-space-4);
+}

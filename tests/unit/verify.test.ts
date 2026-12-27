@@ -385,3 +385,24 @@ describe("the verify strip's sentences and chips", () => {
     ]);
   });
 });
+
+describe("a payload stored by link that cannot be read", () => {
+  it("fails the first check, runs the others, and says nothing was hashed", async () => {
+    const run = loadFixture("prompt-injection");
+    const turn = turnAt(run, 3);
+    const { final } = await verify(run, turn, {
+      payloadBytes: () => Promise.reject(new Error("payload.href: the server answered 404")),
+    });
+    expect(final.phase).toBe("mismatch");
+    expect(final.payload).toBe("mismatch");
+    expect(final.computedHash).toBeNull();
+    expect(final.failures).toEqual([{ kind: "payload", unreadable: true }]);
+    // The snapshot was still re-assembled, and its hash equals every recorded one.
+    expect(final.reassembly).toBe("match");
+    expect(Object.values(final.assemblers)).toEqual(run.assemblers.map(() => "match"));
+    expect(statusLine(run, turn, final)).toEqual({
+      tone: "bad",
+      text: "Mismatch: the stored payload could not be read, so it was not hashed.",
+    });
+  });
+});

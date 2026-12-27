@@ -14,8 +14,11 @@ export type CheckState = "pending" | "match" | "mismatch";
 
 /** A check that failed. The first one is what the status line reports. */
 export type Failure =
-  /** The stored payload does not hash to the value the trace records. */
-  | { readonly kind: "payload" }
+  /**
+   * The stored payload does not hash to the value the trace records. `unreadable`: the file
+   * `payload.href` names could not be read, so nothing was hashed.
+   */
+  | { readonly kind: "payload"; readonly unreadable?: true }
   /** The assembler in this browser did not reproduce the stored assembly. */
   | {
       readonly kind: "reassembly";
@@ -116,13 +119,15 @@ export async function verifyTurn(
 
   // Step 1: the stored payload hashes to the value the trace records.
   const [afterHash, hashed] = await step({ kind: "payload" }, async () => {
-    const bytes = await dependencies.payloadBytes(turn);
-    return { bytes, hash: await dependencies.hash(bytes) };
+    // A payload stored by link may fail to load. That is a failed check, not a failed run.
+    const bytes = await dependencies.payloadBytes(turn).catch(() => null);
+    return bytes === null ? null : { bytes, hash: await dependencies.hash(bytes) };
   });
   if (!afterHash) return null;
-  const payloadOk = hashed.hash === recordedHash && hashed.hash === payload.sha256;
-  if (!payloadOk) failures.push({ kind: "payload" });
-  update({ payload: payloadOk ? "match" : "mismatch", computedHash: hashed.hash });
+  const payloadOk = hashed?.hash === recordedHash && hashed.hash === payload.sha256;
+  if (hashed === null) failures.push({ kind: "payload", unreadable: true });
+  else if (!payloadOk) failures.push({ kind: "payload" });
+  update({ payload: payloadOk ? "match" : "mismatch", computedHash: hashed?.hash ?? null });
 
   // Step 2: the assembler in this browser produces the same bytes, hash and snapshot digest.
   const [afterAssembly, assembly] = await step({ kind: "reassemble" }, () =>
@@ -145,7 +150,7 @@ export async function verifyTurn(
     const what =
       assembly.payload === null
         ? "refused"
-        : !sameBytes(assembly.payload, hashed.bytes)
+        : hashed !== null && !sameBytes(assembly.payload, hashed.bytes)
           ? "bytes"
           : reassembledHash !== recordedHash
             ? "hash"
@@ -162,8 +167,9 @@ export async function verifyTurn(
   // An unsupported tokenizer or renderer, or anything else thrown, leaves `unavailable`:
   // the snapshot was not re-assembled here, which is not evidence of a mismatch.
 
-  // The hash every recorded hash must equal: the one re-assembled here, else the one hashed here.
-  const reference = reassembledHash ?? hashed.hash;
+  // The hash every recorded hash must equal: the one re-assembled here, else the one hashed here,
+  // else the trace's own when neither could be computed (the run is a mismatch already).
+  const reference = reassembledHash ?? hashed?.hash ?? recordedHash;
   const recordedMatches = (id: string) => {
     const result = cwa.assemblerResults[id];
     return result?.outcome === "assembled" && result.hash !== null && result.hash === reference;

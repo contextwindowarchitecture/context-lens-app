@@ -38,7 +38,9 @@ function failureText(failure: Failure, run: RunFile): string {
   const local = localName(localAssembler(run));
   switch (failure.kind) {
     case "payload":
-      return "Mismatch: the payload does not hash to the recorded value.";
+      return failure.unreadable
+        ? "Mismatch: the stored payload could not be read, so it was not hashed."
+        : "Mismatch: the payload does not hash to the recorded value.";
     case "reassembly":
       switch (failure.what) {
         case "rejected":

@@ -123,16 +123,23 @@ export function StepCard({ step, title, text }: { step: string; title: string; t
   );
 }
 
-/** A determinate progress bar with its label and percentage. `value` is 0 to 1. */
-export function ProgressBar({ label, value }: { label: string; value: number }) {
-  const percent = Math.round(Math.min(1, Math.max(0, value)) * 100);
+/**
+ * A progress bar with its label. `value` is 0 to 1 and shows as a percentage; null means the total
+ * is unknown, and the bar shows activity without a fraction.
+ */
+export function ProgressBar({ label, value }: { label: string; value: number | null }) {
+  const percent = value === null ? null : Math.round(Math.min(1, Math.max(0, value)) * 100);
   return (
     <div className={styles.progress}>
       <div className={styles.progressHead} aria-hidden="true">
         <span>{label}</span>
-        <span className={styles.percent}>{percent}%</span>
+        {percent === null ? null : <span className={styles.percent}>{percent}%</span>}
       </div>
-      <progress className={styles.progressBar} aria-label={label} max={100} value={percent} />
+      {percent === null ? (
+        <progress className={styles.progressBar} aria-label={label} />
+      ) : (
+        <progress className={styles.progressBar} aria-label={label} max={100} value={percent} />
+      )}
     </div>
   );
 }

@@ -1,0 +1,180 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-6);
+  max-width: var(--cl-size-container-landing);
+  margin: 0 auto;
+  padding: var(--cl-space-10) var(--cl-space-8) var(--cl-space-20);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-2);
+}
+
+.title {
+  font: var(--cl-type-title);
+  letter-spacing: var(--cl-type-title-tracking);
+}
+
+.muted {
+  color: var(--cl-text-muted);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cl-space-6);
+  align-items: start;
+}
+
+.thirds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--cl-space-6);
+  align-items: stretch;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-6);
+  min-width: 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-4);
+  min-width: 0;
+  padding: var(--cl-space-6);
+  background: var(--cl-bg-surface);
+  border: var(--cl-size-border) solid var(--cl-border-default);
+  border-radius: var(--cl-radius-card);
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cl-space-1) var(--cl-space-6);
+}
+
+.sectionTitle {
+  font: var(--cl-type-section);
+}
+
+.readout {
+  color: var(--cl-text-muted);
+  font: var(--cl-type-mono);
+}
+
+.refusedReadout {
+  color: var(--cl-status-refused-fg);
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-1_5);
+  min-width: 0;
+}
+
+.stateName {
+  color: var(--cl-text-muted);
+  font: var(--cl-type-small);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--cl-space-4) var(--cl-space-6);
+}
+
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cl-space-2) var(--cl-space-3);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cl-space-1_5);
+}
+
+.frame {
+  border: var(--cl-size-border) solid var(--cl-border-default);
+  border-radius: var(--cl-radius-card);
+  overflow: hidden;
+}
+
+.canvas {
+  background: var(--cl-bg-canvas);
+}
+
+.hero {
+  max-width: var(--cl-size-pane-min);
+}
+
+.inspectors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--cl-space-6);
+}
+
+.inspectorFrame {
+  display: flex;
+  border: var(--cl-size-border) solid var(--cl-border-default);
+  border-radius: var(--cl-radius-card);
+  overflow: hidden;
+}
+
+/* The left pane's width comes from --pane-left, which the demo sets from script. */
+.panes {
+  display: flex;
+  min-height: var(--cl-size-bar-share);
+  border: var(--cl-size-border) solid var(--cl-border-default);
+  border-radius: var(--cl-radius-card);
+  overflow: hidden;
+}
+
+.pane {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: var(--cl-space-3);
+  color: var(--cl-text-muted);
+  font: var(--cl-type-mono);
+}
+
+.paneLeft {
+  flex: 0 0 var(--pane-left, 50%);
+}
+
+.overlayStage {
+  position: relative;
+  min-height: var(--cl-size-pane-min);
+  padding: var(--cl-space-4);
+  background: var(--cl-bg-canvas);
+  border: var(--cl-size-border) solid var(--cl-border-default);
+  border-radius: var(--cl-radius-card);
+  overflow: hidden;
+}
+
+.panel {
+  padding: var(--cl-space-3) var(--cl-space-4);
+  color: var(--cl-text-muted);
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.tooltipRoom {
+  padding-bottom: var(--cl-space-10);
+}

@@ -20,9 +20,12 @@
   min-width: 0;
 }
 
+/* Three lines of status are taller than the button beside them. The negative margin lets the
+   third line use the strip's own padding, so the strip is as tall with three lines as with one. */
 .status {
   flex: 1 1 var(--cl-size-status-min);
   min-width: 0;
+  margin-block: calc((var(--cl-size-target-min) - 3lh) / 2);
   color: var(--cl-text-muted);
   font: var(--cl-type-small);
 }

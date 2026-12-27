@@ -341,7 +341,9 @@ Sentences the component specification did not list, added in `status.ts`: the un
 
 Differences from the design canvas that follow from the documents: the panes are titled "Pi" and "CWA"; the status line uses the full sentences; Transport and Kill are 44 pixels tall.
 
-Known: a verified status sentence takes three lines at 1440 wide, which makes the dock about 10 pixels taller than it is before verification.
+The dock keeps one height through verification. A verified status sentence takes three lines at 1440 wide, 10 pixels more than the button beside it. The status line has a negative block margin of half that difference, `calc((var(--cl-size-target-min) - 3lh) / 2)`, so the third line uses the strip's 10 pixel padding and 5 pixels remain above and below the text. `3lh` is three lines of the status line's own type and is the one length in a stylesheet that is not a token. `tests/e2e/verify-run-view.spec.ts` compares the dock's height before and after verification in the three engines.
+
+Known: a status of four or more lines still makes the dock taller. Seen at 1100 pixels wide, where the strip wraps to two rows. Expected at 1440 when a verified sentence also states a version difference; no fixture produces that sentence.
 
 Not checked: the run view below 1280 pixels wide against a reference; layout in Firefox and WebKit beyond what the verification tests exercise; the percentage form of the progress bar in a browser (the loader's progress reports are unit-tested).
 

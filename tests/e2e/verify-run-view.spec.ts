@@ -192,3 +192,21 @@ test("crash and resume: kill at turn 4, restart, the replay verifies with the sa
   await expect(dock(page).getByTitle(killed.result.hash)).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("the dock keeps its height through verification", async ({ page }) => {
+  // Turn 5 of the crash scenario has the longest verified sentence of the fixtures.
+  await openRun(page, "crash-resume", "?turn=5");
+  const height = async () => (await dock(page).boundingBox())?.height ?? 0;
+  const before = await height();
+
+  await verifyButton(page).click();
+  await expect(status(page)).toContainText("Same digest and hash as turn 4.");
+  expect(await height()).toBe(before);
+
+  // The sentence stays inside the dock.
+  const outer = await dock(page).boundingBox();
+  const text = await status(page).boundingBox();
+  if (!outer || !text) throw new Error("the dock and its status have boxes");
+  expect(text.y).toBeGreaterThanOrEqual(outer.y);
+  expect(text.y + text.height).toBeLessThanOrEqual(outer.y + outer.height);
+});

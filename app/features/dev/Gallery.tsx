@@ -443,6 +443,9 @@ export function Gallery({ fixtures }: { fixtures: Fixtures }) {
                 <State name="Selected: shows the eligibility line">
                   <ItemRow kind="included" entry={plain} selected />
                 </State>
+                <State name="Still, on a page without scripts">
+                  <ItemRow kind="included" entry={plain} still />
+                </State>
               </>
             ) : null}
             {compressed ? (

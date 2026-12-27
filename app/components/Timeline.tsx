@@ -18,7 +18,8 @@ interface TimelineProps {
   payoff: string;
 }
 
-const markerSuffix: Record<Marker, string> = {
+/** The word shown for each turn marker. */
+export const markerSuffix: Record<Marker, string> = {
   injection: "Injection",
   compaction: "Compaction",
   refusal: "Refusal",

@@ -17,7 +17,7 @@ interface PayloadBlockProps {
   renderer: string;
   /** `payload.bytes`, for the title of the collapsed form. */
   bytes: number;
-  /** On the receipt the block sits inside a disclosure titled with the byte count. */
+  /** On the receipt the block sits inside a disclosure titled with the byte count. It starts open. */
   collapsible?: boolean;
   /** The heading level of the section names: one below the heading the block sits under. */
   sectionHeading?: "h3" | "h4";
@@ -67,7 +67,7 @@ export function PayloadBlock({
   }
   if (!collapsible) return <div className={styles.block}>{body}</div>;
   return (
-    <details className={styles.block}>
+    <details className={styles.block} open>
       <summary>Assembled payload, {formatNumber(bytes)} bytes</summary>
       {body}
     </details>

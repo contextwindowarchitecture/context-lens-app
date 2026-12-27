@@ -13,9 +13,9 @@ function SlotCell({ slot }: { slot: string | undefined }) {
   return (
     <td className={styles.mono}>
       {slot === undefined ? null : (
-        <span className={styles.cell}>
+        <span className={cx(styles.cell, styles.slot)}>
           <SlotDot slot={slot} />
-          {slot}
+          <span className={styles.slotId}>{slot}</span>
         </span>
       )}
     </td>

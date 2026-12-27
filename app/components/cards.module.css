@@ -90,6 +90,11 @@
   color: var(--cl-text-body);
 }
 
+.flush {
+  justify-content: flex-start;
+  padding-inline: 0;
+}
+
 .honestyIcon {
   color: var(--cl-status-compressed-fg);
 }

@@ -93,7 +93,8 @@ describe("ContextBar", () => {
   it("lists every segment with its tokens and share in a hidden table", () => {
     const html = renderToStaticMarkup(<ContextBar {...props} />);
     const table = html.slice(html.indexOf("<table"), html.indexOf("</table>"));
-    expect(table).toContain('class="cl-visually-hidden"');
+    // The hiding box wraps the table: a table ignores a width below its content's.
+    expect(html).toContain('<div class="cl-visually-hidden"><table>');
     expect(count(table, "<tr>")).toBe(1 + segments.length);
     for (const slot of slotIds) expect(table).toContain(`<th scope="row">${slot}</th>`);
     for (const label of ["Wrappers", "Margin", "Free", "Reserved output"]) {

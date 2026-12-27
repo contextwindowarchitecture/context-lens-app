@@ -200,9 +200,11 @@ test("the pane resizer moves by 16 pixels per arrow key and stops at its limits"
 test("the payload block shows the exact text when Raw is checked", async ({ page }) => {
   await openGallery(page);
   const payload = section(page, "Payload block");
-  await expect(payload.getByRole("heading", { name: "System", exact: true }).first()).toBeVisible();
+  // Two states show the sections: the plain block, and the receipt's disclosure, which starts open.
+  const systems = payload.getByRole("heading", { name: "System", exact: true });
+  await expect(systems).toHaveCount(2);
   await payload.getByRole("checkbox", { name: "Raw" }).first().check();
-  await expect(payload.getByRole("heading", { name: "System", exact: true }).first()).toBeHidden();
+  await expect(systems).toHaveCount(1);
   await expect(payload.getByText(/^\{"messages":/).first()).toBeVisible();
 });
 

@@ -55,6 +55,15 @@
   gap: var(--cl-space-1) var(--cl-space-1_5);
 }
 
+/* The dot stays beside the id when the id wraps. */
+.slot {
+  flex-wrap: nowrap;
+}
+
+.slotId {
+  min-width: 0;
+}
+
 .dimmed {
   color: var(--cl-text-muted);
 }

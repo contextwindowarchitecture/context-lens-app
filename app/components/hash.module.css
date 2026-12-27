@@ -24,8 +24,49 @@
   background: var(--cl-state-pressed);
 }
 
-.copied {
+.copied,
+.copy[data-copied],
+.copyText[data-copied] {
   color: var(--cl-status-included-fg);
+}
+
+/* A scripted copy button with its name in text, sized like a secondary button. */
+.copyText {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cl-space-2);
+  min-height: var(--cl-size-target-min);
+  padding: 0 var(--cl-space-4);
+  background: transparent;
+  border: var(--cl-size-border) solid var(--cl-border-strong);
+  border-radius: var(--cl-radius-control);
+  color: var(--cl-text-primary);
+  font-weight: var(--cl-font-weight-medium);
+  cursor: pointer;
+}
+
+.copyText:hover {
+  background: var(--cl-state-hover);
+}
+
+.copyText:active {
+  background: var(--cl-state-pressed);
+}
+
+/* The hidden attribute must win over the display values above until the script shows the button. */
+.copy[hidden],
+.copyText[hidden] {
+  display: none;
+}
+
+/* A scripted button holds both faces; data-copied picks one. */
+[data-copy] > .done,
+[data-copy][data-copied] > .idle {
+  display: none;
+}
+
+[data-copy][data-copied] > .done {
+  display: inline;
 }
 
 .pill,
@@ -41,8 +82,14 @@
 }
 
 .pill {
+  min-height: var(--cl-size-chip);
   padding-left: var(--cl-space-2_5);
   color: var(--cl-text-soft);
+}
+
+/* Until the script shows the copy button, the pill ends after its text. */
+.pill:has(> [hidden]) {
+  padding-right: var(--cl-space-2_5);
 }
 
 .pill.verifying {

@@ -21,6 +21,16 @@
   background-image: linear-gradient(var(--cl-state-pressed), var(--cl-state-pressed));
 }
 
+/* Plain content on a page without scripts: nothing to press. */
+.still {
+  cursor: auto;
+}
+
+.still:hover,
+.still:active {
+  background-image: none;
+}
+
 .annotated {
   border-color: var(--cl-status-injection-border);
 }

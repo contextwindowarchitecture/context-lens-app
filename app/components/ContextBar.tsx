@@ -133,27 +133,30 @@ export function ContextBar({
           y2="100%"
         />
       </svg>
-      <table className="cl-visually-hidden">
-        <caption>Context window by segment: {readout}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Segment</th>
-            <th scope="col">Tokens</th>
-            <th scope="col">Share of the window</th>
-          </tr>
-        </thead>
-        <tbody>
-          {segments.map((segment) => (
-            <tr key={segment.kind === "slot" ? segment.slot : segment.kind}>
-              <th scope="row">
-                {segment.kind === "slot" ? segment.slot : kindLabel[segment.kind]}
-              </th>
-              <td>{formatNumber(segment.tokens)}</td>
-              <td>{share(segment.fraction)}</td>
+      {/* A table ignores a width below its content's, so the hiding box is a wrapper. */}
+      <div className="cl-visually-hidden">
+        <table>
+          <caption> Context window by segment: {readout}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Segment</th>
+              <th scope="col">Tokens</th>
+              <th scope="col">Share of the window</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {segments.map((segment) => (
+              <tr key={segment.kind === "slot" ? segment.slot : segment.kind}>
+                <th scope="row">
+                  {segment.kind === "slot" ? segment.slot : kindLabel[segment.kind]}
+                </th>
+                <td>{formatNumber(segment.tokens)}</td>
+                <td>{share(segment.fraction)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

@@ -13,7 +13,12 @@ import { cx } from "./cx";
 import styles from "./ItemRow.module.css";
 import { SlotDot } from "./slot-color";
 
-type ItemRowProps = { selected?: boolean; onSelect?: () => void } & (
+type ItemRowProps = {
+  selected?: boolean;
+  onSelect?: () => void;
+  /** Draws the row as plain content with no button, for a page that ships no scripts. */
+  still?: boolean;
+} & (
   | { kind: "included"; entry: ItemEntry }
   | { kind: "excluded"; entry: ExcludedEntry }
   /** A candidate of a refused turn: offered to the assembler, not rendered. */
@@ -60,18 +65,15 @@ export function ItemRow(props: ItemRowProps) {
     reason = excludedReason(props.entry.row);
   }
 
-  return (
-    <button
-      type="button"
-      className={cx(
-        styles.row,
-        injected && styles.annotated,
-        props.kind !== "included" && styles[props.kind],
-        selected && styles.selected,
-      )}
-      aria-pressed={selected}
-      onClick={onSelect}
-    >
+  const className = cx(
+    styles.row,
+    injected && styles.annotated,
+    props.kind !== "included" && styles[props.kind],
+    selected && styles.selected,
+    props.still && styles.still,
+  );
+  const content = (
+    <>
       <span className={styles.line}>
         <SlotDot slot={slot} />
         <span className={styles.id}>{id}</span>
@@ -82,6 +84,12 @@ export function ItemRow(props: ItemRowProps) {
         {status ? <StatusBadge status={status} /> : null}
       </span>
       {reason ? <Reason line={reason} /> : null}
+    </>
+  );
+  if (props.still) return <div className={className}>{content}</div>;
+  return (
+    <button type="button" className={className} aria-pressed={selected} onClick={onSelect}>
+      {content}
     </button>
   );
 }

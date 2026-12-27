@@ -9,10 +9,13 @@ import { Icon, type IconName } from "./Icon";
 export const HONESTY_TEXT =
   "Runs use a scripted model by default. CWA is a draft specification. Pi Durable is experimental.";
 
-/** A full-width band with the fixed sentence. */
-export function HonestyStrip() {
+/**
+ * A full-width band with the fixed sentence. `flush` sets it at the start of a container that
+ * already has the band's background and padding.
+ */
+export function HonestyStrip({ flush = false }: { flush?: boolean }) {
   return (
-    <p className={styles.honesty}>
+    <p className={cx(styles.honesty, flush && styles.flush)}>
       <Icon name="info" className={styles.honestyIcon} />
       {HONESTY_TEXT}
     </p>

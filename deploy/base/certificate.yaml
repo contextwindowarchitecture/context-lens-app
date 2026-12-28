@@ -1,0 +1,21 @@
+# cert-manager issues the certificate for the site's host and keeps it in the Secret
+# context-lens-app-tls, which the Route names. The Issuer must exist in the namespace; it is
+# not in this folder.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: context-lens-app-tls
+  labels:
+    app.kubernetes.io/name: context-lens-app
+spec:
+  secretName: context-lens-app-tls
+  dnsNames:
+    - context-lens-app.contextwindowarchitecture.io
+  issuerRef:
+    kind: Issuer
+    name: letsencrypt
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    # A new key with every renewal.
+    rotationPolicy: Always

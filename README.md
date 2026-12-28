@@ -294,15 +294,17 @@ Every response carries `Content-Security-Policy`, `X-Content-Type-Options: nosni
 
 ### OpenShift
 
-`deploy/base/` is a kustomization for the namespace `context-lens`. It does not create the namespace.
+`deploy/base/` is a kustomization for the namespace `cwa-lens`. It does not create the namespace.
 
-| File                       | Contents                                                                                                                                                                                                                       |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `deployment.yaml`          | Two replicas, replaced one at a time. Pulls the image with the secret `context-lens-app-pull`. No service account token, non-root, read-only root file system, no capabilities, an `emptyDir` at `/tmp`, probes on `/healthz`. |
-| `service.yaml`             | Port 8080                                                                                                                                                                                                                      |
-| `route.yaml`               | Host `context-lens-app.contextwindowarchitecture.io`, TLS ended at the router, plain HTTP redirected to HTTPS, and two annotations that name the certificate issuer                                                            |
-| `poddisruptionbudget.yaml` | One replica stays available while a node is drained                                                                                                                                                                            |
-| `kustomization.yaml`       | The namespace, a shared label, and the image by digest                                                                                                                                                                         |
+| File                        | Contents                                                                                                                                                                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `deployment.yaml`           | Two replicas, replaced one at a time. Pulls the image with the secret `context-lens-app-pull`. No service account token, non-root, read-only root file system, no capabilities, an `emptyDir` at `/tmp`, probes on `/healthz`. |
+| `service.yaml`              | Port 8080                                                                                                                                                                                                                      |
+| `certificate.yaml`          | A cert-manager `Certificate` for the host, issued by the `Issuer` named `letsencrypt` and stored in the Secret `context-lens-app-tls`                                                                                          |
+| `router-secret-access.yaml` | A Role and RoleBinding that let the router's service account get, list and watch that one Secret                                                                                                                               |
+| `route.yaml`                | Host `context-lens-app.contextwindowarchitecture.io`, TLS ended at the router, plain HTTP redirected to HTTPS. The certificate is read from the Secret `context-lens-app-tls`.                                                 |
+| `poddisruptionbudget.yaml`  | One replica stays available while a node is drained                                                                                                                                                                            |
+| `kustomization.yaml`        | The namespace, a shared label, and the image by digest                                                                                                                                                                         |
 
 The kustomization names the image `quay.io/contextwindowarchitecture/context-lens-app` by digest. The repository is private, so the Deployment names the pull secret `context-lens-app-pull`.
 
@@ -324,55 +326,63 @@ The digest to use is the one the registry reports, which `--digestfile` writes. 
 
 Quay deletes an image that no tag points to once the repository's time-machine period has passed. An image pushed only as `latest` loses its tag at the next push, and the digest in the kustomization then stops resolving. A tag that is used once keeps the image.
 
-The namespace and the pull secret are created once, before the first apply:
+The cluster must provide three things before the first apply. None of them is in `deploy/base/`.
+
+| Requirement                                      | Detail                                                                                                                      |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| The namespace `cwa-lens`                         | `oc new-project cwa-lens`                                                                                                   |
+| The pull secret `context-lens-app-pull`          | A `kubernetes.io/dockerconfigjson` Secret in the namespace, for an account that can read the image repository               |
+| cert-manager and an `Issuer` named `letsencrypt` | The `Issuer` must be in `cwa-lens`. An `Issuer` is namespaced, so one of the same name in another namespace does not count. |
+
+The pull secret can be created from a Docker configuration file:
 
 ```bash
-oc new-project context-lens
+oc -n cwa-lens create secret generic context-lens-app-pull --type=kubernetes.io/dockerconfigjson --from-file=.dockerconfigjson=quay-auth.json
 ```
+
+Quay offers that file for download on a robot account's page. A robot account with read access to this one repository limits what a leaked secret gives away. The file and the secret are not in this repository.
+
+The first apply needs two runs. OpenShift rejects a Route that names a Secret which does not exist yet, and cert-manager writes the Secret only after the first run has created the `Certificate`:
 
 ```bash
-oc -n context-lens create secret generic context-lens-app-pull --type=kubernetes.io/dockerconfigjson --from-file=.dockerconfigjson=quay-auth.json
+oc apply -k deploy/base
 ```
 
-`quay-auth.json` is a Docker configuration file for an account that can read the repository. Quay offers one for download on a robot account's page. A robot account with read access to this one repository limits what a leaked secret gives away. The file and the secret are not in this repository.
+That run creates every object except the Route and exits with status 1. Its last line reads `Not found: "secrets \"context-lens-app-tls\" not found"`.
 
-Each release is then applied and watched:
+```bash
+oc -n cwa-lens wait --for=condition=Ready certificate/context-lens-app-tls --timeout=10m
+```
 
 ```bash
 oc apply -k deploy/base
 ```
 
 ```bash
-oc -n context-lens rollout status deployment/context-lens-app
+oc -n cwa-lens rollout status deployment/context-lens-app
 ```
 
-A pod that reports `ImagePullBackOff` has no usable pull secret, or its digest is no longer in the registry.
+A later release needs one `oc apply -k deploy/base`.
+
+| Symptom                                                                     | Cause                                                                                                                                       |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| A pod reports `ImagePullBackOff`                                            | The pull secret is missing or cannot read the repository, or the digest is no longer in the registry                                        |
+| The Route is rejected with `router serviceaccount does not have permission` | `router-secret-access.yaml` was not applied, or the Route names a different Secret than the Role does                                       |
+| The `Certificate` does not become ready                                     | The `Issuer` is missing from the namespace, or its challenge cannot be answered: `oc -n cwa-lens describe certificate context-lens-app-tls` |
 
 OpenShift nodes are `amd64` on most clusters. An image built on an Arm machine needs `--platform linux/amd64` in the build command. The build stage still runs on the build machine's own architecture, because Chromium does not run under emulation; only the nginx stage is taken for the platform named.
 
 #### Certificate
 
-The Route carries two annotations, `cert-manager.io/issuer-kind: Issuer` and `cert-manager.io/issuer-name: letsencrypt`. cert-manager's [openshift-routes](https://github.com/cert-manager/openshift-routes) controller reads them, requests a certificate for the Route's host, and writes the certificate and its private key into the Route's `spec.tls`.
+`certificate.yaml` asks cert-manager for a certificate for `context-lens-app.contextwindowarchitecture.io` with an ECDSA P-256 key that is replaced at each renewal. cert-manager stores the certificate and key in the Secret `context-lens-app-tls` and renews them there. The Route names that Secret in `spec.tls.externalCertificate`, and the router reads it. The private key is in the Secret only.
 
-The cluster must provide three things before the Route is applied. None of them is in `deploy/base/`.
-
-| Requirement                                                     | Detail                                                                                                                                                              |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| cert-manager                                                    | Installed and running                                                                                                                                               |
-| The openshift-routes controller                                 | A separate install in cert-manager's namespace: `helm install openshift-routes -n cert-manager oci://ghcr.io/cert-manager/charts/openshift-routes`                  |
-| An `Issuer` named `letsencrypt` in the namespace `context-lens` | An `Issuer` is namespaced, so one of the same name in another namespace does not count. For ACME HTTP-01, public DNS for the host must already point at the router. |
-
-The controller requests a certificate only after the router has admitted the Route. Until the certificate is written, the router serves its default certificate. On a cluster without the controller the annotations do nothing.
-
-The private key is stored in the Route object, so anyone who can read Routes in `context-lens` can read it. The controller's documentation states that it is not designed for clusters shared between tenants.
-
-`oc apply -k deploy/base` keeps the certificate on later releases, because the manifest never set those two fields. `oc replace`, or a tool that forces the object to equal the manifest, removes them, and the controller then requests a new certificate.
+For an ACME issuer that uses the HTTP-01 challenge, public DNS for the host must point at the cluster's router before the `Certificate` is created.
 
 ```bash
-oc -n context-lens get route context-lens-app -o jsonpath='{.spec.tls.certificate}' | openssl x509 -noout -subject -issuer -enddate
+oc -n cwa-lens get certificate context-lens-app-tls
 ```
 
-That command prints the certificate's subject, issuer and expiry date once the controller has written it.
+That command shows `True` under `READY` once the certificate is issued.
 
 Checks after a deployment:
 

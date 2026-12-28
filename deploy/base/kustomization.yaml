@@ -1,17 +1,20 @@
 # Apply with: oc apply -k deploy/base
-# The namespace and the pull secret context-lens-app-pull must exist first; the README has the
-# commands.
+# The namespace, the pull secret context-lens-app-pull and the Issuer letsencrypt must exist first.
+# The first apply creates everything but the Route, which is accepted once the certificate has
+# been issued; the README has the commands.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: context-lens
+namespace: cwa-lens
 labels:
   - pairs:
       app.kubernetes.io/part-of: context-lens
 resources:
   - deployment.yaml
   - service.yaml
-  - route.yaml
   - poddisruptionbudget.yaml
+  - certificate.yaml
+  - router-secret-access.yaml
+  - route.yaml
 images:
   # A release is deployed by the digest of its pushed image, never by a tag that can move.
   # Set it with:

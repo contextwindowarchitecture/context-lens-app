@@ -23,3 +23,5 @@ spec:
     # certificate and key are absent on purpose: the controller sets them on the cluster.
     termination: edge
     insecureEdgeTerminationPolicy: Redirect
+    externalCertificate:
+      name: context-lens-app-tls

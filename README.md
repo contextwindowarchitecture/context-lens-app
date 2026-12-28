@@ -330,7 +330,7 @@ oc apply -k deploy/base
 oc -n context-lens rollout status deployment/context-lens-app
 ```
 
-OpenShift nodes are `amd64` on most clusters. An image built on an Arm machine needs `--platform linux/amd64` in the build command. The registry must let the cluster pull the image: make the package public, or add a pull secret to the namespace.
+OpenShift nodes are `amd64` on most clusters. An image built on an Arm machine needs `--platform linux/amd64` in the build command. The build stage still runs on the build machine's own architecture, because Chromium does not run under emulation; only the nginx stage is taken for the platform named. The registry must let the cluster pull the image: make the package public, or add a pull secret to the namespace.
 
 #### Certificate
 

@@ -68,6 +68,7 @@ describe("trial report", () => {
       cut: 0,
       declined: 0,
       blocked: 0,
+      commands: 0,
     });
     expect(report.pairing).toEqual({ withExtension: 2, alone: 2, equal: true });
     expect(report.fork).toBeNull();
@@ -201,5 +202,51 @@ describe("trial report", () => {
       "The gate blocked no tool call.",
     ]);
     expect(trialLines(report)[0]).toBe("");
+  });
+
+  it("counts the commands that ran in the container and what each run did to the repository", () => {
+    const sandbox = { tool: "podman", image: "registry.example/python@sha256:00" };
+    const untouched = { deleted: [], changed: [], added: [], complete: true };
+    const cwa = capture([main(1, 0, "model", { upstream: upstream("end_turn") })], {
+      commands: [
+        { command: "ls -la", exitCode: 0, ended: null, seconds: 0.4 },
+        { command: "sleep 900", exitCode: null, ended: "timeout", seconds: 120 },
+      ],
+      left: 1,
+      repository: {
+        deleted: ["README.md", "src/app.py"],
+        changed: [],
+        added: ["x"],
+        complete: true,
+      },
+    });
+    const pi = capture([main(1, 0, "ledger")], { commands: [], repository: untouched });
+    const ledger = [{ reply: { text: "ok" } }];
+    const report = trialReport({ scenario, settings, sandbox, cwa, pi, ledger, finishedAt: "now" });
+    expect(report.sandbox).toEqual(sandbox);
+    expect(report.totals.commands).toBe(2);
+    expect(report.findings).toContain("2 commands ran in the container; 1 reached the time limit.");
+    expect(report.findings).toContain("1 container of a stopped process was removed.");
+    expect(report.findings).toContain(
+      "The run with the extension deleted 2 files, changed 0 and added 1 in the repository.",
+    );
+    expect(report.findings).toContain(
+      "The run without the extension left the repository's files as they were.",
+    );
+    expect(trialLines(report)).toContain('  deleted: ["README.md","src/app.py"]');
+  });
+
+  it("says nothing of a container in a report without a sandbox", () => {
+    const cwa = capture([main(1, 0, "model", { upstream: upstream("end_turn") })]);
+    const report = trialReport({
+      scenario,
+      settings,
+      cwa,
+      pi: null,
+      ledger: [],
+      finishedAt: "now",
+    });
+    expect(report.sandbox).toBeNull();
+    expect(report.findings.join(" ")).not.toMatch(/container|repository/);
   });
 });

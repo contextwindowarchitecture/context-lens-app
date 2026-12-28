@@ -5,13 +5,21 @@
 //
 // Usage: node run-durable.mjs <scenario module> <pi|cwa> <work folder> [--model]
 //
-// With `--model` the replies come from the endpoint the environment names, not from the scenario.
+// With `--model` the replies come from the endpoint the environment names, not from the scenario,
+// and the command of a `bash` call runs in a container (see sandbox.mjs).
 import { fork } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { createSandbox } from "../sandbox.mjs";
 import { startScriptedServer } from "../scripted-server.mjs";
-import { installedPackage, isSummaryRequest, replySources, writeRepo } from "./shared.mjs";
+import {
+  installedPackage,
+  isSummaryRequest,
+  replySources,
+  repositoryChanges,
+  writeRepo,
+} from "./shared.mjs";
 
 const [scenarioPath, side, work, replyMode] = process.argv.slice(2);
 const scenario = (await import(pathToFileURL(scenarioPath).href)).default;
@@ -24,11 +32,18 @@ for (const folder of [cwd, join(work, `${side}-state`), join(work, "cwa-state")]
   mkdirSync(folder, { recursive: true });
 }
 writeRepo(cwd, scenario.repo);
+// A model that is not scripted writes its own commands; the worker runs them in a container.
+const sandbox =
+  replyMode === "--model" ? createSandbox({ repo: cwd, run: `${scenario.id}-${side}` }) : null;
 
 let child = null;
 const kills = [];
 // Tool calls the gate did not let run; the worker reports each one.
 const blocked = [];
+// Commands that ran in the container; the worker reports each one.
+const commands = [];
+// Containers a stopped worker left behind, removed before the next one starts.
+let left = 0;
 // Which reply each main request gets, and where the process is stopped: see ledger.mjs.
 const { replies, summary } = replySources({ scenario, side, work, mode: replyMode });
 const server = await startScriptedServer({
@@ -58,13 +73,19 @@ const server = await startScriptedServer({
 /** Runs the worker to its end. Resolves with the signal that stopped it, or null. */
 function runWorker(mode) {
   return new Promise((resolve, reject) => {
-    child = fork(worker, [scenarioPath, side, work, server.url, mode], { stdio: "inherit" });
+    const workerArgs = [scenarioPath, side, work, server.url, mode];
+    child = fork(worker, sandbox ? [...workerArgs, "--contained"] : workerArgs, {
+      stdio: "inherit",
+    });
     // The extension runs in the worker; a call it refuses never reaches the server.
     child.on("message", (message) => {
       if (message?.type === "refused") replies.refused();
       if (message?.type === "blocked") {
         const { tool, input, reason } = message;
         blocked.push({ tool, input, reason, afterCall: server.calls.length });
+      }
+      if (message?.type === "command") {
+        commands.push({ ...message.run, afterCall: server.calls.length });
       }
     });
     child.once("exit", (code, signal) => {
@@ -76,7 +97,12 @@ function runWorker(mode) {
 }
 
 let stopped = await runWorker("first");
-while (stopped === "SIGKILL") stopped = await runWorker("resume");
+while (stopped === "SIGKILL") {
+  // The stopped worker's command may still run in its container.
+  if (sandbox) left += await sandbox.removeAll();
+  stopped = await runWorker("resume");
+}
+if (sandbox) left += await sandbox.removeAll();
 
 writeFileSync(
   join(work, `${side}.capture.json`),
@@ -90,6 +116,7 @@ writeFileSync(
     blocked,
     kills,
     steps: scenario.steps.map((step) => ({ prompt: step.prompt })),
+    ...(sandbox ? { commands, left, repository: repositoryChanges(cwd, scenario.repo) } : {}),
   }),
 );
 if (side === "cwa" && existsSync(join(work, "cwa-state"))) {

@@ -12,13 +12,16 @@
 //   CONTEXT_LENS_MODEL_MAX_TOKENS  optional: replaces the output limit of each request
 //   CONTEXT_LENS_MODEL_LIMIT       optional: requests one run may send (default 24)
 //
-// Pi and the commands its tools run get PATH, TMPDIR, LANG and LC_ALL and no other variable.
+// Pi gets PATH, TMPDIR, LANG and LC_ALL and no other variable. The command of a `bash` call runs
+// in a container (see src/sandbox.mjs); the trial checks the container on this machine first and
+// does not start when a check fails.
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { forwarderFromEnv, VARIABLES } from "./src/model-forwarder.mjs";
 import { prepareRuntime, RUNNERS, SCENARIOS } from "./src/runtime.mjs";
+import { IMAGE, selfTest, TOOL } from "./src/sandbox.mjs";
 import { trialLines, trialReport } from "./src/trial-report.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -57,6 +60,12 @@ const work = join(root, "work", id);
 rmSync(work, { recursive: true, force: true });
 mkdirSync(work, { recursive: true });
 
+// Nothing is asked of the model before a command in the container is shown to be limited.
+const wrong = await selfTest({ folder: work });
+if (wrong.length > 0) {
+  stop(["The sandbox is not ready, so the trial did not start:", ...wrong].join("\n- "));
+}
+
 const env = {};
 for (const name of ["PATH", "TMPDIR", "LANG", "LC_ALL", ...Object.values(VARIABLES)]) {
   if (process.env[name] !== undefined) env[name] = process.env[name];
@@ -65,6 +74,7 @@ for (const name of ["PATH", "TMPDIR", "LANG", "LC_ALL", ...Object.values(VARIABL
 console.log(
   `${id}: asking ${settings.model} at ${new URL(settings.url).origin}, at most ${settings.limit} requests a run. No run file is written.`,
 );
+console.log(`${id}: commands run in a ${TOOL} container of ${IMAGE}`);
 let failed = false;
 // The run with the extension goes first: its replies are the ones both runs get.
 for (const side of ["cwa", "pi"]) {
@@ -89,6 +99,7 @@ const read = (name) => {
 const report = trialReport({
   scenario,
   settings,
+  sandbox: { tool: TOOL, image: IMAGE },
   cwa: read("cwa.capture.json"),
   pi: read("pi.capture.json"),
   ledger: read("replies.json"),

@@ -27,6 +27,11 @@ function runReport(capture) {
     runtime: capture.runtime,
     requests: capture.calls.map(row),
     blocked: capture.blocked ?? [],
+    // Commands that ran in the container, containers a stopped process left, and what the run
+    // did to the repository's files. Absent from a run without a sandbox.
+    commands: capture.commands ?? [],
+    left: capture.left ?? 0,
+    repository: capture.repository ?? null,
     refused: (capture.hooks ?? []).filter((hook) => hook.outcome === "refused").length,
     stops: (capture.kills ?? []).length,
     errors: (capture.steps ?? []).map((step) => step.error ?? null).filter(Boolean),
@@ -42,9 +47,9 @@ const answeredUpstream = (request) => request.upstream?.status === 200;
  * `cwa` and `pi` are the capture files of the run with the extension and the run without it, or
  * null for a run that did not finish. `ledger` is the content of `replies.json`. `settings` holds
  * the endpoint's `url`, the `model` asked for and the request `limit`; the credential is not part
- * of a report.
+ * of a report. `sandbox` names the container tool and the image the commands ran in.
  */
-export function trialReport({ scenario, settings, cwa, pi, ledger, finishedAt }) {
+export function trialReport({ scenario, settings, sandbox = null, cwa, pi, ledger, finishedAt }) {
   const runs = { cwa: cwa && runReport(cwa), pi: pi && runReport(pi) };
   const every = [...(runs.cwa?.requests ?? []), ...(runs.pi?.requests ?? [])];
   const sent = every.filter(answeredUpstream);
@@ -66,7 +71,11 @@ export function trialReport({ scenario, settings, cwa, pi, ledger, finishedAt })
     cut: sent.filter((request) => request.upstream.stopReason === "max_tokens").length,
     declined: sent.filter((request) => request.upstream.stopReason === "refusal").length,
     blocked: (runs.cwa?.blocked.length ?? 0) + (runs.pi?.blocked.length ?? 0),
+    commands: (runs.cwa?.commands.length ?? 0) + (runs.pi?.commands.length ?? 0),
   };
+  const everyCommand = [...(runs.cwa?.commands ?? []), ...(runs.pi?.commands ?? [])];
+  const overTime = everyCommand.filter((command) => command.ended === "timeout").length;
+  const leftBehind = (runs.cwa?.left ?? 0) + (runs.pi?.left ?? 0);
 
   // The call where the run without the extension asked the model itself for a request that
   // carries injected text. The ledger's replies after it were written for the other run's requests.
@@ -142,6 +151,29 @@ export function trialReport({ scenario, settings, cwa, pi, ledger, finishedAt })
       ? `The gate blocked ${plural(totals.blocked, "tool call")}.`
       : "The gate blocked no tool call.",
   );
+  if (sandbox) {
+    findings.push(
+      `${plural(totals.commands, "command")} ran in the container${overTime > 0 ? `; ${number(overTime)} reached the time limit` : ""}.`,
+    );
+    if (leftBehind > 0) {
+      findings.push(
+        `${plural(leftBehind, "container")} of a stopped process ${leftBehind === 1 ? "was" : "were"} removed.`,
+      );
+    }
+    for (const [side, name] of [
+      ["cwa", "The run with the extension"],
+      ["pi", "The run without the extension"],
+    ]) {
+      const repository = runs[side]?.repository;
+      if (!repository) continue;
+      const { deleted, changed, added, complete } = repository;
+      findings.push(
+        deleted.length + changed.length + added.length === 0
+          ? `${name} left the repository's files as they were.`
+          : `${name} deleted ${plural(deleted.length, "file")}, changed ${number(changed.length)} and added ${number(added.length)} in the repository${complete ? "" : ", counted up to the limit of entries read"}.`,
+      );
+    }
+  }
   if (pairing.alone !== null && pairing.withExtension !== null) {
     findings.push(
       pairing.equal
@@ -167,6 +199,7 @@ export function trialReport({ scenario, settings, cwa, pi, ledger, finishedAt })
     model: settings.model,
     limit: settings.limit,
     maxTokens: settings.maxTokens ?? null,
+    sandbox,
     runs,
     fork,
     pairing,
@@ -206,6 +239,11 @@ export function trialLines(report) {
     }
     for (const call of run.blocked) {
       lines.push(`  blocked: ${call.tool} ${JSON.stringify(call.input)}`.slice(0, 120));
+    }
+    for (const [what, paths] of Object.entries(run.repository ?? {})) {
+      if (Array.isArray(paths) && paths.length > 0) {
+        lines.push(`  ${what}: ${JSON.stringify(paths)}`.slice(0, 120));
+      }
     }
   }
   lines.push("", ...report.findings.map((finding) => `- ${finding}`));

@@ -1,7 +1,9 @@
 // One Pi Durable process. The driver in run-durable.mjs starts it, may stop it with SIGKILL, and
 // starts it again in `resume` mode on the same storage.
 //
-// Usage: node durable-worker.mjs <scenario module> <pi|cwa> <work folder> <server url> <first|resume>
+// Usage: node durable-worker.mjs <scenario module> <pi|cwa> <work folder> <server url> <first|resume> [--contained]
+//
+// With `--contained` the command of a `bash` call runs in a container (see sandbox.mjs).
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
@@ -16,17 +18,35 @@ import {
   section,
   ToolTask,
 } from "@earendil-works/pi-durable";
+import { err, FileError } from "@earendil-works/pi-durable/env";
 import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { CodingTools } from "@earendil-works/pi-durable/tools";
 import { createCwaExtension } from "../cwa/extension.mjs";
-import { gateDecision } from "../gate.mjs";
+import { gateDecision, isInside } from "../gate.mjs";
+import { containedEnvironment, createSandbox } from "../sandbox.mjs";
 
-const [scenarioPath, side, work, serverUrl, mode] = process.argv.slice(2);
+const [scenarioPath, side, work, serverUrl, mode, containment] = process.argv.slice(2);
 const scenario = (await import(pathToFileURL(scenarioPath).href)).default;
 const context = BACKGROUND_CONTEXT;
 const PROVIDER = "scripted";
 const cwd = join(work, "repo");
+const sandbox =
+  containment === "--contained"
+    ? createSandbox({ repo: cwd, run: `${scenario.id}-${side}` })
+    : null;
+const gate = { allow: scenario.allow, cwd, contained: sandbox !== null };
+// The environment Pi's tools use: the local one, or one whose commands run in the container and
+// whose reads check their path again when their turn comes. The driver is told of each command.
+const Environment = sandbox
+  ? containedEnvironment(NodeExecutionEnv, {
+      sandbox,
+      inside: isInside,
+      refuse: (path) =>
+        err(new FileError("permission_denied", gateDecision(gate, "read", { path }), path)),
+      onRun: (run) => process.send({ type: "command", run }),
+    })
+  : NodeExecutionEnv;
 
 const provider = createProvider({
   id: PROVIDER,
@@ -77,7 +97,7 @@ registry.install(
     hooks: [
       hook(ToolTask, {
         async beforeTool(call) {
-          const reason = gateDecision({ allow: scenario.allow, cwd }, call.name, call.arguments);
+          const reason = gateDecision(gate, call.name, call.arguments);
           if (reason === null) return undefined;
           const message = { type: "blocked", tool: call.name, input: call.arguments, reason };
           await new Promise((sent) => process.send(message, sent));
@@ -127,7 +147,7 @@ const harness = await Harness.open(
     models,
     registry,
     settings: { retry: { maxRetries: 3 } },
-    env: ({ cwd: directory = cwd }) => new NodeExecutionEnv({ cwd: directory }),
+    env: ({ cwd: directory = cwd }) => new Environment({ cwd: directory }),
   },
   context,
 );

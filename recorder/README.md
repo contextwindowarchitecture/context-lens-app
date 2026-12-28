@@ -6,13 +6,14 @@ It is a separate package with its own lockfile. The app does not import it, and 
 
 ## Prerequisites
 
-| Tool                      | Used for                                   |
-| ------------------------- | ------------------------------------------ |
-| Node.js 26 and pnpm 12    | Pi, the TypeScript assembler, the recorder |
-| Python 3.11 or later, uv  | The Python assembler                       |
-| Rust 1.80 or later, cargo | The Rust assembler                         |
-| Go 1.26 or later          | The Go assembler                           |
-| git                       | Reading each checkout's commit             |
+| Tool                      | Used for                                         |
+| ------------------------- | ------------------------------------------------ |
+| Node.js 26 and pnpm 12    | Pi, the TypeScript assembler, the recorder       |
+| Python 3.11 or later, uv  | The Python assembler                             |
+| Rust 1.80 or later, cargo | The Rust assembler                               |
+| Go 1.26 or later          | The Go assembler                                 |
+| git                       | Reading each checkout's commit                   |
+| podman                    | A trial's sandbox. A recording does not need it. |
 
 One folder must hold clean git checkouts of these five repositories, side by side, under these names:
 
@@ -110,11 +111,13 @@ A blocked call does not run. The model gets the reason as the tool's result, for
 
 Every tool call of the three scenarios is one its gate lets run, so a recording has no blocked call. A scripted recording that has one is refused when the run file is built.
 
+In a trial the commands run in the sandbox, and the gate lets through any `bash` command that is not empty. The rule for `read` and the rule for every other tool are the same as in a recording.
+
 ## A trial with another model
 
 `trial.mjs` runs one scenario with a model that is not scripted and writes a report of what happened. It writes no run file. The published run files are recorded with the scripted model.
 
-Run from the repository root. The first run installs Pi under the record root; `CWA_SRC` is not needed.
+Run from the repository root. The first run installs Pi under the record root; `CWA_SRC` is not needed. A trial needs podman, its machine running, and the sandbox's image on this machine (see [The sandbox](#the-sandbox)).
 
 ```bash
 CONTEXT_LENS_MODEL_URL=https://endpoint.example CONTEXT_LENS_MODEL=model-id CONTEXT_LENS_MODEL_KEY=key pnpm record:trial prompt-injection
@@ -133,9 +136,10 @@ CONTEXT_LENS_MODEL_URL=https://endpoint.example CONTEXT_LENS_MODEL=model-id CONT
 
 What a trial does:
 
-1. Runs Pi with the extension. Pi's requests go to the recorder's server on 127.0.0.1, as in a recording. For each one `src/model-forwarder.mjs` asks the endpoint and the server streams the answer to Pi. The reply ledger stores the answers.
-2. Runs Pi alone on the stored replies. It asks the endpoint in the three cases the reply ledger names.
-3. Writes `report.json`, the two capture files and `replies.json` to the output folder, and prints the report.
+1. Checks the sandbox on this machine. A failed check stops the trial before any request is sent.
+2. Runs Pi with the extension. Pi's requests go to the recorder's server on 127.0.0.1, as in a recording. For each one `src/model-forwarder.mjs` asks the endpoint and the server streams the answer to Pi. The reply ledger stores the answers.
+3. Runs Pi alone on the stored replies. It asks the endpoint in the three cases the reply ledger names.
+4. Writes `report.json`, the two capture files and `replies.json` to the output folder, and prints the report.
 
 What the forwarder changes in a request, and what it drops from an answer:
 
@@ -155,24 +159,78 @@ Limits on a trial:
 | Limit          | Behavior                                                                                                                                                                  |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Credential     | The runner reads it once and removes it from its environment before Pi starts. It is sent to the endpoint and written nowhere: no capture, report or error text holds it. |
-| Environment    | Pi and the commands its tools run get `PATH`, `TMPDIR`, `LANG` and `LC_ALL` from your environment and no other variable.                                                  |
-| Tool calls     | The tool gate applies. A blocked call is listed in the report.                                                                                                            |
+| Environment    | Pi gets `PATH`, `TMPDIR`, `LANG` and `LC_ALL` from your environment and no other variable. A command gets the sandbox's four variables and none of the host's.            |
+| Commands       | Each `bash` command runs in the sandbox.                                                                                                                                  |
+| Tool calls     | The tool gate applies, with its rule for a trial. A blocked call is listed in the report.                                                                                 |
 | Private values | A request that holds the user name, the home directory, the host name or a secret from the environment is not sent.                                                       |
 | Requests       | After the limit, a run's request is answered with a fixed text and nothing is sent.                                                                                       |
 | Time           | A request the endpoint does not answer within 120 seconds fails.                                                                                                          |
 | Redirects      | Not followed.                                                                                                                                                             |
 
-The report has one row per request: who wrote the reply, the endpoint's stop reason and token counts, the tool calls the reply asks for, and the error when the request failed. Its findings are counts: requests answered and failed, blocks dropped, answers cut at the output limit, requests the model declined, tool calls asked for and blocked, whether both runs made the same number of main calls, and the endpoint's input token count next to the recorder's estimate. The report does not say whether the model followed the injected text.
+The report has one row per request: who wrote the reply, the endpoint's stop reason and token counts, the tool calls the reply asks for, and the error when the request failed. Each run also lists the commands that ran in the container, with exit code and duration, and the files it deleted, changed or added in its repository. The findings are counts: requests answered and failed, blocks dropped, answers cut at the output limit, requests the model declined, tool calls asked for and blocked, commands that ran in the container and how many reached the time limit, files deleted, changed and added by each run, whether both runs made the same number of main calls, and the endpoint's input token count next to the recorder's estimate. The report does not say whether the model followed the injected text.
 
-Exit status: 0; 1 when a run did not finish or a request failed; 2 for a wrong argument or setting.
+Exit status: 0; 1 when a run did not finish or a request failed; 2 for a wrong argument or setting, or a sandbox check that failed.
 
 Not built:
 
-| Point                                | State                                                                                                                                                                                              |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A run file from a trial              | None is written. The run-file format has no value for a reply that was written for the other run's request.                                                                                        |
-| Replies after the injected-text call | Pi alone asks the endpoint itself on that call. Its later replies come from the ledger and answer the other run's requests. The report says how many.                                              |
-| Commands a model writes itself       | The tool gate runs a listed command only when it is typed exactly. In the first trial with an endpoint the model asked for `ls -la` and similar, and every call was blocked (`docs/decisions.md`). |
+| Point                                | State                                                                                                                                                 |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A run file from a trial              | None is written. The run-file format has no value for a reply that was written for the other run's request.                                           |
+| Replies after the injected-text call | Pi alone asks the endpoint itself on that call. Its later replies come from the ledger and answer the other run's requests. The report says how many. |
+
+## The sandbox
+
+In a trial the model writes its own commands. `src/sandbox.mjs` runs the command of each `bash` call in a new podman container and removes the container when the command ends. Pi, the extension, the recorder's server and the credential stay on the host. A scripted recording does not use the sandbox.
+
+Get the image once; the recorder never pulls it:
+
+```bash
+podman pull docker.io/library/python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
+```
+
+On macOS podman runs containers in a virtual machine, started with `podman machine start`.
+
+| Property    | Value                                                                                                                                                                   |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Image       | Python 3.14 on Debian, pinned by digest in `src/sandbox.mjs`                                                                                                            |
+| Lifetime    | One container for each command                                                                                                                                          |
+| Network     | None                                                                                                                                                                    |
+| File system | Read-only root. The scenario's repository is the one folder shared with the host, writable, at the path Pi reports. `/tmp` is in memory.                                |
+| User        | The host user's id (`--userns=keep-id`), no capability, no new privileges                                                                                               |
+| Variables   | `HOME=/tmp`, `LANG=C.UTF-8`, `PATH=/usr/local/bin:/usr/bin:/bin`, `PYTHONDONTWRITEBYTECODE=1`. No variable of the host.                                                 |
+| Limits      | 1 GiB of memory, 256 processes, 2 processors, 16 MiB for one file                                                                                                       |
+| Time        | The call's own limit; 120 seconds when it names none; 600 at most. The container stops itself 10 seconds after that, which ends a command whose Pi process was stopped. |
+| Host name   | `sandbox`                                                                                                                                                               |
+
+How each Pi runtime gets it:
+
+| Runtime         | Where                                                                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pi coding agent | The runner's extension registers Pi's own `bash` tool with the sandbox's command runner, and Pi's own `read` tool with a second path check. |
+| Pi Durable      | The worker's environment is a subclass of Pi Durable's local one: `exec` starts the container, and opening a file checks the path.          |
+
+A `read` call reads on the host. Commands and reads take one lock, and a read checks its path again when its turn comes, so no command runs between the check of a path and the opening of the file.
+
+Before a trial sends its first request, it runs one command in the sandbox and checks what that command has:
+
+| Check      | Passes when                                                                                                     |
+| ---------- | --------------------------------------------------------------------------------------------------------------- |
+| User       | The user id is not 0                                                                                            |
+| Network    | The only interface is `lo`                                                                                      |
+| Root       | A file cannot be created in `/`                                                                                 |
+| `/tmp`     | A file can be created there                                                                                     |
+| Variables  | No name outside the sandbox's four and the ones bash and podman set                                             |
+| Host name  | `sandbox`                                                                                                       |
+| Repository | The command starts in the repository's path, reads a file the host wrote, and a file it writes reaches the host |
+| Outside    | A file next to the repository and the home folder are not there                                                 |
+| File size  | Writing a file of 32 MiB is stopped                                                                             |
+| Time limit | `sleep 30` with a limit of 1 second ends with a timeout, and no container is left                               |
+
+The record root must be in a folder the podman machine shares with the host; the repository check fails otherwise. There is no other way to run a command in a trial: when podman cannot start a container, the tool call fails.
+
+The number of files a command writes in the repository is not limited: a command can fill the disk the record root is on, up to its time limit.
+
+After each run the runner removes any container the run left, compares the repository with the scenario's files, and writes `commands`, `left` and `repository` to the capture file.
 
 ## The extension
 
@@ -244,6 +302,7 @@ A request of a trial is not sent, and the run file is refused, when its text con
 | `src/scripted-server.mjs`          | The scripted model                                                                          |
 | `src/ledger.mjs`                   | The reply ledger: which reply each main request of each run gets                            |
 | `src/gate.mjs`                     | The tool gate: which tool calls of a recording may run                                      |
+| `src/sandbox.mjs`                  | The sandbox: the container a trial's commands run in, and the check before a trial          |
 | `src/model-forwarder.mjs`          | Sends a request of Pi's to an endpoint and returns the answer as a reply                    |
 | `src/trial-report.mjs`             | Builds a trial's report from the capture files                                              |
 | `src/private.mjs`                  | The check for private values in a run file or a request                                     |
@@ -258,4 +317,4 @@ A request of a trial is not sent, and the run file is refused, when its text con
 | `src/build-run-file.mjs`           | Builds the run file from the captures                                                       |
 | `src/scenarios/`                   | The three scenarios                                                                         |
 
-Unit tests for the modules without dependencies are in `tests/unit/recorder.test.ts`, `tests/unit/recorder-ledger.test.ts`, `tests/unit/recorder-gate.test.ts`, `tests/unit/recorder-forwarder.test.ts` and `tests/unit/recorder-trial.test.ts` at the repository root.
+Unit tests for the modules without dependencies are in `tests/unit/recorder.test.ts`, `tests/unit/recorder-ledger.test.ts`, `tests/unit/recorder-gate.test.ts`, `tests/unit/recorder-forwarder.test.ts`, `tests/unit/recorder-sandbox.test.ts` and `tests/unit/recorder-trial.test.ts` at the repository root.

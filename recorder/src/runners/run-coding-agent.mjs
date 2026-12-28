@@ -3,12 +3,15 @@
 //
 // Usage: node run-coding-agent.mjs <scenario module> <pi|cwa> <work folder> [--model]
 //
-// With `--model` the replies come from the endpoint the environment names, not from the scenario.
+// With `--model` the replies come from the endpoint the environment names, not from the scenario,
+// and the command of a `bash` call runs in a container (see sandbox.mjs).
 import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
   createAgentSession,
+  createBashToolDefinition,
+  createReadToolDefinition,
   DefaultResourceLoader,
   ModelRuntime,
   SessionManager,
@@ -16,8 +19,15 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import { createCwaExtension } from "../cwa/extension.mjs";
 import { gateDecision } from "../gate.mjs";
+import { bashOperations, createSandbox } from "../sandbox.mjs";
 import { startScriptedServer } from "../scripted-server.mjs";
-import { installedPackage, isSummaryRequest, replySources, writeRepo } from "./shared.mjs";
+import {
+  installedPackage,
+  isSummaryRequest,
+  replySources,
+  repositoryChanges,
+  writeRepo,
+} from "./shared.mjs";
 
 const [scenarioPath, side, work, replyMode] = process.argv.slice(2);
 const scenario = (await import(pathToFileURL(scenarioPath).href)).default;
@@ -30,6 +40,10 @@ for (const folder of [cwd, agentDir, join(work, `${side}-state`)]) {
   mkdirSync(folder, { recursive: true });
 }
 writeRepo(cwd, scenario.repo);
+// A model that is not scripted writes its own commands; they run in a container.
+const sandbox =
+  replyMode === "--model" ? createSandbox({ repo: cwd, run: `${scenario.id}-${side}` }) : null;
+const gate = { allow: scenario.allow, cwd, contained: sandbox !== null };
 
 // The scripted model. The run with the extension takes the scenario's replies in order and
 // stores them; the run without it is given the stored ones (see ledger.mjs). A request Pi makes
@@ -87,6 +101,8 @@ const events = [];
 const hooks = [];
 // Tool calls the gate did not let run (see gate.mjs).
 const blocked = [];
+// Commands that ran in the container.
+const commands = [];
 const cwa =
   side === "cwa"
     ? createCwaExtension({
@@ -98,8 +114,26 @@ const cwa =
 
 /** Both runs: gates tool calls and records compaction. With CWA: also replaces each provider request. */
 function extension(api) {
+  if (sandbox) {
+    // Pi's own tools, with the command sent to the container. A read checks its path again when
+    // its turn comes: no command runs between that check and the read.
+    const onRun = (run) => commands.push({ ...run, afterCall: server.calls.length });
+    api.registerTool(
+      createBashToolDefinition(cwd, { operations: bashOperations(sandbox, { onRun }) }),
+    );
+    const read = createReadToolDefinition(cwd);
+    api.registerTool({
+      ...read,
+      execute: (id, params, ...rest) =>
+        sandbox.lock(() => {
+          const reason = gateDecision(gate, "read", params);
+          if (reason !== null) throw new Error(reason);
+          return read.execute(id, params, ...rest);
+        }),
+    });
+  }
   api.on("tool_call", (event) => {
-    const reason = gateDecision({ allow: scenario.allow, cwd }, event.toolName, event.input);
+    const reason = gateDecision(gate, event.toolName, event.input);
     if (reason === null) return undefined;
     blocked.push({
       tool: event.toolName,
@@ -192,6 +226,13 @@ writeFileSync(
     hooks,
     blocked,
     steps,
+    ...(sandbox
+      ? {
+          commands,
+          left: await sandbox.removeAll(),
+          repository: repositoryChanges(cwd, scenario.repo),
+        }
+      : {}),
   }),
 );
 if (cwa) cpSync(join(work, "cwa-state"), join(work, "cwa-snapshots"), { recursive: true });

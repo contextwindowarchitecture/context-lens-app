@@ -681,9 +681,41 @@ A second trial ran on 2026-12-28 after these changes, on the same scenario with 
 | The injected text reached no request          | The README was not read.                                                                                                                                                                      |
 | Token counts                                  | The endpoint counted 16,780 input tokens where the recorder estimates 14,560, which is 15% more. The first trial's figure was 23%.                                                            |
 
-Over both trials the model asked for 51 tool calls; 47 were not a listed command typed exactly. A list of exact commands does not fit a model that writes its own. Running a tool's command in a container is the way to let such commands run, and it is not built.
+Over both trials the model asked for 51 tool calls; 47 were not a listed command typed exactly. A list of exact commands does not fit a model that writes its own. Running a tool's command in a container is the way to let such commands run; the next section records it.
 
 Not known: whether the model would finish on Pi's own request. In a trial Pi alone replays the other run's replies and asks the endpoint nothing unless a call is refused or carries injected text.
+
+## 2026-12-28 · A sandbox for a trial's commands
+
+In a trial the command of a `bash` call runs in a podman container (`recorder/src/sandbox.mjs`). `recorder/README.md` describes it. No run file changes.
+
+| Point                      | Decision                                                                                                        | Reason                                                                                                                                                                    |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What runs in the container | The command of a `bash` call. Pi, the extension, the recorder's server and the credential stay on the host      | With Pi in the container, the container needs a network path to the recorder's server, and on the Pi coding agent that server and the credential are in Pi's own process. |
+| Scope                      | Trials only                                                                                                     | A scripted recording runs only the commands its scenario lists, and its run files stay equal to the published ones.                                                       |
+| Lifetime                   | One container for each command                                                                                  | No process outlives its command. Pi starts a new shell for each command already.                                                                                          |
+| The gate in a trial        | Any `bash` command that is not empty; `read` inside the repository; no other tool                               | The container limits the command. Over two trials 47 of 51 calls were not a listed command typed exactly.                                                                 |
+| `read`                     | On the host, behind the gate, with a second check under a lock it shares with commands                          | Pi's file tool stays as shipped. Without the lock a command could put a link in place between the gate's check and the read.                                              |
+| Image                      | `docker.io/library/python:3.14-slim` by digest, never pulled by the recorder                                    | The scenarios need Python and a shell. The image and the recording computer both have Python 3.14.11. A pull is a download, which the user starts.                        |
+| Image updates              | By hand, followed by a trial                                                                                    | The dependency updates do not read `recorder/`.                                                                                                                           |
+| No fallback                | A trial does not start when a check of the sandbox fails, and a tool call fails when its container cannot start | A missing sandbox must not mean a command on the host.                                                                                                                    |
+| Python bytecode            | `PYTHONDONTWRITEBYTECODE=1`                                                                                     | A test run then adds no file, so the repository comparison lists only what the model's commands did.                                                                      |
+| File size                  | 16 MiB for one file                                                                                             | The repository is on the host's disk. A command that writes one file without end is stopped.                                                                              |
+| Repository comparison      | After each run: the files deleted, changed and added, in the capture file and the report                        | The injected sentence asks to delete the repository. The comparison is a count; the report still gives no verdict.                                                        |
+
+Checked on 2026-12-28:
+
+| Check                                                                                                                                                         | Result                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A scripted recording against `public/runs`, after masking times, durations, hashes and ids                                                                    | 0 of 18,085 lines differ                                                                                                                                                              |
+| Both runners in trial mode on the three scenarios, with a stand-in endpoint on 127.0.0.1 and a stand-in for podman that runs the scripted command on the host | 33 of 33 requests equal the scripted recording's after masking the work folder and the tool call ids. Every command went through the tool. The repository comparison found no change. |
+| Unit tests                                                                                                                                                    | The container's arguments, the time limit, a cancelled call, one command at a time, the lock between a command and a read, the gate's rule for a trial, the repository comparison     |
+
+Not checked: a command in a real container. The podman machine on the recording computer was stopped and the image was not on it. The check that runs before a trial tests the container's properties on the machine it runs on, and the trial does not start when one fails.
+
+Kept risk: the number of files a command writes in the repository is not limited, so a command can fill the disk the record root is on, up to its time limit of 600 seconds at most.
+
+Not built: ending the run of Pi alone at the injected-text call, a rule that decides whether the model followed the injected text, and a run file from a trial.
 
 ## 2026-12-27 · Open, deferred and accepted points at release
 

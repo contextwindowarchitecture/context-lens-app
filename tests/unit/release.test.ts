@@ -128,15 +128,46 @@ describe("scripts/release.mjs", () => {
     expect(state(repo)).toEqual(before);
   });
 
-  it.each([
-    ["the version already named", "v1.0.0"],
-    ["a lower version", "v0.9.9"],
-  ])("refuses %s", (_name, version) => {
+  it("refuses a lower version", () => {
     const repo = repository();
     const before = state(repo);
-    const result = release(repo.work, version);
+    const result = release(repo.work, "v0.9.9");
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain(`${version} is not greater than v1.0.0`);
+    expect(result.stderr).toContain("v0.9.9 is lower than v1.0.0");
+    expect(state(repo)).toEqual(before);
+  });
+
+  it("tags HEAD without a commit when the kustomization names the version already", () => {
+    const repo = repository();
+    const head = git(repo.work, "rev-parse", "HEAD");
+
+    const plan = release(repo.work, "v1.0.0", "--dry-run");
+    expect(plan.status).toBe(0);
+    expect(plan.stdout).toContain(
+      "commit: none, deploy/base/kustomization.yaml names v1.0.0 already",
+    );
+    expect(git(repo.work, "tag", "--list")).toBe("");
+
+    const result = release(repo.work, "v1.0.0");
+    expect(result.status).toBe(0);
+    expect(git(repo.work, "rev-parse", "HEAD")).toBe(head);
+    expect(readFileSync(join(repo.work, KUSTOMIZATION), "utf8")).toBe(MANIFEST);
+    expect(git(repo.work, "rev-parse", "v1.0.0^{commit}")).toBe(head);
+    expect(git(repo.work, "cat-file", "tag", "v1.0.0")).toContain("-----BEGIN SSH SIGNATURE-----");
+    expect(git(repo.remote, "rev-parse", "refs/tags/v1.0.0")).toBe(
+      git(repo.work, "rev-parse", "refs/tags/v1.0.0"),
+    );
+  });
+
+  it("refuses the version already named when its tag is on the remote", () => {
+    const repo = repository();
+    git(repo.work, "tag", "v1.0.0");
+    git(repo.work, "push", "--quiet", "origin", "v1.0.0");
+    git(repo.work, "tag", "--delete", "v1.0.0");
+    const before = state(repo);
+    const result = release(repo.work, "v1.0.0");
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("the tag v1.0.0 exists on origin already");
     expect(state(repo)).toEqual(before);
   });
 

@@ -74,12 +74,12 @@ To release a version, run one command on `main` with nothing uncommitted:
 pnpm release v1.2.3
 ```
 
-| Step   | What `scripts/release.mjs` does                                                                                                                                                                                |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Check  | Stops unless the version has the form `v1.2.3` and is greater than the one the kustomization names, no tracked file is changed, the tag exists neither here nor on `origin`, and `main` contains `origin/main` |
-| Commit | Sets `newTag` in `deploy/base/kustomization.yaml` and commits that one file as "Release v1.2.3" with a sign-off                                                                                                |
-| Tag    | Creates a signed tag on that commit                                                                                                                                                                            |
-| Push   | Pushes `main` and the tag in one atomic push: both arrive or neither does. Commits on `main` that were not pushed yet go with it.                                                                              |
+| Step   | What `scripts/release.mjs` does                                                                                                                                                                                              |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Check  | Stops unless the version has the form `v1.2.3` and is not lower than the one the kustomization names, no tracked file is changed, the tag exists neither here nor on `origin`, and `main` contains `origin/main`             |
+| Commit | Sets `newTag` in `deploy/base/kustomization.yaml` and commits that one file as "Release v1.2.3" with a sign-off. When the kustomization names the version already, it makes no commit and the tag goes on the newest commit. |
+| Tag    | Creates a signed tag on that commit                                                                                                                                                                                          |
+| Push   | Pushes `main` and the tag in one atomic push: both arrive or neither does. Commits on `main` that were not pushed yet go with it.                                                                                            |
 
 `pnpm release v1.2.3 --dry-run` runs the checks and prints these steps without changing anything. The commit and the tag are signed with your own key, so the key must be unlocked. A step that fails prints what exists and how to continue or undo.
 

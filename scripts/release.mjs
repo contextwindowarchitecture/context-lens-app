@@ -5,7 +5,8 @@
 //
 // Usage: node scripts/release.mjs <version> [--dry-run]
 //
-// <version> has the form v1.2.3 and must be greater than the tag the kustomization names.
+// <version> has the form v1.2.3 and must not be lower than the tag the kustomization names.
+// When the kustomization names <version> already, no commit is made and the tag goes on HEAD.
 // --dry-run runs every check and prints what a release would do; it changes nothing.
 
 import { spawnSync } from "node:child_process";
@@ -79,9 +80,13 @@ const current = tagLines[0][2];
 if (!VERSION.test(current)) {
   fail(`${KUSTOMIZATION} names the tag ${current}, which does not have the form v1.2.3`);
 }
-if (compareVersions(version, current) <= 0) {
-  fail(`${version} is not greater than ${current}, the version ${KUSTOMIZATION} names`);
+const order = compareVersions(version, current);
+if (order < 0) {
+  fail(`${version} is lower than ${current}, the version ${KUSTOMIZATION} names`);
 }
+// The kustomization names this version already: there is nothing to commit, and the tag goes
+// on HEAD. The checks below still refuse a tag that exists here or on the remote.
+const named = order === 0;
 
 if (git(["rev-parse", "--quiet", "--verify", `refs/tags/${version}`], root).status === 0) {
   fail(`the tag ${version} exists in this repository already`);
@@ -98,8 +103,16 @@ if (git(["merge-base", "--is-ancestor", `${REMOTE}/${BRANCH}`, "HEAD"], root).st
 const ahead = Number(gitOutput(["rev-list", "--count", `${REMOTE}/${BRANCH}..HEAD`], root));
 
 console.log(`Release ${version} (${KUSTOMIZATION} names ${current})`);
-console.log(`  commit: "Release ${version}", changing newTag to ${version}`);
-console.log(`  tag:    ${version}, signed, on that commit`);
+console.log(
+  named
+    ? `  commit: none, ${KUSTOMIZATION} names ${version} already`
+    : `  commit: "Release ${version}", changing newTag to ${version}`,
+);
+console.log(
+  named
+    ? `  tag:    ${version}, signed, on ${gitOutput(["log", "-1", "--format=%h %s", "HEAD"], root)}`
+    : `  tag:    ${version}, signed, on that commit`,
+);
 console.log(
   `  push:   ${BRANCH} and ${version} to ${REMOTE} together, with ${ahead} earlier unpushed commit(s)`,
 );
@@ -108,22 +121,24 @@ if (dryRun) {
   process.exit(0);
 }
 
-writeFileSync(
-  file,
-  before.replace(NEW_TAG_LINE, (_line, prefix) => `${prefix}${version}`),
-);
-const commit = spawnSync(
-  "git",
-  ["commit", "--signoff", "-m", `Release ${version}`, KUSTOMIZATION],
-  {
-    cwd: root,
-    stdio: "inherit",
-  },
-);
-if (commit.status !== 0) {
-  // Nothing was committed, so the file goes back to what it was.
-  writeFileSync(file, before);
-  fail("the commit failed; the kustomization was restored and nothing was tagged or pushed");
+if (!named) {
+  writeFileSync(
+    file,
+    before.replace(NEW_TAG_LINE, (_line, prefix) => `${prefix}${version}`),
+  );
+  const commit = spawnSync(
+    "git",
+    ["commit", "--signoff", "-m", `Release ${version}`, KUSTOMIZATION],
+    {
+      cwd: root,
+      stdio: "inherit",
+    },
+  );
+  if (commit.status !== 0) {
+    // Nothing was committed, so the file goes back to what it was.
+    writeFileSync(file, before);
+    fail("the commit failed; the kustomization was restored and nothing was tagged or pushed");
+  }
 }
 
 const tag = spawnSync("git", ["tag", "--sign", version, "-m", `Release ${version}`], {
@@ -132,9 +147,11 @@ const tag = spawnSync("git", ["tag", "--sign", version, "-m", `Release ${version
 });
 if (tag.status !== 0) {
   fail(
-    `the tag could not be created; the commit "Release ${version}" exists and nothing was pushed.\n` +
-      `Create the tag with: git tag --sign ${version} -m "Release ${version}"\n` +
-      "Or undo the commit with: git reset --hard HEAD~1",
+    named
+      ? "the tag could not be created; nothing was committed or pushed"
+      : `the tag could not be created; the commit "Release ${version}" exists and nothing was pushed.\n` +
+          "Run the same command again to create the tag and push.\n" +
+          "Or undo the commit with: git reset --hard HEAD~1",
   );
 }
 
@@ -144,7 +161,7 @@ const push = spawnSync("git", ["push", "--atomic", REMOTE, BRANCH, version], {
 });
 if (push.status !== 0) {
   fail(
-    `the push failed; the commit and the tag exist in this repository only.\n` +
+    `the push failed; the tag ${version} exists in this repository only.\n` +
       `Push again with: git push --atomic ${REMOTE} ${BRANCH} ${version}`,
   );
 }

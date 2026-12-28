@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 
 const SCRIPT = resolve("scripts/release.mjs");
 const KUSTOMIZATION = "deploy/base/kustomization.yaml";
-const MANIFEST = `images:
+const MANIFEST = `namespace: example
+images:
   # The release tag to deploy.
   - name: app
     newName: registry.example/app
@@ -72,6 +73,9 @@ describe("scripts/release.mjs", () => {
     expect(readFileSync(join(repo.work, KUSTOMIZATION), "utf8")).toBe(
       MANIFEST.replace("newTag: v1.0.0", "newTag: v1.1.0"),
     );
+    expect(result.stdout).toContain("deploy with: oc apply -k deploy/base");
+    expect(result.stdout).toContain("oc -n example rollout status deployment/context-lens-app");
+    expect(result.stdout).not.toContain("rollout restart");
     const message = git(repo.work, "log", "-1", "--format=%B");
     expect(message).toContain("Release v1.1.0");
     expect(message).toContain("Signed-off-by: Test <test@example.com>");
@@ -151,6 +155,7 @@ describe("scripts/release.mjs", () => {
     const result = release(repo.work, "v1.0.0");
     expect(result.status).toBe(0);
     expect(git(repo.work, "rev-parse", "HEAD")).toBe(head);
+    expect(result.stdout).toContain("oc -n example rollout restart deployment/context-lens-app");
     expect(readFileSync(join(repo.work, KUSTOMIZATION), "utf8")).toBe(MANIFEST);
     expect(git(repo.work, "rev-parse", "v1.0.0^{commit}")).toBe(head);
     expect(git(repo.work, "cat-file", "tag", "v1.0.0")).toContain("-----BEGIN SSH SIGNATURE-----");

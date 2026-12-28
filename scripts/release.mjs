@@ -170,4 +170,14 @@ console.log(
   `Pushed ${BRANCH} and ${version}. The Release workflow now builds, tests and pushes the image.`,
 );
 console.log("Watch it with: gh run watch");
+// The namespace the manifests are applied to, for the commands printed below.
+const namespace = /^namespace:\s*(\S+)/m.exec(before)?.[1];
+const inNamespace = namespace ? ` -n ${namespace}` : "";
 console.log("When it has passed, deploy with: oc apply -k deploy/base");
+if (named) {
+  // An apply of manifests the cluster already has starts no pod, and a pod pulls only when it starts.
+  console.log(
+    `If the cluster runs ${version} already, the apply reports "unchanged". Start new pods with: oc${inNamespace} rollout restart deployment/context-lens-app`,
+  );
+}
+console.log(`Then wait for: oc${inNamespace} rollout status deployment/context-lens-app`);

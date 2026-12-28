@@ -21,7 +21,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   reporter: process.env.CI ? "github" : "list",
-  use: { baseURL },
+  // A failed test leaves a trace with its network requests in test-results/.
+  use: { baseURL, trace: "retain-on-failure" },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"], viewport } },
     { name: "firefox", testMatch: VERIFICATION, use: { ...devices["Desktop Firefox"], viewport } },

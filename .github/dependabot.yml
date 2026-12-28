@@ -1,0 +1,19 @@
+# Proposes newer base images for deploy/Containerfile once a month, in one pull request that CI
+# builds and tests. A merged update reaches the site only with the next release.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /deploy
+    schedule:
+      interval: monthly
+    groups:
+      base-images:
+        patterns: ["*"]
+    ignore:
+      # A new Node major is taken by hand: .node-version and package.json name the version too.
+      - dependency-name: library/node
+        versions: [">= 27"]
+      # 1.30 is nginx's stable line and odd minors are its mainline. The next stable line is
+      # taken by hand.
+      - dependency-name: nginxinc/nginx-unprivileged
+        versions: [">= 1.31"]

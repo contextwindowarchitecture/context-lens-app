@@ -10,7 +10,7 @@ The site is deployed as one container image that serves `build/client` with ngin
 | Run as OpenShift runs it | `podman run --rm --publish 127.0.0.1:8080:8080 --user 54321:0 --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,size=32m,mode=1777 context-lens-app` |
 | Test                     | `CONTEXT_LENS_BASE_URL=http://127.0.0.1:8080 pnpm exec playwright test -c playwright.recorded.config.ts`                                                                       |
 
-The build stage is Node 26 on Debian 12 and installs Chromium, which draws the share images. The serve stage is `nginxinc/nginx-unprivileged` 1.30. Both are pinned by digest in the `Containerfile`. The image is about 180 MB.
+The build stage is Node 26 on Debian 12 and installs Chromium, which draws the share images. The serve stage is `nginxinc/nginx-unprivileged` 1.30. Both are pinned by digest in the `Containerfile`. Dependabot proposes newer ones once a month in one pull request (`.github/dependabot.yml`), and CI builds and tests the image from it. A merged update reaches the site with the next release. The image is about 180 MB.
 
 `CONTEXT_LENS_ORIGIN` is a build argument. Its default is `https://context-lens-app.contextwindowarchitecture.io`. The share-image addresses in page metadata are absolute, so an image built for one origin shows the wrong share images on another.
 

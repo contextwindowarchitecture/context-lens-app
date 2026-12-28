@@ -2,16 +2,14 @@
 #   podman build -f deploy/Containerfile -t context-lens-app .
 # For a cluster whose nodes differ from the build machine, add for example --platform linux/amd64.
 #
-# Both base images are pinned by the digest of their multi-architecture index.
-# Node 26 on Debian 12, which Playwright can install Chromium's system libraries on.
-ARG BUILD_IMAGE=docker.io/library/node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214
-# nginx 1.30 stable, built to run without root and to keep its pid file under /tmp.
-ARG SERVE_IMAGE=docker.io/nginxinc/nginx-unprivileged:1.30.6@sha256:ec0f7ecb1fbd84959ac114e65fb36074ffc97d4d51db0f18ee925162d889dcef
+# Both base images are pinned by the digest of their multi-architecture index. Each is named in
+# full on its FROM line, where .github/dependabot.yml has newer ones proposed once a month.
 
 # The build stage runs on the architecture of the machine that builds, whatever --platform names.
 # Its output is static files, the same for every architecture, and Chromium does not run under
 # emulation. Only the serve stage below is taken for the target platform; it runs no command.
-FROM --platform=${BUILDPLATFORM} ${BUILD_IMAGE} AS build
+# Node 26 on Debian 12, which Playwright can install Chromium's system libraries on.
+FROM --platform=${BUILDPLATFORM} docker.io/library/node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS build
 WORKDIR /app
 # This Node image ships without corepack, so pnpm is installed at the version package.json names.
 COPY package.json pnpm-lock.yaml ./
@@ -26,7 +24,8 @@ ENV CONTEXT_LENS_ORIGIN=${CONTEXT_LENS_ORIGIN}
 # Fails unless every run file in public/runs is recorded on both sides.
 RUN pnpm build
 
-FROM ${SERVE_IMAGE}
+# nginx 1.30 stable, built to run without root and to keep its pid file under /tmp.
+FROM docker.io/nginxinc/nginx-unprivileged:1.30.6@sha256:ec0f7ecb1fbd84959ac114e65fb36074ffc97d4d51db0f18ee925162d889dcef
 COPY deploy/nginx.conf /etc/nginx/nginx.conf
 COPY deploy/headers.conf /etc/nginx/headers.conf
 COPY --from=build /app/build/csp/nginx-policy.conf /etc/nginx/policy.conf

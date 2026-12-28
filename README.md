@@ -364,11 +364,12 @@ oc -n cwa-lens rollout status deployment/context-lens-app
 
 A later release needs one `oc apply -k deploy/base`.
 
-| Symptom                                                                     | Cause                                                                                                                                       |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| A pod reports `ImagePullBackOff`                                            | The pull secret is missing or cannot read the repository, or the digest is no longer in the registry                                        |
-| The Route is rejected with `router serviceaccount does not have permission` | `router-secret-access.yaml` was not applied, or the Route names a different Secret than the Role does                                       |
-| The `Certificate` does not become ready                                     | The `Issuer` is missing from the namespace, or its challenge cannot be answered: `oc -n cwa-lens describe certificate context-lens-app-tls` |
+| Symptom                                                                     | Cause                                                                                                                                                                     |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A pod reports `ImagePullBackOff`                                            | The pull secret is missing or cannot read the repository, or the digest is no longer in the registry                                                                      |
+| A change to `route.yaml` is applied and the site behaves as before          | The router kept its old configuration for the Route. Run `oc -n cwa-lens delete route context-lens-app`, then apply again. The site answers 503 between the two commands. |
+| The Route is rejected with `router serviceaccount does not have permission` | `router-secret-access.yaml` was not applied, or the Route names a different Secret than the Role does                                                                     |
+| The `Certificate` does not become ready                                     | The `Issuer` is missing from the namespace, or its challenge cannot be answered: `oc -n cwa-lens describe certificate context-lens-app-tls`                               |
 
 OpenShift nodes are `amd64` on most clusters. An image built on an Arm machine needs `--platform linux/amd64` in the build command. The build stage still runs on the build machine's own architecture, because Chromium does not run under emulation; only the nginx stage is taken for the platform named.
 

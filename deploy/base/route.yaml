@@ -4,6 +4,12 @@ metadata:
   name: context-lens-app
   labels:
     app.kubernetes.io/name: context-lens-app
+  annotations:
+    # Read by cert-manager's openshift-routes controller, which requests a certificate for the
+    # admitted host from this Issuer in the Route's namespace and writes the certificate and its
+    # key into spec.tls below. Nothing happens on a cluster that does not run that controller.
+    cert-manager.io/issuer-kind: Issuer
+    cert-manager.io/issuer-name: letsencrypt
 spec:
   host: context-lens-app.contextwindowarchitecture.io
   to:
@@ -14,5 +20,6 @@ spec:
     targetPort: http
   tls:
     # TLS ends at the router. Plain HTTP is redirected to HTTPS.
+    # certificate and key are absent on purpose: the controller sets them on the cluster.
     termination: edge
     insecureEdgeTerminationPolicy: Redirect

@@ -300,7 +300,7 @@ Every response carries `Content-Security-Policy`, `X-Content-Type-Options: nosni
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `deployment.yaml`          | Two replicas, replaced one at a time. No service account token, non-root, read-only root file system, no capabilities, an `emptyDir` at `/tmp`, probes on `/healthz`. |
 | `service.yaml`             | Port 8080                                                                                                                                                             |
-| `route.yaml`               | Host `context-lens-app.contextwindowarchitecture.io`, TLS ended at the router, plain HTTP redirected to HTTPS                                                         |
+| `route.yaml`               | Host `context-lens-app.contextwindowarchitecture.io`, TLS ended at the router, plain HTTP redirected to HTTPS, and two annotations that name the certificate issuer   |
 | `poddisruptionbudget.yaml` | One replica stays available while a node is drained                                                                                                                   |
 | `kustomization.yaml`       | The namespace, a shared label, and the image by digest                                                                                                                |
 
@@ -332,7 +332,29 @@ oc -n context-lens rollout status deployment/context-lens-app
 
 OpenShift nodes are `amd64` on most clusters. An image built on an Arm machine needs `--platform linux/amd64` in the build command. The registry must let the cluster pull the image: make the package public, or add a pull secret to the namespace.
 
-The Route does not name a certificate. Until one is set, the router serves its default certificate for the host.
+#### Certificate
+
+The Route carries two annotations, `cert-manager.io/issuer-kind: Issuer` and `cert-manager.io/issuer-name: letsencrypt`. cert-manager's [openshift-routes](https://github.com/cert-manager/openshift-routes) controller reads them, requests a certificate for the Route's host, and writes the certificate and its private key into the Route's `spec.tls`.
+
+The cluster must provide three things before the Route is applied. None of them is in `deploy/base/`.
+
+| Requirement                                                     | Detail                                                                                                                                                              |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| cert-manager                                                    | Installed and running                                                                                                                                               |
+| The openshift-routes controller                                 | A separate install in cert-manager's namespace: `helm install openshift-routes -n cert-manager oci://ghcr.io/cert-manager/charts/openshift-routes`                  |
+| An `Issuer` named `letsencrypt` in the namespace `context-lens` | An `Issuer` is namespaced, so one of the same name in another namespace does not count. For ACME HTTP-01, public DNS for the host must already point at the router. |
+
+The controller requests a certificate only after the router has admitted the Route. Until the certificate is written, the router serves its default certificate. On a cluster without the controller the annotations do nothing.
+
+The private key is stored in the Route object, so anyone who can read Routes in `context-lens` can read it. The controller's documentation states that it is not designed for clusters shared between tenants.
+
+`oc apply -k deploy/base` keeps the certificate on later releases, because the manifest never set those two fields. `oc replace`, or a tool that forces the object to equal the manifest, removes them, and the controller then requests a new certificate.
+
+```bash
+oc -n context-lens get route context-lens-app -o jsonpath='{.spec.tls.certificate}' | openssl x509 -noout -subject -issuer -enddate
+```
+
+That command prints the certificate's subject, issuer and expiry date once the controller has written it.
 
 Checks after a deployment:
 

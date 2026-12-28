@@ -1,6 +1,6 @@
 # Context Lens
 
-[![CI](https://github.com/contextwindowarchitecture/context-lens-app/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/contextwindowarchitecture/context-lens-app/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE) [![Live site](https://img.shields.io/website?url=https%3A%2F%2Fcontext-lens-app.contextwindowarchitecture.io&label=live%20site)](https://context-lens-app.contextwindowarchitecture.io)
+[![CI](https://github.com/contextwindowarchitecture/context-lens-app/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/contextwindowarchitecture/context-lens-app/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/contextwindowarchitecture/context-lens-app)](https://github.com/contextwindowarchitecture/context-lens-app/releases/latest) [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE) [![Live site](https://img.shields.io/website?url=https%3A%2F%2Fcontext-lens-app.contextwindowarchitecture.io&label=live%20site)](https://context-lens-app.contextwindowarchitecture.io)
 
 Context Lens is a web app that shows what an AI agent's model was sent on each call, the assembler's decision for each context item, and proof that re-assembling the same snapshot produces the same bytes. It is for engineers evaluating [Context Window Architecture](https://contextwindowarchitecture.io/spec.html) (CWA).
 

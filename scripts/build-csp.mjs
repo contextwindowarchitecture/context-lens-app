@@ -4,7 +4,8 @@
 // Usage: node scripts/build-csp.mjs [build-directory]
 //
 // Also writes the policy for the verification worker's script, the one file
-// that is served with a policy of its own.
+// that is served with a policy of its own, and nginx-policy.conf, which holds
+// both policies as an nginx `map` for the container image.
 //
 // The policy allows no inline script except the ones in the client-rendered
 // fallback page, which are allowed by hash. Every other page must contain no
@@ -20,6 +21,7 @@ const buildDirectory = process.argv[2] ?? "build";
 const clientDirectory = join(buildDirectory, "client");
 const outputFile = join(buildDirectory, "csp", "document-policy.txt");
 const workerOutputFile = join(buildDirectory, "csp", "worker-policy.txt");
+const nginxOutputFile = join(buildDirectory, "csp", "nginx-policy.conf");
 
 // The verification worker's script. The web server sends WORKER_POLICY with this file and with no other.
 const WORKER_SCRIPT = /^verify-worker-[\w-]+\.js$/;
@@ -104,3 +106,25 @@ writeFileSync(outputFile, `${policy}\n`);
 console.log(`Content-Security-Policy with ${scriptHashes.size} script hash(es) -> ${outputFile}`);
 writeFileSync(workerOutputFile, `${WORKER_POLICY}\n`);
 console.log(`Worker policy for assets/${workerScripts[0]} -> ${workerOutputFile}`);
+
+// nginx: $csp is the worker policy for the worker's script and the document policy for every
+// other path. A policy is placed in a double-quoted nginx string, so it must hold none of the
+// characters nginx reads inside one.
+for (const value of [policy, WORKER_POLICY]) {
+  if (/["\\$\n]/.test(value)) {
+    console.error(`A policy holds a character that an nginx string cannot carry: ${value}`);
+    process.exit(1);
+  }
+}
+writeFileSync(
+  nginxOutputFile,
+  [
+    "# Written by scripts/build-csp.mjs. Do not edit.",
+    "map $uri $csp {",
+    `  default "${policy}";`,
+    `  "~^/assets/verify-worker-[\\w-]+\\.js$" "${WORKER_POLICY}";`,
+    "}",
+    "",
+  ].join("\n"),
+);
+console.log(`Both policies as an nginx map -> ${nginxOutputFile}`);

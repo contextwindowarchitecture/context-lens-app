@@ -1,0 +1,17 @@
+# The image build reads only the paths allowed here. Everything else stays out of the build
+# context, including any file that is not tracked.
+*
+!package.json
+!pnpm-lock.yaml
+!tsconfig.json
+!vite.config.ts
+!react-router.config.ts
+!build-mode.ts
+!app
+!public
+!schema
+!tokens
+!tools
+!scripts
+!deploy/nginx.conf
+!deploy/headers.conf

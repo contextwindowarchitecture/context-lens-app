@@ -24,6 +24,7 @@ function run(pages: Record<string, string>, assets: Record<string, string> = WOR
     ...result,
     policyFile: join(buildDirectory, "csp", "document-policy.txt"),
     workerPolicyFile: join(buildDirectory, "csp", "worker-policy.txt"),
+    nginxPolicyFile: join(buildDirectory, "csp", "nginx-policy.conf"),
   };
 }
 
@@ -65,6 +66,22 @@ describe("scripts/build-csp.mjs", () => {
       "default-src 'none'; script-src 'self' 'unsafe-eval'\n",
     );
     expect(readFileSync(result.policyFile, "utf8")).not.toContain("unsafe-eval");
+  });
+
+  it("writes both policies as an nginx map keyed by the request path", () => {
+    const result = run({ "__spa-fallback.html": FALLBACK_HTML });
+    expect(result.status).toBe(0);
+    const documentPolicy = readFileSync(result.policyFile, "utf8").trim();
+    expect(readFileSync(result.nginxPolicyFile, "utf8")).toBe(
+      [
+        "# Written by scripts/build-csp.mjs. Do not edit.",
+        "map $uri $csp {",
+        `  default "${documentPolicy}";`,
+        "  \"~^/assets/verify-worker-[\\w-]+\\.js$\" \"default-src 'none'; script-src 'self' 'unsafe-eval'\";",
+        "}",
+        "",
+      ].join("\n"),
+    );
   });
 
   it("fails when the build holds no worker script, or more than one", () => {

@@ -54,3 +54,51 @@ jobs:
 
       - name: Browser tests
         run: pnpm test:e2e
+
+      # The same build, with the tests that hold for the recorded run files.
+      - name: Browser tests against the recorded runs
+        run: pnpm exec playwright test -c playwright.recorded.config.ts
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Manifests build
+        run: kubectl kustomize deploy/base > /dev/null
+
+      # The image build runs the production build, which fails on a run file that is not recorded.
+      - name: Build the image
+        run: podman build -f deploy/Containerfile -t context-lens-app .
+
+      # As OpenShift runs it: a user id the image does not know, group 0, a read-only root file
+      # system, no capabilities, and /tmp as the only writable path. OpenShift's ids are above
+      # 1000000000; rootless podman maps 65536 ids, so the test uses one inside that range.
+      - name: Start the container
+        run: >
+          podman run --detach --name context-lens-app --publish 127.0.0.1:8080:8080
+          --user 54321:0 --read-only --cap-drop ALL --security-opt no-new-privileges
+          --tmpfs /tmp:rw,size=32m,mode=1777
+          context-lens-app
+
+      - name: Install the browsers
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+
+      - name: Browser tests against the container
+        run: pnpm exec playwright test -c playwright.recorded.config.ts
+        env:
+          CONTEXT_LENS_BASE_URL: http://127.0.0.1:8080
+
+      - name: Container log
+        if: always()
+        run: podman logs context-lens-app

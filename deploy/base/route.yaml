@@ -1,0 +1,18 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: context-lens-app
+  labels:
+    app.kubernetes.io/name: context-lens-app
+spec:
+  host: context-lens-app.contextwindowarchitecture.io
+  to:
+    kind: Service
+    name: context-lens-app
+    weight: 100
+  port:
+    targetPort: http
+  tls:
+    # TLS ends at the router. Plain HTTP is redirected to HTTPS.
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

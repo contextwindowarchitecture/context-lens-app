@@ -1,0 +1,12 @@
+# Keeps one replica serving while a node is drained.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: context-lens-app
+  labels:
+    app.kubernetes.io/name: context-lens-app
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: context-lens-app

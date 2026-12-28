@@ -550,7 +550,7 @@ The site is served by nginx in a container. The image is built in two stages by 
 
 The first draft of these files was changed in five places: the origin variable was named `PUBLIC_ORIGIN`, which the app does not read; the gate ran on `fixtures/`, which can never pass it; the build stage installed no browser; the policy was written out in `nginx.conf` without the build's script hashes; and a missing `.data` file got the fallback page.
 
-Checked against the running container: the 66 browser tests of the recorded suite and the 9 server tests pass, on the `arm64` image and on the `amd64` image. The `amd64` image was built and run on an Arm machine under emulation, where each nginx worker logs `io_setup() failed (38: Function not implemented)` at start and then serves. That message does not appear on the `arm64` image. The `amd64` image has not been run on an `amd64` machine.
+Checked against the running container: the 66 browser tests of the recorded suite and the 9 server tests pass, on the `arm64` image and on the `amd64` image. The `amd64` image was built and run on an Arm machine under emulation, where each nginx worker logs `io_setup() failed (38: Function not implemented)` at start and then serves. That message does not appear on the `arm64` image. On 2026-12-28 the CI workflow ran for the first time: it built the image on an `amd64` runner, and the 76 tests passed against that container with no `io_setup()` line in its log.
 
 ## 2026-12-27 · OpenShift manifests
 

@@ -220,6 +220,7 @@
   --cl-motion-verify-step: 380ms;
   --cl-motion-playback-tick: 1800ms;
   --cl-motion-hero-loop: 20s;
+  --cl-motion-hero-lead: 2s;
   --cl-motion-tooltip-delay: 300ms;
   --cl-motion-copied-feedback: 2000ms;
   --cl-focus-outline: 2px solid #818cf8;

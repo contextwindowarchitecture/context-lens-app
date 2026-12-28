@@ -37,6 +37,8 @@ The landing page names no scenario. It picks its turns by rule, scanning the run
 
 A part with no matching turn is left out. With no run files, the picker and the receipts index say that no recorded runs are published, and the landing page shows its text without the hero and the proofs.
 
+The hero has one moving part. Its annotated CWA row lifts out over 150 ms and drops back in over 250 ms, once every 20 seconds, starting 2 seconds after the page loads. The row is in place when the page is first drawn. The loop is a CSS animation: the page gains no script. The "Pause motion" checkbox on the card stops it, and it does not run under `prefers-reduced-motion` or in print. The recorded results on the card do not move. The page prints no loop length.
+
 The receipt pages work with JavaScript disabled. "Download JSON" is a link to the scenario's run file. "Copy link" and the hash's copy button are rendered hidden, and `app/features/pages/copy-buttons.js` shows them and makes them work.
 
 ### Share images

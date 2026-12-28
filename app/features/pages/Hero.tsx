@@ -9,8 +9,9 @@ import { heroAnnotation } from "./landing-data";
 import styles from "./pages.module.css";
 
 /**
- * A still of one recorded turn, drawn with the run view's components: the bar, what Pi sent, where
- * the annotated text sits in CWA, and the recorded result of each assembler.
+ * One recorded turn, drawn with the run view's components: the bar, what Pi sent, where the
+ * annotated text sits in CWA, and the recorded result of each assembler. The annotated row drops
+ * in once per loop; nothing else moves, and the recorded results never do.
  */
 export function Hero({ view }: { view: HeroView }) {
   const { turn, assemblers } = view;
@@ -25,7 +26,7 @@ export function Hero({ view }: { view: HeroView }) {
   const hash = trace.result?.hash ?? null;
 
   return (
-    <figure className={styles.heroVisual} aria-label="A still of one recorded turn">
+    <figure className={styles.heroVisual} aria-label="One recorded turn">
       <div className={styles.heroRow}>
         <span>
           {view.scenarioId} · turn {turn.index} of {view.turnCount}
@@ -70,7 +71,11 @@ export function Hero({ view }: { view: HeroView }) {
             <span className={styles.miniName}>CWA</span>
           </p>
           {governing ? <ItemRow kind="included" entry={governing} still /> : null}
-          {marked ? <ItemRow kind="included" entry={marked} still /> : null}
+          {marked ? (
+            <div className={styles.heroDrop}>
+              <ItemRow kind="included" entry={marked} still />
+            </div>
+          ) : null}
         </div>
       </div>
       <div className={styles.heroFooter}>
@@ -90,6 +95,12 @@ export function Hero({ view }: { view: HeroView }) {
           {view.agreement}
           {hash === null ? null : ` · ${truncateHash(hash)}`}
         </span>
+        {marked ? (
+          <label className={styles.heroPause}>
+            <input type="checkbox" />
+            Pause motion
+          </label>
+        ) : null}
       </div>
     </figure>
   );

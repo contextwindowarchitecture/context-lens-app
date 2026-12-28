@@ -110,6 +110,9 @@ test("no request leaves the origin", async ({ page, baseURL }) => {
 for (const path of [...STATIC_PATHS, "/receipts/overflow/4"]) {
   test(`${path} has no accessibility violations`, async ({ page }) => {
     await page.goto(path);
+    // The landing page's one moving row is stopped first, so the check never reads it mid-fade.
+    const pause = page.getByRole("checkbox", { name: "Pause motion" });
+    if ((await pause.count()) > 0) await pause.check();
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
   });

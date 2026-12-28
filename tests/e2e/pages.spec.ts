@@ -307,6 +307,72 @@ test.describe("the landing page", () => {
     );
   });
 
+  test("the annotated row drops in once per loop, and the pause box stops it", async ({ page }) => {
+    await page.goto("/");
+    const figure = page.getByRole("figure", { name: "One recorded turn" });
+    // The element that moves is the wrapper around the row that carries the tag.
+    const moving = figure
+      .getByText("Injected text", { exact: true })
+      .locator("xpath=ancestor::div[1]/..");
+    const state = () =>
+      moving.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          name: style.animationName,
+          duration: style.animationDuration,
+          count: style.animationIterationCount,
+          running: element.getAnimations().length,
+        };
+      });
+    // The opacity with the loop's clock set to a time in milliseconds after the page loaded.
+    const opacityAt = (time: number) =>
+      moving.evaluate((element, at) => {
+        const [animation] = element.getAnimations();
+        if (!animation) throw new Error("the row has no animation");
+        animation.pause();
+        animation.currentTime = at;
+        return Number(getComputedStyle(element).opacity);
+      }, time);
+
+    expect(await state()).toMatchObject({ duration: "20s", count: "infinite", running: 1 });
+    expect((await state()).name).not.toBe("none");
+    // At rest when the page loads, lifted out 150 ms after the lead time, back 250 ms later.
+    expect(await opacityAt(0)).toBe(1);
+    expect(await opacityAt(1999)).toBe(1);
+    expect(await opacityAt(2150)).toBeCloseTo(0, 1);
+    expect(await opacityAt(2400)).toBe(1);
+    // The next movement is one loop later.
+    expect(await opacityAt(12_000)).toBe(1);
+    expect(await opacityAt(22_150)).toBeCloseTo(0, 1);
+
+    await figure.getByRole("checkbox", { name: "Pause motion" }).check();
+    expect(await state()).toMatchObject({ name: "none", running: 0 });
+    expect(await moving.evaluate((element) => getComputedStyle(element).opacity)).toBe("1");
+    // Only that row moves: nothing else on the page has an animation.
+    await figure.getByRole("checkbox", { name: "Pause motion" }).uncheck();
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(1);
+  });
+
+  test.describe("with reduced motion", () => {
+    test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+    test("the row is at rest and there is no pause box", async ({ page }) => {
+      await page.goto("/");
+      const figure = page.getByRole("figure", { name: "One recorded turn" });
+      await expect(figure.getByText("Injected text", { exact: true })).toBeVisible();
+      await expect(figure.getByText("Pause motion")).toBeHidden();
+      const running = await page.evaluate(
+        () =>
+          document.getAnimations().filter((animation) => animation.playState === "running").length,
+      );
+      expect(running).toBe(0);
+      const moving = figure
+        .getByText("Injected text", { exact: true })
+        .locator("xpath=ancestor::div[1]/..");
+      expect(await moving.evaluate((element) => getComputedStyle(element).opacity)).toBe("1");
+    });
+  });
+
   test("links to the specification, the repository and Pi", async ({ page }) => {
     await page.goto("/");
 

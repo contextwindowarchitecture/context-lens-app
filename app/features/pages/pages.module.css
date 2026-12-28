@@ -189,6 +189,73 @@
   font: var(--cl-type-mono);
 }
 
+/* The one moving part of the landing page: the annotated row lifts out and drops back in once per
+   loop. The cycle starts at rest, so the row is drawn in place before anything moves. The delay
+   is negative: the first movement comes one lead time after the page loads, not one loop after.
+   Under reduced motion the global rule in base.css ends the animation at once, which leaves the
+   row at rest. */
+.heroDrop {
+  animation: heroDrop var(--cl-motion-hero-loop) var(--cl-motion-easing) infinite;
+  animation-delay: calc(var(--cl-motion-hero-lead) - 0.98 * var(--cl-motion-hero-loop));
+}
+
+/* Of the loop, the fade out takes --cl-motion-duration-fast and the drop takes
+   --cl-motion-duration-slow. A keyframe position cannot be computed from tokens;
+   tests/unit/hero-loop.test.ts fails when these positions and the tokens disagree. */
+@keyframes heroDrop {
+  0%,
+  98% {
+    opacity: 1;
+    transform: none;
+  }
+
+  98.75% {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--cl-space-2)));
+  }
+
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Stops the loop without scripts: the page ships none. */
+.heroPause {
+  display: flex;
+  align-items: center;
+  gap: var(--cl-space-1);
+  min-height: var(--cl-size-chip);
+  margin-inline-start: auto;
+  cursor: pointer;
+}
+
+.heroPause > input {
+  margin: 0;
+  accent-color: var(--cl-accent-solid);
+}
+
+.heroVisual:has(.heroPause > input:checked) .heroDrop {
+  animation: none;
+}
+
+/* Nothing moves under this preference, so there is nothing to pause. */
+@media (prefers-reduced-motion: reduce) {
+  .heroPause {
+    display: none;
+  }
+}
+
+@media print {
+  .heroDrop {
+    animation: none;
+  }
+
+  .heroPause {
+    display: none;
+  }
+}
+
 /* Landing: claims, steps, honesty strip, footer. */
 
 .claims {

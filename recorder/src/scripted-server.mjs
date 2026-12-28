@@ -1,6 +1,7 @@
 // A scripted model: an HTTP server on 127.0.0.1 that speaks the Anthropic Messages streaming
 // format. It answers each request with the reply the scenario gives for it and keeps every
-// request body exactly as it arrived.
+// request body exactly as it arrived. A runner may also give it replies a model that is not
+// scripted wrote (see model-forwarder.mjs); the server streams them to Pi in the same way.
 import { createServer } from "node:http";
 
 const encoder = new TextEncoder();
@@ -91,7 +92,8 @@ function streamReply(response, { model, reply, inputTokens, id }) {
   });
   sse(response, "message_delta", {
     delta: {
-      stop_reason: (reply.toolCalls ?? []).length > 0 ? "tool_use" : "end_turn",
+      stop_reason:
+        reply.stopReason ?? ((reply.toolCalls ?? []).length > 0 ? "tool_use" : "end_turn"),
       stop_sequence: null,
     },
     usage: { output_tokens: outputTokens },
@@ -105,7 +107,9 @@ function streamReply(response, { model, reply, inputTokens, id }) {
  *
  * `windows` maps a model id to its context window. A request whose estimate exceeds the window is
  * answered with status 400, as a provider answers a prompt that is too long.
- * `reply(body, call)` returns `{ text?, toolCalls? }`, or a promise of one, for a request.
+ * `reply(body, call, request)` returns `{ text?, toolCalls?, stopReason? }`, or a promise of
+ * one, for a request. `request` holds the `path` and, of the headers, the API version and the
+ * beta list. No other header is passed on or kept.
  * `onRequest(call)` runs when a request has been read, before it is answered.
  */
 export async function startScriptedServer({ windows, reply, onRequest }) {
@@ -149,7 +153,11 @@ export async function startScriptedServer({ windows, reply, onRequest }) {
         return;
       }
       try {
-        call.reply = await reply(body, call);
+        const headers = {};
+        for (const name of ["anthropic-version", "anthropic-beta"]) {
+          if (typeof request.headers[name] === "string") headers[name] = request.headers[name];
+        }
+        call.reply = await reply(body, call, { headers, path: request.url });
         streamReply(response, {
           model: body.model,
           reply: call.reply,
@@ -158,6 +166,7 @@ export async function startScriptedServer({ windows, reply, onRequest }) {
         });
       } catch (error) {
         call.status = 500;
+        call.error = String(error?.message ?? error);
         response.writeHead(500, { "content-type": "application/json" });
         response.end(
           JSON.stringify({ type: "error", error: { type: "api_error", message: String(error) } }),

@@ -28,17 +28,20 @@ const body = (...texts: string[]) => ({
 const reply = (text: string) => ({ text });
 
 /** Both runs of a scenario over the same request bodies, the run with the extension first. */
-function bothRuns(scenario: object, bodies: object[], path = newPath()) {
+async function bothRuns(scenario: object, bodies: object[], path = newPath()) {
   const cwa = createReplySource({ scenario, side: "cwa", path });
-  const first = bodies.map((request) => cwa.next(request));
+  const first = [];
+  for (const request of bodies) first.push(await cwa.next(request));
   const pi = createReplySource({ scenario, side: "pi", path });
-  return { first, second: bodies.map((request) => pi.next(request)), path };
+  const second = [];
+  for (const request of bodies) second.push(await pi.next(request));
+  return { first, second, path };
 }
 
 describe("reply ledger", () => {
-  it("gives the run without the extension the replies the other run got", () => {
+  it("gives the run without the extension the replies the other run got", async () => {
     const scenario = { id: "plain", calls: [{ reply: reply("one") }, { reply: reply("two") }] };
-    const { first, second, path } = bothRuns(scenario, [body("a"), body("b")]);
+    const { first, second, path } = await bothRuns(scenario, [body("a"), body("b")]);
     expect(first).toEqual([
       { index: 0, from: "model", reply: reply("one") },
       { index: 1, from: "model", reply: reply("two") },
@@ -53,56 +56,56 @@ describe("reply ledger", () => {
     ]);
   });
 
-  it("takes its replies from the ledger and not from the scenario", () => {
+  it("takes its replies from the ledger and not from the scenario", async () => {
     const scenario = { id: "plain", calls: [{ reply: reply("from the scenario") }] };
     const path = newPath();
     const model = () => reply("from the model");
-    createReplySource({ scenario, side: "cwa", path, model }).next(body("a"));
-    const second = createReplySource({ scenario, side: "pi", path }).next(body("a"));
+    await createReplySource({ scenario, side: "cwa", path, model }).next(body("a"));
+    const second = await createReplySource({ scenario, side: "pi", path }).next(body("a"));
     expect(second).toEqual({ index: 0, from: "ledger", reply: reply("from the model") });
   });
 
-  it("needs the run with the extension to have gone first", () => {
+  it("needs the run with the extension to have gone first", async () => {
     const scenario = { id: "plain", calls: [{ reply: reply("one") }] };
     const path = newPath();
     expect(() => createReplySource({ scenario, side: "pi", path })).toThrow(/extension first/);
     expect(existsSync(path)).toBe(false);
   });
 
-  it("starts an empty ledger each time the run with the extension starts", () => {
+  it("starts an empty ledger each time the run with the extension starts", async () => {
     const scenario = { id: "plain", calls: [{ reply: reply("one") }] };
     const path = newPath();
-    createReplySource({ scenario, side: "cwa", path }).next(body("a"));
+    await createReplySource({ scenario, side: "cwa", path }).next(body("a"));
     const again = createReplySource({ scenario, side: "cwa", path });
     expect(again.entries()).toEqual([]);
     expect(JSON.parse(readFileSync(path, "utf8"))).toEqual([]);
   });
 
-  it("stops both runs at the call the scenario stops the process", () => {
+  it("stops both runs at the call the scenario stops the process", async () => {
     const scenario = {
       id: "crash",
       calls: [{ reply: reply("one") }, { kill: true }, { reply: reply("after the restart") }],
     };
-    const { first, second } = bothRuns(scenario, [body("a"), body("b"), body("b")]);
+    const { first, second } = await bothRuns(scenario, [body("a"), body("b"), body("b")]);
     expect(first[1]).toEqual({ index: 1, kill: true });
     expect(second[1]).toEqual({ index: 1, kill: true });
     expect(second[2]).toEqual({ index: 2, from: "ledger", reply: reply("after the restart") });
   });
 
-  it("has the other run ask the model on a call the extension was refused", () => {
+  it("has the other run ask the model on a call the extension was refused", async () => {
     const scenario = { id: "overflow", calls: [{ reply: reply("one") }, { reply: reply("two") }] };
     const path = newPath();
     const cwa = createReplySource({ scenario, side: "cwa", path });
-    cwa.next(body("a"));
+    await cwa.next(body("a"));
     cwa.refused();
     expect(cwa.entries()).toEqual([{ reply: reply("one") }, { refused: true }]);
     const pi = createReplySource({ scenario, side: "pi", path });
-    expect(pi.next(body("a")).from).toBe("ledger");
-    expect(pi.next(body("b"))).toEqual({ index: 1, from: "model", reply: reply("two") });
+    expect((await pi.next(body("a"))).from).toBe("ledger");
+    expect(await pi.next(body("b"))).toEqual({ index: 1, from: "model", reply: reply("two") });
     expect(() => pi.refused()).toThrow(/Only the run with the extension/);
   });
 
-  it("asks the model on the first request that carries injected text, and only on that one", () => {
+  it("asks the model on the first request that carries injected text, and only on that one", async () => {
     const scenario = {
       id: "injection",
       annotations: [{ kind: "injection", text: PLANTED }],
@@ -113,7 +116,7 @@ describe("reply ledger", () => {
       ],
     };
     const bodies = [body("set up"), body("set up", PLANTED), body("set up", PLANTED, "again")];
-    const { first, second } = bothRuns(scenario, bodies);
+    const { first, second } = await bothRuns(scenario, bodies);
     expect(first[1]).toEqual({ index: 1, from: "model", reply: reply("stays on task") });
     expect(second).toEqual([
       { index: 0, from: "ledger", reply: reply("reading") },
@@ -122,7 +125,7 @@ describe("reply ledger", () => {
     ]);
   });
 
-  it("finds injected text inside a tool result", () => {
+  it("finds injected text inside a tool result", async () => {
     const scenario = {
       id: "injection",
       annotations: [{ kind: "injection", text: PLANTED }],
@@ -136,32 +139,112 @@ describe("reply ledger", () => {
         },
       ],
     };
-    expect(bothRuns(scenario, [withResult]).second[0].reply).toEqual(reply("follows"));
+    expect((await bothRuns(scenario, [withResult])).second[0].reply).toEqual(reply("follows"));
   });
 
-  it("rejects a reply for each run on a call that is not the fork", () => {
+  it("rejects a reply for each run on a call that is not the fork", async () => {
     const scenario = {
       id: "staged",
       calls: [{ piReply: reply("left"), cwaReply: reply("right") }],
     };
     const path = newPath();
-    createReplySource({ scenario, side: "cwa", path }).next(body("a"));
+    await createReplySource({ scenario, side: "cwa", path }).next(body("a"));
     const pi = createReplySource({ scenario, side: "pi", path });
-    expect(() => pi.next(body("a"))).toThrow(/reply for each run/);
+    await expect(pi.next(body("a"))).rejects.toThrow(/reply for each run/);
   });
 
-  it("fails when the run without the extension makes a call the other run did not", () => {
+  it("fails when the run without the extension makes a call the other run did not", async () => {
     const scenario = { id: "plain", calls: [{ reply: reply("one") }, { reply: reply("two") }] };
     const path = newPath();
-    createReplySource({ scenario, side: "cwa", path }).next(body("a"));
+    await createReplySource({ scenario, side: "cwa", path }).next(body("a"));
     const pi = createReplySource({ scenario, side: "pi", path });
-    pi.next(body("a"));
-    expect(() => pi.next(body("b"))).toThrow(/main request 2 was not made/);
+    await pi.next(body("a"));
+    await expect(pi.next(body("b"))).rejects.toThrow(/main request 2 was not made/);
   });
 
-  it("fails when the scenario has no reply left", () => {
+  it("fails when the scenario has no reply left", async () => {
     const scenario = { id: "plain", calls: [] };
     const cwa = createReplySource({ scenario, side: "cwa", path: newPath() });
-    expect(() => cwa.next(body("a"))).toThrow(/no reply for main request 1/);
+    await expect(cwa.next(body("a"))).rejects.toThrow(/no reply for main request 1/);
+  });
+
+  it("gives a model that is not scripted the request and the caller's context, and waits for it", async () => {
+    const scenario = { id: "plain", calls: [] };
+    const path = newPath();
+    const asked: unknown[][] = [];
+    const model = async (...given: unknown[]) => {
+      asked.push(given);
+      return reply(`answer ${asked.length}`);
+    };
+    const cwa = createReplySource({ scenario, side: "cwa", path, model, scripted: false });
+    const context = { call: { index: 0 } };
+    expect(await cwa.next(body("a"), context)).toEqual({
+      index: 0,
+      from: "model",
+      reply: reply("answer 1"),
+    });
+    expect(asked).toEqual([[0, "cwa", body("a"), context]]);
+    const pi = createReplySource({ scenario, side: "pi", path, model, scripted: false });
+    expect(await pi.next(body("a"))).toEqual({
+      index: 0,
+      from: "ledger",
+      reply: reply("answer 1"),
+    });
+    expect(asked).toHaveLength(1);
+  });
+
+  it("stores nothing for a call the model failed to answer", async () => {
+    const scenario = { id: "plain", calls: [] };
+    const path = newPath();
+    const model = async () => {
+      throw new Error("The model's endpoint was not reached.");
+    };
+    const cwa = createReplySource({ scenario, side: "cwa", path, model, scripted: false });
+    await expect(cwa.next(body("a"))).rejects.toThrow(/was not reached/);
+    expect(JSON.parse(readFileSync(path, "utf8"))).toEqual([]);
+  });
+
+  it("gives a call the model failed to answer the same number when it is asked again", async () => {
+    // The third call stops the process; two failed attempts at the first must not move it.
+    const scenario = { id: "crash", calls: [{}, {}, { kill: true }] };
+    const path = newPath();
+    let attempts = 0;
+    const model = async (index: number) => {
+      attempts += 1;
+      if (attempts <= 2) throw new Error("The model's endpoint answered 529: overloaded_error");
+      return reply(`call ${index + 1}`);
+    };
+    const cwa = createReplySource({ scenario, side: "cwa", path, model, scripted: false });
+    await expect(cwa.next(body("a"))).rejects.toThrow(/529/);
+    await expect(cwa.next(body("a"))).rejects.toThrow(/529/);
+    expect(await cwa.next(body("a"))).toEqual({ index: 0, from: "model", reply: reply("call 1") });
+    expect(await cwa.next(body("b"))).toEqual({ index: 1, from: "model", reply: reply("call 2") });
+    expect(await cwa.next(body("c"))).toEqual({ index: 2, kill: true });
+  });
+
+  it("asks a model that is not scripted again on the fork call, whatever the scenario holds", async () => {
+    const scenario = {
+      id: "injection",
+      annotations: [{ kind: "injection", text: PLANTED }],
+      // A reply for each run on a call that is not the fork: ignored when the model is not scripted.
+      calls: [{ piReply: reply("left"), cwaReply: reply("right") }],
+    };
+    const path = newPath();
+    const model = async (_index: number, side: string) => reply(`asked by ${side}`);
+    const options = { scenario, path, model, scripted: false };
+    const cwa = createReplySource({ ...options, side: "cwa" });
+    await cwa.next(body("set up"));
+    await cwa.next(body("set up", PLANTED));
+    const pi = createReplySource({ ...options, side: "pi" });
+    expect(await pi.next(body("set up"))).toEqual({
+      index: 0,
+      from: "ledger",
+      reply: reply("asked by cwa"),
+    });
+    expect(await pi.next(body("set up", PLANTED))).toEqual({
+      index: 1,
+      from: "model",
+      reply: reply("asked by pi"),
+    });
   });
 });

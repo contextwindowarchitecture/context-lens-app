@@ -1,6 +1,51 @@
 // Helpers shared by the two Pi runners.
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { createReplySource } from "../ledger.mjs";
+import { createForwarder, forwarderFromEnv } from "../model-forwarder.mjs";
+import { assertNothingPrivate } from "../private.mjs";
+
+/**
+ * Where a run's replies come from.
+ *
+ * `replies` answers main requests (see ledger.mjs) and `summary(body, call, request)` answers a
+ * request to summarize older messages. With `mode` `--model` both ask the endpoint the
+ * environment names (see model-forwarder.mjs), and each request's record gets an `upstream` entry
+ * with what the endpoint answered. A request that holds the user's name, the home folder, the host
+ * name or a secret from the environment is not sent. Otherwise the scenario's scripted replies
+ * are used.
+ */
+export function replySources({ scenario, side, work, mode }) {
+  const path = join(work, "replies.json");
+  if (mode !== "--model") {
+    return {
+      replies: createReplySource({ scenario, side, path }),
+      summary: () => ({ text: scenario.compactionSummary }),
+    };
+  }
+  const forwarder = createForwarder(forwarderFromEnv());
+  const ask = async (body, call, request) => {
+    try {
+      assertNothingPrivate(JSON.stringify(body), [], "A request to the model");
+      const { reply, upstream } = await forwarder.ask(body, request);
+      call.upstream = upstream;
+      return reply;
+    } catch (error) {
+      call.upstream = error.upstream ?? { sent: false };
+      throw error;
+    }
+  };
+  return {
+    replies: createReplySource({
+      scenario,
+      side,
+      path,
+      scripted: false,
+      model: (_index, _side, body, { call, request }) => ask(body, call, request),
+    }),
+    summary: ask,
+  };
+}
 
 /** Writes the scenario's repository: a map of relative path to file text. */
 export function writeRepo(root, files) {

@@ -3,11 +3,13 @@
 // titles, summary and annotations.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { hostname, userInfo } from "node:os";
 import { join } from "node:path";
 import { assembleWithAll } from "./assemblers.mjs";
 import { blocksFromRequest, replayAgainst } from "./blocks.mjs";
 import { providerRequest } from "./cwa/snapshot.mjs";
+import { assertNothingPrivate } from "./private.mjs";
+
+export { assertNothingPrivate };
 
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
@@ -83,26 +85,6 @@ function faultsFrom({ scenario, left, pi, cwa, journal }) {
 
 const rejection = (call, window) =>
   `The model's server rejected a request of ${call.inputTokens.toLocaleString("en-US")} tokens: its context window is ${window.toLocaleString("en-US")}.`;
-
-/** Fails when a run file's text holds anything that identifies the machine it was recorded on. */
-export function assertNothingPrivate(text, extra = []) {
-  const user = userInfo();
-  const host = hostname();
-  const needles = [user.username, user.homedir, host, host.split(".")[0], ...extra].filter(
-    (needle) => typeof needle === "string" && needle.length >= 3,
-  );
-  for (const [name, value] of Object.entries(process.env)) {
-    if (/KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL/i.test(name) && value && value.length >= 8)
-      needles.push(value);
-  }
-  for (const needle of needles) {
-    if (text.includes(needle)) {
-      throw new Error(
-        `The recording contains a private value (${needle.length} characters, starting "${needle.slice(0, 2)}…").`,
-      );
-    }
-  }
-}
 
 /**
  * `work` is the scenario's work folder, holding `pi.capture.json`, `cwa.capture.json` and

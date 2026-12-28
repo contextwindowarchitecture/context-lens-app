@@ -21,10 +21,18 @@ export function scriptedModel(scenario) {
  * Decides the answer to each main request of one run.
  *
  * `side` is `cwa` for the run that asks the model and fills the ledger, `pi` for the run that
- * reads it. `path` is the ledger's file; the two runs are separate processes. `model(index, side)`
- * returns the model's reply to a call.
+ * reads it. `path` is the ledger's file; the two runs are separate processes.
+ * `model(index, side, body, context)` returns the model's reply to a call, or a promise of it;
+ * `context` is whatever the caller gave `next`. `scripted` is false for a model whose replies the
+ * scenario does not hold.
  */
-export function createReplySource({ scenario, side, path, model = scriptedModel(scenario) }) {
+export function createReplySource({
+  scenario,
+  side,
+  path,
+  model = scriptedModel(scenario),
+  scripted = true,
+}) {
   const leads = side === "cwa";
   if (!leads && !existsSync(path)) {
     throw new Error(
@@ -52,13 +60,23 @@ export function createReplySource({ scenario, side, path, model = scriptedModel(
     return forked;
   }
 
+  /** Asks the model. A call it fails to answer keeps its number: the next request is that call again. */
+  async function ask(index, body, context) {
+    try {
+      return await model(index, side, body, context);
+    } catch (error) {
+      position = index;
+      throw error;
+    }
+  }
+
   return {
     /**
-     * The answer to the next main request: `{ index, kill: true }` where the scenario stops the
-     * process, otherwise `{ index, from, reply }` with `from` naming who gave the reply to this
-     * run, `model` or `ledger`.
+     * Resolves with the answer to the next main request: `{ index, kill: true }` where the
+     * scenario stops the process, otherwise `{ index, from, reply }` with `from` naming who gave
+     * the reply to this run, `model` or `ledger`.
      */
-    next(body) {
+    async next(body, context) {
       const index = position;
       position += 1;
       const step = scenario.calls[index];
@@ -67,7 +85,7 @@ export function createReplySource({ scenario, side, path, model = scriptedModel(
           store({ kill: true });
           return { index, kill: true };
         }
-        const reply = model(index, side);
+        const reply = await ask(index, body, context);
         store({ reply });
         return { index, from: "model", reply };
       }
@@ -79,8 +97,8 @@ export function createReplySource({ scenario, side, path, model = scriptedModel(
       }
       if (entry.kill) return { index, kill: true };
       if (entry.refused || forksAt(body))
-        return { index, from: "model", reply: model(index, side) };
-      if (step?.piReply !== undefined || step?.cwaReply !== undefined) {
+        return { index, from: "model", reply: await ask(index, body, context) };
+      if (scripted && (step?.piReply !== undefined || step?.cwaReply !== undefined)) {
         throw new Error(
           `${scenario.id}: call ${index + 1} has a reply for each run, and its request is not the first to carry injected text.`,
         );

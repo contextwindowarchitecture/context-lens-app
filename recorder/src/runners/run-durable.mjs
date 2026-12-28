@@ -3,16 +3,17 @@
 //
 // The scripted model lives in this process, so it outlives the Pi process it serves.
 //
-// Usage: node run-durable.mjs <scenario module> <pi|cwa> <work folder>
+// Usage: node run-durable.mjs <scenario module> <pi|cwa> <work folder> [--model]
+//
+// With `--model` the replies come from the endpoint the environment names, not from the scenario.
 import { fork } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { createReplySource } from "../ledger.mjs";
 import { startScriptedServer } from "../scripted-server.mjs";
-import { installedPackage, isSummaryRequest, writeRepo } from "./shared.mjs";
+import { installedPackage, isSummaryRequest, replySources, writeRepo } from "./shared.mjs";
 
-const [scenarioPath, side, work] = process.argv.slice(2);
+const [scenarioPath, side, work, replyMode] = process.argv.slice(2);
 const scenario = (await import(pathToFileURL(scenarioPath).href)).default;
 const worker = join(dirname(fileURLToPath(import.meta.url)), "durable-worker.mjs");
 
@@ -29,18 +30,18 @@ const kills = [];
 // Tool calls the gate did not let run; the worker reports each one.
 const blocked = [];
 // Which reply each main request gets, and where the process is stopped: see ledger.mjs.
-const replies = createReplySource({ scenario, side, path: join(work, "replies.json") });
+const { replies, summary } = replySources({ scenario, side, work, mode: replyMode });
 const server = await startScriptedServer({
   windows: Object.fromEntries(
     Object.entries(scenario.models).map(([id, limits]) => [id, limits.contextWindow]),
   ),
-  reply(body, call) {
+  async reply(body, call, request) {
     if (isSummaryRequest(body)) {
       call.kind = "summary";
-      return { text: scenario.compactionSummary };
+      return summary(body, call, request);
     }
     call.kind = "main";
-    const answer = replies.next(body);
+    const answer = await replies.next(body, { call, request });
     call.step = answer.index;
     if (answer.kill) {
       // The request has arrived, so with the extension its snapshot is already stored. The

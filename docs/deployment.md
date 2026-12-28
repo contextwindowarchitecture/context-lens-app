@@ -49,13 +49,14 @@ The kustomization names the image `quay.io/contextwindowarchitecture/context-len
 
 `.github/workflows/release.yml` runs when a tag of the form `v1.2.3` is pushed. It stops at the first step that fails, and nothing is pushed before the tests pass.
 
-| Step           | What it does                                                                                                                                   |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Check the tag  | Fails unless the tag has the form `v1.2.3`, the tagged commit is on `main`, and `deploy/base` at that commit names the image with the same tag |
-| Registry       | Logs in to Quay with the repository secrets and fails when the tag is in the registry already. A release tag is pushed once.                   |
-| Build and test | Builds the image from the tagged commit, starts it as OpenShift runs it, and runs the recorded suite against the container                     |
-| Push           | Pushes the image as `:<tag>`, copies it to `:latest` inside the registry, and checks that both have the same digest                            |
-| GitHub Release | Creates the release for the tag with generated notes and the image's digest                                                                    |
+| Step           | What it does                                                                                                                                                                                                                                                                                   |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Check the tag  | Fails unless the tag has the form `v1.2.3`, the tagged commit is on `main`, and `deploy/base` at that commit names the image with the same tag                                                                                                                                                 |
+| Registry       | Logs in to Quay with the repository secrets and fails when the tag is in the registry already. A release tag is pushed once.                                                                                                                                                                   |
+| Commits        | Writes the release's commit list before anything is built or pushed, so a failure there leaves no image behind                                                                                                                                                                                 |
+| Build and test | Builds the image from the tagged commit, starts it as OpenShift runs it, and runs the recorded suite against the container                                                                                                                                                                     |
+| Push           | Pushes the image as `:<tag>`, copies it to `:latest` inside the registry, and checks that both have the same digest                                                                                                                                                                            |
+| GitHub Release | Creates the release for the tag. Its notes give the image's digest, then every commit since the previous version tag (the whole history for a first release; `scripts/release-notes.mjs` writes the list, at most 200 commits), then GitHub's generated notes, which list merged pull requests |
 
 The workflow needs two repository secrets for an account that can write to the image repository, such as a Quay robot account with write permission on this one repository. Each command asks for the value:
 

@@ -2,8 +2,9 @@ name: Release
 
 # Runs when a version tag such as v1.0.0 is pushed. Builds the image from the tagged commit,
 # tests it, pushes it under that tag, moves the tag "latest" to the same image, and creates
-# the GitHub Release. Needs the repository secrets QUAY_USERNAME and QUAY_PASSWORD: an account
-# that can write to the image repository.
+# the GitHub Release, whose notes list the commits since the previous version tag. Needs the
+# repository secrets QUAY_USERNAME and QUAY_PASSWORD: an account that can write to the image
+# repository.
 on:
   push:
     tags: ["v*.*.*"]
@@ -28,7 +29,8 @@ jobs:
       # Creates the GitHub Release.
       contents: write
     steps:
-      # The full history, to tell whether the tagged commit is on main.
+      # The full history and every tag, to tell whether the tagged commit is on main and which
+      # commits the release holds.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -84,6 +86,12 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # Written before anything is pushed, so a failure here leaves no image behind.
+      - name: List the commits of the release
+        run: |
+          node scripts/release-notes.mjs "$GITHUB_SHA" > "$RUNNER_TEMP/commits.md"
+          cat "$RUNNER_TEMP/commits.md"
+
       # The image build runs the production build, which fails on a run file that is not recorded.
       - name: Build the image
         run: podman build -f deploy/Containerfile -t "$IMAGE:$TAG" .
@@ -129,8 +137,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           digest="$(cat "$RUNNER_TEMP/image.digest")"
+          {
+            echo "Image: \`$IMAGE:$TAG\`, digest \`$digest\`."
+            echo
+            cat "$RUNNER_TEMP/commits.md"
+          } > "$RUNNER_TEMP/notes.md"
+          # GitHub's generated notes, which list merged pull requests, follow these.
           gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes \
-            --notes "Image: \`$IMAGE:$TAG\`, digest \`$digest\`."
+            --notes "$(cat "$RUNNER_TEMP/notes.md")"
           {
             echo "### Released $TAG"
             echo

@@ -11,10 +11,12 @@
 //
 // There is no other way to run a command here: a container that cannot start is an error.
 import { spawn as nodeSpawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -32,13 +34,16 @@ export const HOSTNAME = "sandbox";
 /**
  * `seconds` is a command's time limit when the call names none; `maxSeconds` is the most a call
  * may name. `fileBytes` is the largest file a command may write: the repository is on the host's
- * disk, and a command that writes without end is stopped there.
+ * disk, and a command that writes without end is stopped there. `outputBytes` is the most output
+ * a command may print: Pi keeps a command's whole output in a file on the host, so a command over
+ * the limit is stopped.
  */
 export const LIMITS = {
   memory: "1g",
   pids: 256,
   cpus: 2,
   fileBytes: 16 * 1024 * 1024,
+  outputBytes: 4 * 1024 * 1024,
   seconds: 120,
   maxSeconds: 600,
 };
@@ -52,6 +57,8 @@ export const ENVIRONMENT = {
 // Seconds the container may outlive the host's own time limit before it stops itself. This is
 // what ends a command whose Pi process was stopped.
 const GRACE = 10;
+// What a command's output ends with when the command was stopped at the output limit.
+const OUTPUT_NOTE = `\n[Stopped: the command printed more than ${LIMITS.outputBytes / 1024 / 1024} MiB.]\n`;
 
 /** True for `path` equal to `root` or below it, by the text of the two paths. */
 function within(root, path) {
@@ -93,6 +100,29 @@ export function containerArgs({ image, name, label, source, repo, cwd, seconds, 
     image,
     ...(typeof command === "string" ? ["bash", "-c", command] : command),
   ];
+}
+
+// Prints one line for each regular file below the current folder: its SHA-256 and its path.
+const LISTING = "find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum";
+
+/** What `LISTING` prints for `folder` when the container sees the files the host has. */
+function listing(folder) {
+  const lines = [];
+  const walk = (at, prefix) => {
+    for (const entry of readdirSync(at, { withFileTypes: true })) {
+      const path = `${prefix}/${entry.name}`;
+      if (entry.isDirectory()) walk(join(at, entry.name), path);
+      else if (entry.isFile()) {
+        const hash = createHash("sha256").update(readFileSync(join(at, entry.name)));
+        lines.push([path, `${hash.digest("hex")}  ${path}\n`]);
+      }
+    }
+  };
+  walk(folder, ".");
+  return lines
+    .sort(([a], [b]) => Buffer.compare(Buffer.from(a), Buffer.from(b)))
+    .map(([, line]) => line)
+    .join("");
 }
 
 /** Runs the container tool to its end. Resolves with its exit code and output; never rejects. */
@@ -167,6 +197,30 @@ export function createSandbox({ repo, run, image = IMAGE, spawn = nodeSpawn, env
     remove(name) {
       return tool(spawn, toolEnv, ["rm", "--force", "--ignore", "--time=0", name]);
     },
+    /**
+     * Waits until a command in the container sees the repository's files as the host has them,
+     * and resolves with the number of tries. The machine's file share shows a path that the host
+     * deleted and wrote again as missing for some seconds. Rejects after `seconds`.
+     */
+    settle({ seconds = 30, pause = 500 } = {}) {
+      return this.lock(async () => {
+        const expected = listing(source);
+        const until = Date.now() + seconds * 1000;
+        for (let tries = 1; ; tries += 1) {
+          const run = this.container(LISTING, { timeout: 30 });
+          const seen = await tool(spawn, toolEnv, run.argv);
+          if (seen.code === 0 && seen.output === expected) return tries;
+          if (seen.code === null || Date.now() >= until) {
+            const said =
+              seen.code === 0 ? "it lists other files" : seen.output.trim().split("\n")[0];
+            throw new Error(
+              `The container does not see the repository as the host has it: ${said}`,
+            );
+          }
+          await new Promise((wake) => setTimeout(wake, pause));
+        }
+      });
+    },
     /** Removes every container this run left, for example after its Pi process was stopped. */
     async removeAll() {
       const listed = await tool(spawn, toolEnv, [
@@ -193,8 +247,10 @@ export function createSandbox({ repo, run, image = IMAGE, spawn = nodeSpawn, env
  * The command runner of the Pi coding agent's `bash` tool, in the sandbox.
  *
  * Follows the tool's contract: resolves with the exit code, rejects with `timeout:<seconds>` at
- * the time limit and with `aborted` when the call is cancelled. `onRun` gets one entry for each
- * command: `{ command, exitCode, ended, seconds }`.
+ * the time limit and with `aborted` when the call is cancelled. A command over the output limit
+ * is stopped and resolves with the exit code of a stopped command; its output ends with a note.
+ * `onRun` gets one entry for each command: `{ command, exitCode, ended, seconds }`, where `ended`
+ * is null, `timeout`, `aborted` or `output`.
  */
 export function bashOperations(sandbox, { onRun } = {}) {
   const exec = (command, cwd, { onData, signal, timeout } = {}) =>
@@ -236,8 +292,18 @@ export function bashOperations(sandbox, { onRun } = {}) {
         return;
       }
       signal?.addEventListener("abort", onAbort, { once: true });
-      child.stdout?.on("data", (chunk) => onData?.(chunk));
-      child.stderr?.on("data", (chunk) => onData?.(chunk));
+      // Output passes until the limit; what comes after the limit is dropped.
+      let bytes = 0;
+      const forward = (chunk) => {
+        if (bytes > LIMITS.outputBytes) return;
+        bytes += chunk.length;
+        if (bytes > LIMITS.outputBytes) {
+          end("output");
+          onData?.(Buffer.from(OUTPUT_NOTE));
+        } else onData?.(chunk);
+      };
+      child.stdout?.on("data", forward);
+      child.stderr?.on("data", forward);
       child.once("error", (error) => finish(null, error));
       child.once("close", (code) => {
         if (ended === "aborted") finish(null, new Error("aborted"));
@@ -262,6 +328,18 @@ export function containedEnvironment(Base, { sandbox, inside, refuse, onRun }) {
       return sandbox.lock(async () => {
         const run = sandbox.container(command, { cwd: options?.cwd, timeout: options?.timeout });
         const started = Date.now();
+        // The base class keeps the whole output in a file on the host. A command over the output
+        // limit loses its container, which ends the tool's process and the output with it.
+        let bytes = 0;
+        let stopped;
+        const onOutput = (text, ...rest) => {
+          if (bytes > LIMITS.outputBytes) return;
+          bytes += Buffer.byteLength(text);
+          if (bytes > LIMITS.outputBytes) {
+            stopped = sandbox.remove(run.name);
+            options?.onOutput?.(OUTPUT_NOTE, ...rest);
+          } else options?.onOutput?.(text, ...rest);
+        };
         // The base class starts the tool as a program with its arguments, without a shell, and
         // keeps its handling of output, the time limit and a cancelled call.
         const result = await super.exec(
@@ -272,15 +350,17 @@ export function containedEnvironment(Base, { sandbox, inside, refuse, onRun }) {
             env: sandbox.env,
             inheritEnv: false,
             timeout: run.seconds,
+            onOutput,
           },
           context,
         );
+        await stopped;
         // The base class stops the tool's process, which leaves the container running.
         if (!result.ok) await sandbox.remove(run.name);
         onRun?.({
           command: typeof command === "string" ? command : command.join(" "),
           exitCode: result.ok ? result.value.exitCode : null,
-          ended: result.ok ? null : result.error.code,
+          ended: result.ok ? (stopped ? "output" : null) : result.error.code,
           seconds: (Date.now() - started) / 1000,
         });
         return result;
@@ -419,6 +499,29 @@ export async function selfTest({ folder, image = IMAGE, spawn = nodeSpawn, env =
       "Stopping a command over its time limit took over 15 seconds.",
     );
     expect((await sandbox.removeAll()) === 0, "A stopped command left its container.");
+
+    // The output limit: the command is stopped and what it printed after the limit is dropped.
+    let printed = 0;
+    let flood = "did not end";
+    try {
+      await operations.exec("yes", repo, {
+        onData: (chunk) => {
+          printed += chunk.length;
+        },
+        timeout: 30,
+      });
+      flood = "ended";
+    } catch (error) {
+      flood = error.message;
+    }
+    expect(
+      flood === "ended" && printed <= LIMITS.outputBytes + OUTPUT_NOTE.length,
+      `A command that prints without end was not stopped at the output limit (${flood}, ${printed} bytes).`,
+    );
+    expect(
+      (await sandbox.removeAll()) === 0,
+      "A command stopped for its output left its container.",
+    );
     return wrong;
   } finally {
     rmSync(base, { recursive: true, force: true });

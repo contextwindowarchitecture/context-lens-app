@@ -43,6 +43,8 @@ writeRepo(cwd, scenario.repo);
 // A model that is not scripted writes its own commands; they run in a container.
 const sandbox =
   replyMode === "--model" ? createSandbox({ repo: cwd, run: `${scenario.id}-${side}` }) : null;
+// The repository was just written again; a command must not start on the folder as it was.
+if (sandbox) await sandbox.settle();
 const gate = { allow: scenario.allow, cwd, contained: sandbox !== null };
 
 // The scripted model. The run with the extension takes the scenario's replies in order and

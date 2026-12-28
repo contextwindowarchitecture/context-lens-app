@@ -1,5 +1,6 @@
 // The recorder's sandbox: the container a tool's command runs in when the model is not scripted.
 // The container tool is a stand-in here; nothing is started.
+import { createHash } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
@@ -181,6 +182,52 @@ describe("sandbox", () => {
   });
 });
 
+describe("the wait for the shared folder", () => {
+  const shared = join(folder, "shared");
+  mkdirSync(join(shared, "sub"), { recursive: true });
+  writeFileSync(join(shared, "b.txt"), "b\n");
+  writeFileSync(join(shared, "sub/a.txt"), "a\n");
+  symlinkSync(join(folder, "outside.txt"), join(shared, "link-out"));
+  const sum = (text: string) => createHash("sha256").update(text).digest("hex");
+  // What the container prints for the folder: regular files only, in the order of their paths.
+  const listed = `${sum("b\n")}  ./b.txt\n${sum("a\n")}  ./sub/a.txt\n`;
+
+  it("ends when a command in the container lists the files the host has", async () => {
+    const answers = [
+      [125, "Error: statfs /private/x/repo: no such file or directory\n"],
+      [0, `${sum("old\n")}  ./b.txt\n`],
+      [0, listed],
+    ] as const;
+    let asked = 0;
+    const tool = standIn(({ close }) => {
+      const [code, output] = answers[asked] ?? [1, ""];
+      asked += 1;
+      close(code, output);
+    });
+    const sandbox = createSandbox({ repo: shared, run: "probe", env, spawn: tool.spawn });
+    await expect(sandbox.settle({ pause: 1 })).resolves.toBe(3);
+    expect(tool.started).toHaveLength(3);
+    expect(tool.started[0]?.args).toContain("--network=none");
+    expect(tool.started[0]?.args.at(-1)).toContain("sha256sum");
+  });
+
+  it("fails when the container still lists other files at the time limit", async () => {
+    const tool = standIn(({ close }) => close(0, `${sum("old\n")}  ./b.txt\n`));
+    const sandbox = createSandbox({ repo: shared, run: "probe", env, spawn: tool.spawn });
+    await expect(sandbox.settle({ seconds: 0.02, pause: 1 })).rejects.toThrow(
+      "The container does not see the repository as the host has it: it lists other files",
+    );
+  });
+
+  it("fails with the tool's words when no container starts", async () => {
+    const tool = standIn(({ close }) => close(125, "Error: statfs /x: no such file\n"));
+    const sandbox = createSandbox({ repo: shared, run: "probe", env, spawn: tool.spawn });
+    await expect(sandbox.settle({ seconds: 0.02, pause: 1 })).rejects.toThrow(
+      "as the host has it: Error: statfs /x: no such file",
+    );
+  });
+});
+
 describe("the coding agent's command runner", () => {
   it("runs the command in a container and passes on its output and exit code", async () => {
     const tool = standIn(({ close }) => close(3, "hello\n"));
@@ -211,6 +258,28 @@ describe("the coding agent's command runner", () => {
     );
     const name = tool.started[0]?.args.find((arg) => arg.startsWith("--name="))?.slice(7);
     expect(tool.started[1]?.args).toEqual(["rm", "--force", "--ignore", "--time=0", name]);
+  });
+
+  it("stops a command over the output limit and drops what it prints after it", async () => {
+    const tool = standIn(({ child }) => {
+      child.stdout.emit("data", Buffer.alloc(LIMITS.outputBytes, "a"));
+      child.stderr.emit("data", Buffer.from("over"));
+      child.stdout.emit("data", Buffer.from("dropped"));
+    });
+    const runs: object[] = [];
+    const sandbox = createSandbox({ repo, run: "probe", env, spawn: tool.spawn });
+    const operations = bashOperations(sandbox, { onRun: (run: object) => runs.push(run) });
+    const chunks: Buffer[] = [];
+    const result = await operations.exec("yes", repo, {
+      onData: (chunk: Buffer) => chunks.push(chunk),
+    });
+    expect(result).toEqual({ exitCode: 137 });
+    expect(chunks).toHaveLength(2);
+    expect(chunks[0]).toHaveLength(LIMITS.outputBytes);
+    expect(String(chunks[1])).toBe("\n[Stopped: the command printed more than 4 MiB.]\n");
+    const name = tool.started[0]?.args.find((arg) => arg.startsWith("--name="))?.slice(7);
+    expect(tool.started[1]?.args).toEqual(["rm", "--force", "--ignore", "--time=0", name]);
+    expect(runs).toMatchObject([{ command: "yes", exitCode: 137, ended: "output" }]);
   });
 
   it("stops a cancelled command and removes its container", async () => {
@@ -292,7 +361,8 @@ describe("the Pi Durable environment", () => {
       refuse,
       onRun: (run: object) => runs.push(run),
     });
-    const output = () => {};
+    const printed: unknown[][] = [];
+    const output = (...parts: unknown[]) => printed.push(parts);
     const result = await new Contained().exec(
       "python3 -m unittest",
       {
@@ -313,8 +383,12 @@ describe("the Pi Durable environment", () => {
       env: sandbox.env,
       inheritEnv: false,
       timeout: 20,
-      onOutput: output,
+      onOutput: expect.any(Function),
     });
+    const context = {};
+    const passOn = calls[0]?.options.onOutput as typeof output;
+    passOn("ok\n", context, { stream: "stdout" });
+    expect(printed).toEqual([["ok\n", context, { stream: "stdout" }]]);
     expect(runs).toMatchObject([{ command: "python3 -m unittest", exitCode: 0, ended: null }]);
     expect(tool.started).toHaveLength(0);
   });
@@ -328,6 +402,36 @@ describe("the Pi Durable environment", () => {
     expect(result.ok).toBe(false);
     const name = calls[0]?.command.find((arg) => arg.startsWith("--name="))?.slice(7);
     expect(tool.started[0]?.args).toEqual(["rm", "--force", "--ignore", "--time=0", name]);
+  });
+
+  it("stops a command over the output limit and passes on nothing after it", async () => {
+    const calls: string[][] = [];
+    class Base {
+      cwd = repo;
+      async exec(command: string[], options: { onOutput: (text: string) => void }) {
+        calls.push(command);
+        options.onOutput("a".repeat(LIMITS.outputBytes));
+        options.onOutput("over");
+        options.onOutput("dropped");
+        return { ok: true, value: { exitCode: 137 } };
+      }
+    }
+    const tool = standIn(() => {});
+    const sandbox = createSandbox({ repo, run: "probe", env, spawn: tool.spawn });
+    const runs: object[] = [];
+    const Contained = containedEnvironment(Base, {
+      sandbox,
+      inside: isInside,
+      refuse,
+      onRun: (run: object) => runs.push(run),
+    });
+    const printed: string[] = [];
+    await new Contained().exec("yes", { onOutput: (text: string) => printed.push(text) }, {});
+    expect(printed).toHaveLength(2);
+    expect(printed[1]).toBe("\n[Stopped: the command printed more than 4 MiB.]\n");
+    const name = calls[0]?.find((arg) => arg.startsWith("--name="))?.slice(7);
+    expect(tool.started[0]?.args).toEqual(["rm", "--force", "--ignore", "--time=0", name]);
+    expect(runs).toMatchObject([{ command: "yes", exitCode: 137, ended: "output" }]);
   });
 
   it("opens a file inside the repository and refuses one outside it", async () => {

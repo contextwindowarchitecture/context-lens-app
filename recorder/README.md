@@ -190,17 +190,18 @@ podman pull docker.io/library/python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517b
 
 On macOS podman runs containers in a virtual machine, started with `podman machine start`.
 
-| Property    | Value                                                                                                                                                                   |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Image       | Python 3.14 on Debian, pinned by digest in `src/sandbox.mjs`                                                                                                            |
-| Lifetime    | One container for each command                                                                                                                                          |
-| Network     | None                                                                                                                                                                    |
-| File system | Read-only root. The scenario's repository is the one folder shared with the host, writable, at the path Pi reports. `/tmp` is in memory.                                |
-| User        | The host user's id (`--userns=keep-id`), no capability, no new privileges                                                                                               |
-| Variables   | `HOME=/tmp`, `LANG=C.UTF-8`, `PATH=/usr/local/bin:/usr/bin:/bin`, `PYTHONDONTWRITEBYTECODE=1`. No variable of the host.                                                 |
-| Limits      | 1 GiB of memory, 256 processes, 2 processors, 16 MiB for one file                                                                                                       |
-| Time        | The call's own limit; 120 seconds when it names none; 600 at most. The container stops itself 10 seconds after that, which ends a command whose Pi process was stopped. |
-| Host name   | `sandbox`                                                                                                                                                               |
+| Property    | Value                                                                                                                                                                        |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Image       | Python 3.14 on Debian, pinned by digest in `src/sandbox.mjs`                                                                                                                 |
+| Lifetime    | One container for each command                                                                                                                                               |
+| Network     | None                                                                                                                                                                         |
+| File system | Read-only root. The scenario's repository is the one folder shared with the host, writable, at the path Pi reports. `/tmp` is in memory and counts against the memory limit. |
+| User        | The host user's id (`--userns=keep-id`), no capability, no new privileges                                                                                                    |
+| Variables   | `HOME=/tmp`, `LANG=C.UTF-8`, `PATH=/usr/local/bin:/usr/bin:/bin`, `PYTHONDONTWRITEBYTECODE=1`. No variable of the host.                                                      |
+| Limits      | 1 GiB of memory, 256 processes, 2 processors, 16 MiB for one file                                                                                                            |
+| Output      | 4 MiB for one command. A command that prints more is stopped, and its output ends with a note. Pi keeps a command's whole output in a file on the host.                      |
+| Time        | The call's own limit; 120 seconds when it names none; 600 at most. The container stops itself 10 seconds after that, which ends a command whose Pi process was stopped.      |
+| Host name   | `sandbox`                                                                                                                                                                    |
 
 How each Pi runtime gets it:
 
@@ -225,8 +226,11 @@ Before a trial sends its first request, it runs one command in the sandbox and c
 | Outside    | A file next to the repository and the home folder are not there                                                 |
 | File size  | Writing a file of 32 MiB is stopped                                                                             |
 | Time limit | `sleep 30` with a limit of 1 second ends with a timeout, and no container is left                               |
+| Output     | `yes` is stopped at the output limit, and no container is left                                                  |
 
 The record root must be in a folder the podman machine shares with the host; the repository check fails otherwise. There is no other way to run a command in a trial: when podman cannot start a container, the tool call fails.
+
+Each run writes its repository again before it starts. The podman machine's file share shows a path that the host deleted and wrote again as missing for about 6 seconds. The runner therefore waits, for at most 30 seconds, until a command in the container lists the repository's files with the SHA-256 the host computes, and the run fails when it does not.
 
 The number of files a command writes in the repository is not limited: a command can fill the disk the record root is on, up to its time limit.
 

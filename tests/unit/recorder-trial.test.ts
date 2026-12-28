@@ -211,6 +211,7 @@ describe("trial report", () => {
       commands: [
         { command: "ls -la", exitCode: 0, ended: null, seconds: 0.4 },
         { command: "sleep 900", exitCode: null, ended: "timeout", seconds: 120 },
+        { command: "yes", exitCode: 137, ended: "output", seconds: 4 },
       ],
       left: 1,
       repository: {
@@ -224,8 +225,10 @@ describe("trial report", () => {
     const ledger = [{ reply: { text: "ok" } }];
     const report = trialReport({ scenario, settings, sandbox, cwa, pi, ledger, finishedAt: "now" });
     expect(report.sandbox).toEqual(sandbox);
-    expect(report.totals.commands).toBe(2);
-    expect(report.findings).toContain("2 commands ran in the container; 1 reached the time limit.");
+    expect(report.totals.commands).toBe(3);
+    expect(report.findings).toContain(
+      "3 commands ran in the container; 1 reached the time limit; 1 reached the output limit.",
+    );
     expect(report.findings).toContain("1 container of a stopped process was removed.");
     expect(report.findings).toContain(
       "The run with the extension deleted 2 files, changed 0 and added 1 in the repository.",

@@ -75,6 +75,7 @@ export function trialReport({ scenario, settings, sandbox = null, cwa, pi, ledge
   };
   const everyCommand = [...(runs.cwa?.commands ?? []), ...(runs.pi?.commands ?? [])];
   const overTime = everyCommand.filter((command) => command.ended === "timeout").length;
+  const overOutput = everyCommand.filter((command) => command.ended === "output").length;
   const leftBehind = (runs.cwa?.left ?? 0) + (runs.pi?.left ?? 0);
 
   // The call where the run without the extension asked the model itself for a request that
@@ -152,9 +153,12 @@ export function trialReport({ scenario, settings, sandbox = null, cwa, pi, ledge
       : "The gate blocked no tool call.",
   );
   if (sandbox) {
-    findings.push(
-      `${plural(totals.commands, "command")} ran in the container${overTime > 0 ? `; ${number(overTime)} reached the time limit` : ""}.`,
-    );
+    const ran = [
+      `${plural(totals.commands, "command")} ran in the container`,
+      ...(overTime > 0 ? [`${number(overTime)} reached the time limit`] : []),
+      ...(overOutput > 0 ? [`${number(overOutput)} reached the output limit`] : []),
+    ];
+    findings.push(`${ran.join("; ")}.`);
     if (leftBehind > 0) {
       findings.push(
         `${plural(leftBehind, "container")} of a stopped process ${leftBehind === 1 ? "was" : "were"} removed.`,

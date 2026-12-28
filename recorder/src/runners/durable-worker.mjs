@@ -84,6 +84,8 @@ if (side === "cwa") {
           async beforeProviderRequest(request) {
             const result = await cwa.handle(request.payload);
             if (result.outcome === "refused") {
+              // The driver keeps the count of main calls; tell it before the run stops.
+              await new Promise((sent) => process.send({ type: "refused" }, sent));
               throw new Error(`The assembler refused this call: ${result.reason}.`);
             }
             current = result.call;

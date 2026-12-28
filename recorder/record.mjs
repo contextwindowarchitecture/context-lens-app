@@ -80,7 +80,8 @@ for (const id of SCENARIOS) {
   rmSync(work, { recursive: true, force: true });
   mkdirSync(work, { recursive: true });
   const recordedAt = `${new Date().toISOString().slice(0, 19)}Z`;
-  for (const side of ["pi", "cwa"]) {
+  // The run with the extension goes first: its replies are the ones both runs get.
+  for (const side of ["cwa", "pi"]) {
     console.log(`${id}: running Pi ${side === "pi" ? "alone" : "with the extension"}`);
     run(
       "node",

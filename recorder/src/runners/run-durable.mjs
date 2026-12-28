@@ -8,6 +8,7 @@ import { fork } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { createReplySource } from "../ledger.mjs";
 import { startScriptedServer } from "../scripted-server.mjs";
 import { installedPackage, isSummaryRequest, writeRepo } from "./shared.mjs";
 
@@ -24,8 +25,9 @@ for (const folder of [cwd, join(work, `${side}-state`), join(work, "cwa-state")]
 writeRepo(cwd, scenario.repo);
 
 let child = null;
-let next = 0;
 const kills = [];
+// Which reply each main request gets, and where the process is stopped: see ledger.mjs.
+const replies = createReplySource({ scenario, side, path: join(work, "replies.json") });
 const server = await startScriptedServer({
   windows: Object.fromEntries(
     Object.entries(scenario.models).map(([id, limits]) => [id, limits.contextWindow]),
@@ -36,18 +38,17 @@ const server = await startScriptedServer({
       return { text: scenario.compactionSummary };
     }
     call.kind = "main";
-    const step = scenario.calls[next];
-    if (!step) throw new Error(`The scenario has no reply for main request ${next + 1}.`);
-    call.step = next;
-    next += 1;
-    if (step.kill) {
+    const answer = replies.next(body);
+    call.step = answer.index;
+    if (answer.kill) {
       // The request has arrived, so with the extension its snapshot is already stored. The
       // process is stopped before any answer is written.
       kills.push({ afterCall: call.index, at: new Date().toISOString() });
       child.kill("SIGKILL");
       return new Promise(() => {});
     }
-    return (side === "pi" ? step.piReply : step.cwaReply) ?? step.reply;
+    call.from = answer.from;
+    return answer.reply;
   },
 });
 
@@ -55,6 +56,10 @@ const server = await startScriptedServer({
 function runWorker(mode) {
   return new Promise((resolve, reject) => {
     child = fork(worker, [scenarioPath, side, work, server.url, mode], { stdio: "inherit" });
+    // The extension runs in the worker; a call it refuses never reaches the server.
+    child.on("message", (message) => {
+      if (message?.type === "refused") replies.refused();
+    });
     child.once("exit", (code, signal) => {
       if (signal === "SIGKILL" || code === 0) resolve(signal);
       else

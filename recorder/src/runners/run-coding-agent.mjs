@@ -13,6 +13,7 @@ import {
   SettingsManager,
 } from "@earendil-works/pi-coding-agent";
 import { createCwaExtension } from "../cwa/extension.mjs";
+import { createReplySource } from "../ledger.mjs";
 import { startScriptedServer } from "../scripted-server.mjs";
 import { installedPackage, isSummaryRequest, writeRepo } from "./shared.mjs";
 
@@ -28,9 +29,10 @@ for (const folder of [cwd, agentDir, join(work, `${side}-state`)]) {
 }
 writeRepo(cwd, scenario.repo);
 
-// The scripted model. Main requests take the scenario's replies in order; a request Pi makes to
-// summarize older messages takes the scenario's `compactionSummary`.
-let next = 0;
+// The scripted model. The run with the extension takes the scenario's replies in order and
+// stores them; the run without it is given the stored ones (see ledger.mjs). A request Pi makes
+// to summarize older messages takes the scenario's `compactionSummary`.
+const replies = createReplySource({ scenario, side, path: join(work, "replies.json") });
 const server = await startScriptedServer({
   windows: Object.fromEntries(
     Object.entries(scenario.models).map(([id, limits]) => [id, limits.contextWindow]),
@@ -41,11 +43,11 @@ const server = await startScriptedServer({
       return { text: scenario.compactionSummary };
     }
     call.kind = "main";
-    const step = scenario.calls[next];
-    if (!step) throw new Error(`The scenario has no reply for main request ${next + 1}.`);
-    call.step = next;
-    next += 1;
-    return (side === "pi" ? step.piReply : step.cwaReply) ?? step.reply;
+    const answer = replies.next(body);
+    call.step = answer.index;
+    if (answer.kill) throw new Error("This runner cannot stop the Pi process; use Pi Durable.");
+    call.from = answer.from;
+    return answer.reply;
   },
 });
 
@@ -110,6 +112,7 @@ function extension(api) {
     hooks.push({ call: result.call, outcome: result.outcome, reason: result.reason ?? null });
     if (result.outcome === "refused") {
       // Nothing is sent. Stopping the run is how the refusal reaches the user.
+      replies.refused();
       ctx.abort();
       return undefined;
     }

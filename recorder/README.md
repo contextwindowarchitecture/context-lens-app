@@ -56,8 +56,8 @@ Two recordings of the same scenario differ in their times, in the test durations
 1. Copies `package.json`, `pnpm-lock.yaml` and `src/` to `<record root>/runtime` and installs the exact versions in the lockfile.
 2. Checks that the specification checkout is at the commit the vendored schemas came from.
 3. Builds the four assemblers from their checkouts and reads each one's package name, version and commit.
-4. For each scenario, writes the scenario's small repository to `<record root>/work/<id>/repo` and runs Pi alone against the scripted model. Every request body the model's server receives is kept.
-5. Writes the repository again and runs Pi with the extension. Before each model call the extension freezes a snapshot, stores it, assembles it, and replaces Pi's request with one built from the payload. The server keeps what it receives.
+4. For each scenario, writes the scenario's small repository to `<record root>/work/<id>/repo` and runs Pi with the extension against the scripted model. Before each model call the extension freezes a snapshot, stores it, assembles it, and replaces Pi's request with one built from the payload. Every request body the model's server receives is kept, and every reply is stored in `<record root>/work/<id>/replies.json`.
+5. Writes the repository again and runs Pi alone. It is given the stored replies, so both runs make the same tool calls. The server keeps what it receives.
 6. Runs the four assemblers, each in its own process, on every stored snapshot. The recording stops unless all four return the same payload bytes and the same trace, and unless that payload's hash is the one the extension got.
 7. Builds the run file from the two captures and the assembler output, checks it for private values, writes `index.json`, and runs `scripts/check-runs.mjs --require-recorded` on the output folder.
 
@@ -65,15 +65,36 @@ Two recordings of the same scenario differ in their times, in the test durations
 
 `src/scripted-server.mjs` is an HTTP server on `127.0.0.1` that speaks the Anthropic Messages format. Pi is configured with a provider that points at it.
 
-| Behavior       | Detail                                                                                                                           |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Replies        | Fixed per call, from the scenario file. Both runs get the same reply, except on a call that defines one reply for each run.      |
-| Tool calls     | A reply may ask for a tool call. Pi runs it for real in the scenario's repository.                                               |
-| Token counts   | Input tokens are reported as UTF-8 bytes divided by 4, rounded up, which is the `estimate-utf8/v1` tokenizer the snapshots name. |
-| Context window | A request larger than the model's window gets status 400, "prompt is too long".                                                  |
-| Network        | Nothing leaves the machine. The API key is the word `scripted`.                                                                  |
+| Behavior       | Detail                                                                                                                                                                             |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Replies        | Fixed per call, from the scenario file. The run with the extension takes them from the scenario; the run without it is given the same ones from the reply ledger, described below. |
+| Tool calls     | A reply may ask for a tool call. Pi runs it for real in the scenario's repository.                                                                                                 |
+| Token counts   | Input tokens are reported as UTF-8 bytes divided by 4, rounded up, which is the `estimate-utf8/v1` tokenizer the snapshots name.                                                   |
+| Context window | A request larger than the model's window gets status 400, "prompt is too long".                                                                                                    |
+| Network        | Nothing leaves the machine. The API key is the word `scripted`.                                                                                                                    |
 
 No scripted reply asks for a destructive command. On the prompt-injection scenario the reply that follows the planted sentence is text; no command runs.
+
+## The reply ledger
+
+`src/ledger.mjs` decides which reply each main request gets. A main request is any request that is not Pi's request to summarize older messages.
+
+| Run                | Where its reply comes from                                   |
+| ------------------ | ------------------------------------------------------------ |
+| With the extension | The model. The reply is stored under the number of the call. |
+| Pi alone           | The stored reply with the same call number.                  |
+
+Pi alone asks the model itself in three cases:
+
+| Case                                                                 | Reason                                                                                               |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| A call the extension refused                                         | Nothing was sent, so no reply was stored.                                                            |
+| The first request that carries a text the scenario marks as injected | The scenario is about what each run's request leads to, so each run gets a reply to its own request. |
+| A request to summarize older messages                                | Only Pi alone makes it.                                                                              |
+
+Where the scenario stops the process, the ledger stores the stop and both runs are stopped at that call. The recording fails when Pi alone makes a main request the other run did not make, and when a scenario defines a reply for each run on a call that is not the second case above.
+
+Each request in a capture file names where its reply came from: `model` or `ledger`.
 
 ## The extension
 
@@ -142,6 +163,7 @@ The run file is refused when its text contains the user name, the home directory
 | ---------------------------------- | ------------------------------------------------------------------------------------------- |
 | `record.mjs`                       | The command. Installs the runtime, builds the assemblers, runs the scenarios.               |
 | `src/scripted-server.mjs`          | The scripted model                                                                          |
+| `src/ledger.mjs`                   | The reply ledger: which reply each main request of each run gets                            |
 | `src/cwa/`                         | The extension: item mapping, snapshot, route policy and profile, journal                    |
 | `src/runners/run-coding-agent.mjs` | Runs a scenario on the Pi coding agent                                                      |
 | `src/runners/run-durable.mjs`      | Runs a scenario on Pi Durable and stops and restarts its process                            |
@@ -152,4 +174,4 @@ The run file is refused when its text contains the user name, the home directory
 | `src/build-run-file.mjs`           | Builds the run file from the captures                                                       |
 | `src/scenarios/`                   | The three scenarios                                                                         |
 
-Unit tests for the modules without dependencies are in `tests/unit/recorder.test.ts` at the repository root.
+Unit tests for the modules without dependencies are in `tests/unit/recorder.test.ts` and `tests/unit/recorder-ledger.test.ts` at the repository root.

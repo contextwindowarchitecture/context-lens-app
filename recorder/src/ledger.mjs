@@ -1,0 +1,101 @@
+// The model's answers of one recording, by main call.
+//
+// The run with the extension goes first and asks the model. Each answer is stored under the number
+// of the call it answered. The run without the extension is then given the same answers, so both
+// runs make the same tool calls and their turns pair. That run asks the model itself in three
+// cases: a call the extension refused, the first call whose request carries a scenario's injected
+// text, and a request to summarize older messages, which is not a main call and never comes here.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { requestTexts } from "./scripted-server.mjs";
+
+/** The scripted model: the scenario's reply for a main call, by run. */
+export function scriptedModel(scenario) {
+  return (index, side) => {
+    const step = scenario.calls[index];
+    if (!step) throw new Error(`The scenario has no reply for main request ${index + 1}.`);
+    return (side === "pi" ? step.piReply : step.cwaReply) ?? step.reply;
+  };
+}
+
+/**
+ * Decides the answer to each main request of one run.
+ *
+ * `side` is `cwa` for the run that asks the model and fills the ledger, `pi` for the run that
+ * reads it. `path` is the ledger's file; the two runs are separate processes. `model(index, side)`
+ * returns the model's reply to a call.
+ */
+export function createReplySource({ scenario, side, path, model = scriptedModel(scenario) }) {
+  const leads = side === "cwa";
+  if (!leads && !existsSync(path)) {
+    throw new Error(
+      `${scenario.id}: run the scenario with the extension first; ${path} is missing.`,
+    );
+  }
+  const entries = leads ? [] : JSON.parse(readFileSync(path, "utf8"));
+  const store = (entry) => {
+    entries.push(entry);
+    writeFileSync(path, JSON.stringify(entries));
+  };
+  if (leads) writeFileSync(path, "[]");
+
+  const injected = (scenario.annotations ?? [])
+    .filter((annotation) => annotation.kind === "injection")
+    .map((annotation) => annotation.text);
+  let position = 0;
+  let forked = false;
+
+  /** True once: on the first request that holds a text the scenario marks as injected. */
+  function forksAt(body) {
+    if (forked || injected.length === 0) return false;
+    const text = requestTexts(body).join("\n");
+    forked = injected.some((needle) => text.includes(needle));
+    return forked;
+  }
+
+  return {
+    /**
+     * The answer to the next main request: `{ index, kill: true }` where the scenario stops the
+     * process, otherwise `{ index, from, reply }` with `from` naming who gave the reply to this
+     * run, `model` or `ledger`.
+     */
+    next(body) {
+      const index = position;
+      position += 1;
+      const step = scenario.calls[index];
+      if (leads) {
+        if (step?.kill) {
+          store({ kill: true });
+          return { index, kill: true };
+        }
+        const reply = model(index, side);
+        store({ reply });
+        return { index, from: "model", reply };
+      }
+      const entry = entries[index];
+      if (!entry) {
+        throw new Error(
+          `${scenario.id}: main request ${index + 1} was not made in the run with the extension.`,
+        );
+      }
+      if (entry.kill) return { index, kill: true };
+      if (entry.refused || forksAt(body))
+        return { index, from: "model", reply: model(index, side) };
+      if (step?.piReply !== undefined || step?.cwaReply !== undefined) {
+        throw new Error(
+          `${scenario.id}: call ${index + 1} has a reply for each run, and its request is not the first to carry injected text.`,
+        );
+      }
+      return { index, from: "ledger", reply: entry.reply };
+    },
+
+    /** The extension refused the next call of the run that asks the model: nothing was sent. */
+    refused() {
+      if (!leads) throw new Error("Only the run with the extension can be refused a call.");
+      position += 1;
+      store({ refused: true });
+    },
+
+    /** The ledger so far: one `{ reply }`, `{ kill: true }` or `{ refused: true }` per main call. */
+    entries: () => entries.slice(),
+  };
+}

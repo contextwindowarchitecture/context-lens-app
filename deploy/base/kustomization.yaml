@@ -16,9 +16,8 @@ resources:
   - router-secret-access.yaml
   - route.yaml
 images:
-  # A release is deployed by the digest of its pushed image, never by a tag that can move.
-  # Set it with:
-  #   kustomize edit set image context-lens-app=quay.io/contextwindowarchitecture/context-lens-app@sha256:<digest>
+  # The release tag to deploy. The release workflow pushes the image for a tag only when newTag
+  # names the same tag, so change it in the commit that gets tagged.
   - name: context-lens-app
     newName: quay.io/contextwindowarchitecture/context-lens-app
-    digest: sha256:8bfcda7f1a862a9d1f34ad4bf3c9fa01915e5611b38ba4e78aeade895bea0d64
+    newTag: v1.0.0

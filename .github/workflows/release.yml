@@ -1,0 +1,138 @@
+name: Release
+
+# Runs when a version tag such as v1.0.0 is pushed. Builds the image from the tagged commit,
+# tests it, pushes it under that tag, moves the tag "latest" to the same image, and creates
+# the GitHub Release. Needs the repository secrets QUAY_USERNAME and QUAY_PASSWORD: an account
+# that can write to the image repository.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+# One release at a time, and a started release is never cancelled part-way through a push.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  IMAGE: quay.io/contextwindowarchitecture/context-lens-app
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      # Creates the GitHub Release.
+      contents: write
+    steps:
+      # The full history, to tell whether the tagged commit is on main.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check the tag
+        run: |
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::The tag $TAG is not of the form v1.2.3."
+            exit 1
+          fi
+          git fetch --quiet origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::The tagged commit is not on main."
+            exit 1
+          fi
+          # The manifests at this commit must deploy the image this run pushes.
+          want="image: $IMAGE:$TAG"
+          got="$(kubectl kustomize deploy/base | grep -oE 'image: \S+')"
+          if [ "$got" != "$want" ]; then
+            echo "::error::deploy/base names \"$got\"; a release of $TAG needs \"$want\". Set newTag in deploy/base/kustomization.yaml, commit, and tag that commit."
+            exit 1
+          fi
+
+      - name: Log in to the registry
+        env:
+          QUAY_USERNAME: ${{ secrets.QUAY_USERNAME }}
+          QUAY_PASSWORD: ${{ secrets.QUAY_PASSWORD }}
+        run: |
+          if [ -z "$QUAY_USERNAME" ] || [ -z "$QUAY_PASSWORD" ]; then
+            echo "::error::Set the repository secrets QUAY_USERNAME and QUAY_PASSWORD."
+            exit 1
+          fi
+          # podman and skopeo both read the login from this file, in this step and the later ones.
+          export REGISTRY_AUTH_FILE="$RUNNER_TEMP/registry-auth.json"
+          echo "REGISTRY_AUTH_FILE=$REGISTRY_AUTH_FILE" >> "$GITHUB_ENV"
+          printf '%s' "$QUAY_PASSWORD" | podman login quay.io --username "$QUAY_USERNAME" --password-stdin
+
+      # A release tag names one image for good. Before the build, so a repeat fails early.
+      - name: The tag is not in the registry yet
+        run: |
+          if skopeo list-tags "docker://$IMAGE" | jq --exit-status --arg tag "$TAG" '.Tags | index($tag)' > /dev/null; then
+            echo "::error::$IMAGE:$TAG exists already. A release tag is pushed once; release a new version."
+            exit 1
+          fi
+
+      # Reads the pnpm version from the packageManager field in package.json.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The image build runs the production build, which fails on a run file that is not recorded.
+      - name: Build the image
+        run: podman build -f deploy/Containerfile -t "$IMAGE:$TAG" .
+
+      # As OpenShift runs it; the CI workflow's image job explains the options.
+      - name: Start the container
+        run: >
+          podman run --detach --name context-lens-app --publish 127.0.0.1:8080:8080
+          --user 54321:0 --read-only --cap-drop ALL --security-opt no-new-privileges
+          --tmpfs /tmp:rw,size=32m,mode=1777
+          "$IMAGE:$TAG"
+
+      - name: Install the browsers
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+
+      - name: Browser tests against the container
+        run: pnpm exec playwright test -c playwright.recorded.config.ts
+        env:
+          CONTEXT_LENS_BASE_URL: http://127.0.0.1:8080
+
+      - name: Container log
+        if: always()
+        run: podman logs context-lens-app
+
+      - name: Push the release tag
+        run: podman push --digestfile "$RUNNER_TEMP/image.digest" "$IMAGE:$TAG"
+
+      # Copied inside the registry, so "latest" is the same manifest and has the same digest.
+      - name: Move latest to the release
+        run: |
+          skopeo copy "docker://$IMAGE:$TAG" "docker://$IMAGE:latest"
+          pushed="$(cat "$RUNNER_TEMP/image.digest")"
+          latest="$(skopeo inspect --format '{{.Digest}}' "docker://$IMAGE:latest")"
+          if [ "$latest" != "$pushed" ]; then
+            echo "::error::latest is $latest; the release is $pushed."
+            exit 1
+          fi
+
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          digest="$(cat "$RUNNER_TEMP/image.digest")"
+          gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes \
+            --notes "Image: \`$IMAGE:$TAG\`, digest \`$digest\`."
+          {
+            echo "### Released $TAG"
+            echo
+            echo "- Image: \`$IMAGE:$TAG\`"
+            echo "- Digest: \`$digest\`"
+            echo "- \`latest\` points to the same image."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -40,8 +40,10 @@ spec:
               app.kubernetes.io/name: context-lens-app
       containers:
         - name: web
-          # Replaced by the kustomization's `images` entry.
+          # Replaced by the kustomization's `images` entry, which names a release tag.
           image: context-lens-app
+          # Each pod start asks the registry for the tag's current image, so no node runs a stale copy.
+          imagePullPolicy: Always
           ports:
             - name: http
               containerPort: 8080

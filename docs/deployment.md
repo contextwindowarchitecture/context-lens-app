@@ -33,35 +33,63 @@ Every response carries `Content-Security-Policy`, `X-Content-Type-Options: nosni
 
 `deploy/base/` is a kustomization for the namespace `cwa-lens`. It does not create the namespace.
 
-| File                        | Contents                                                                                                                                                                                                                       |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `deployment.yaml`           | Two replicas, replaced one at a time. Pulls the image with the secret `context-lens-app-pull`. No service account token, non-root, read-only root file system, no capabilities, an `emptyDir` at `/tmp`, probes on `/healthz`. |
-| `service.yaml`              | Port 8080                                                                                                                                                                                                                      |
-| `certificate.yaml`          | A cert-manager `Certificate` for the host, issued by the `Issuer` named `letsencrypt` and stored in the Secret `context-lens-app-tls`                                                                                          |
-| `router-secret-access.yaml` | A Role and RoleBinding that let the router's service account get, list and watch that one Secret                                                                                                                               |
-| `route.yaml`                | Host `context-lens-app.contextwindowarchitecture.io`, TLS ended at the router, plain HTTP redirected to HTTPS. The certificate is read from the Secret `context-lens-app-tls`. The router's session cookie is turned off.      |
-| `poddisruptionbudget.yaml`  | One replica stays available while a node is drained                                                                                                                                                                            |
-| `kustomization.yaml`        | The namespace, a shared label, and the image by digest                                                                                                                                                                         |
+| File                        | Contents                                                                                                                                                                                                                                           |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deployment.yaml`           | Two replicas, replaced one at a time. Pulls the image at every pod start, with the secret `context-lens-app-pull`. No service account token, non-root, read-only root file system, no capabilities, an `emptyDir` at `/tmp`, probes on `/healthz`. |
+| `service.yaml`              | Port 8080                                                                                                                                                                                                                                          |
+| `certificate.yaml`          | A cert-manager `Certificate` for the host, issued by the `Issuer` named `letsencrypt` and stored in the Secret `context-lens-app-tls`                                                                                                              |
+| `router-secret-access.yaml` | A Role and RoleBinding that let the router's service account get, list and watch that one Secret                                                                                                                                                   |
+| `route.yaml`                | Host `context-lens-app.contextwindowarchitecture.io`, TLS ended at the router, plain HTTP redirected to HTTPS. The certificate is read from the Secret `context-lens-app-tls`. The router's session cookie is turned off.                          |
+| `poddisruptionbudget.yaml`  | One replica stays available while a node is drained                                                                                                                                                                                                |
+| `kustomization.yaml`        | The namespace, a shared label, and the image by release tag                                                                                                                                                                                        |
 
-The kustomization names the image `quay.io/contextwindowarchitecture/context-lens-app` by digest. The repository is private, so the Deployment names the pull secret `context-lens-app-pull`.
+The kustomization names the image `quay.io/contextwindowarchitecture/context-lens-app` by release tag, for example `v1.0.0`. The repository is private, so the Deployment names the pull secret `context-lens-app-pull`. The container's `imagePullPolicy` is `Always`: each pod start asks the registry for the tag's image.
 
-A release builds the image, pushes it under a tag that is used once, and writes the pushed digest into the kustomization:
+### Releases
+
+`.github/workflows/release.yml` runs when a tag of the form `v1.2.3` is pushed. It stops at the first step that fails, and nothing is pushed before the tests pass.
+
+| Step           | What it does                                                                                                                                   |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Check the tag  | Fails unless the tag has the form `v1.2.3`, the tagged commit is on `main`, and `deploy/base` at that commit names the image with the same tag |
+| Registry       | Logs in to Quay with the repository secrets and fails when the tag is in the registry already. A release tag is pushed once.                   |
+| Build and test | Builds the image from the tagged commit, starts it as OpenShift runs it, and runs the recorded suite against the container                     |
+| Push           | Pushes the image as `:<tag>`, copies it to `:latest` inside the registry, and checks that both have the same digest                            |
+| GitHub Release | Creates the release for the tag with generated notes and the image's digest                                                                    |
+
+The workflow needs two repository secrets for an account that can write to the image repository, such as a Quay robot account with write permission on this one repository. Each command asks for the value:
 
 ```bash
-podman build --platform linux/amd64 -f deploy/Containerfile -t quay.io/contextwindowarchitecture/context-lens-app:$(git rev-parse --short HEAD) .
+gh secret set QUAY_USERNAME
 ```
 
 ```bash
-podman push --digestfile image.digest quay.io/contextwindowarchitecture/context-lens-app:$(git rev-parse --short HEAD)
+gh secret set QUAY_PASSWORD
+```
+
+To release a version, set `newTag` in `deploy/base/kustomization.yaml` to the new tag and commit that change. Then tag the commit and push both:
+
+```bash
+git tag -s v1.2.3 -m v1.2.3
 ```
 
 ```bash
-(cd deploy/base && kustomize edit set image "context-lens-app=quay.io/contextwindowarchitecture/context-lens-app@$(cat ../../image.digest)")
+git push origin main v1.2.3
 ```
 
-The digest to use is the one the registry reports, which `--digestfile` writes. `podman images --digests` shows a different value for the same image before it is pushed.
+When the workflow has finished, deploy the release:
 
-Quay deletes an image that no tag points to once the repository's time-machine period has passed. An image pushed only as `latest` loses its tag at the next push, and the digest in the kustomization then stops resolving. A tag that is used once keeps the image.
+```bash
+oc apply -k deploy/base
+```
+
+```bash
+oc -n cwa-lens rollout status deployment/context-lens-app
+```
+
+An apply made before the workflow has pushed the image starts a pod that reports `ImagePullBackOff`. The running pods keep serving, because the Deployment replaces a pod only once its replacement is ready, and the new pod starts once the image exists.
+
+`latest` always names the newest release. The manifests do not use it.
 
 The cluster must provide three things before the first apply. None of them is in `deploy/base/`.
 
@@ -99,11 +127,11 @@ oc apply -k deploy/base
 oc -n cwa-lens rollout status deployment/context-lens-app
 ```
 
-A later release needs one `oc apply -k deploy/base`.
+A later release follows the steps under Releases.
 
 | Symptom                                                                     | Cause                                                                                                                                                                     |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A pod reports `ImagePullBackOff`                                            | The pull secret is missing or cannot read the repository, or the digest is no longer in the registry                                                                      |
+| A pod reports `ImagePullBackOff`                                            | The pull secret is missing or cannot read the repository, or the release workflow has not pushed the tag the kustomization names                                          |
 | A change to `route.yaml` is applied and the site behaves as before          | The router kept its old configuration for the Route. Run `oc -n cwa-lens delete route context-lens-app`, then apply again. The site answers 503 between the two commands. |
 | The Route is rejected with `router serviceaccount does not have permission` | `router-secret-access.yaml` was not applied, or the Route names a different Secret than the Role does                                                                     |
 | The `Certificate` does not become ready                                     | The `Issuer` is missing from the namespace, or its challenge cannot be answered: `oc -n cwa-lens describe certificate context-lens-app-tls`                               |

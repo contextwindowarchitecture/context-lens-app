@@ -9,7 +9,8 @@ playwright-report/
 .env
 .env.*
 
-# Written or used by the release commands in docs/deployment.md. The second holds a registry credential.
+# The first is written by a manual `podman push --digestfile`. The second holds the registry
+# credential the pull secret is made from (docs/deployment.md).
 image.digest
 quay-auth.json
 

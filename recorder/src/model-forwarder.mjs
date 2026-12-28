@@ -36,7 +36,8 @@ function positiveInteger(name, value) {
 /**
  * Reads the forwarder's settings from the environment and removes its variables from it.
  *
- * The endpoint must be https, or http on this machine. Exactly one credential is given: a key,
+ * The endpoint must be https, or http on this machine, and is given as a base address: a
+ * trailing `/v1` is dropped, because Pi's path starts with it. Exactly one credential is given: a key,
  * sent as `x-api-key`, or a token, sent as `Authorization: Bearer`.
  */
 export function forwarderFromEnv(env = process.env) {
@@ -55,6 +56,15 @@ export function forwarderFromEnv(env = process.env) {
   if (url.username || url.password || url.search || url.hash) {
     throw new Error(`${VARIABLES.url} must hold an address only: no account, query or fragment.`);
   }
+  // The forwarder adds Pi's own path, /v1/messages. A base address given with /v1 is accepted;
+  // an address that already names an operation would be asked for a path that does not exist.
+  const base = url.pathname.replace(/\/+$/, "");
+  const operation = base.match(/\/(?:chat\/completions|completions|responses|messages)$/);
+  if (operation) {
+    throw new Error(
+      `${VARIABLES.url} must be the endpoint's base address, without ${operation[0]}: the forwarder adds /v1/messages.`,
+    );
+  }
   const model = env[VARIABLES.model];
   if (!model) throw new Error(`Set ${VARIABLES.model} to the endpoint's model id.`);
   const key = env[VARIABLES.key];
@@ -66,7 +76,7 @@ export function forwarderFromEnv(env = process.env) {
   const limit = positiveInteger(VARIABLES.limit, env[VARIABLES.limit]) ?? DEFAULT_LIMIT;
   for (const name of Object.values(VARIABLES)) delete env[name];
   return {
-    url: `${url.origin}${url.pathname.replace(/\/+$/, "")}`,
+    url: `${url.origin}${base.replace(/\/v1$/, "")}`,
     model,
     credential: key
       ? { header: "x-api-key", value: key }
@@ -133,10 +143,11 @@ export function createForwarder(settings, { fetch = globalThis.fetch, timeoutMs 
       };
       if (headers["anthropic-beta"]) outgoing["anthropic-beta"] = headers["anthropic-beta"];
 
+      const target = new URL(`${url}${path}`);
       let response;
       let text;
       try {
-        response = await fetch(`${url}${path}`, {
+        response = await fetch(target, {
           method: "POST",
           headers: outgoing,
           body: JSON.stringify(sent),
@@ -163,7 +174,12 @@ export function createForwarder(settings, { fetch = globalThis.fetch, timeoutMs 
           : text.slice(0, 200);
         throw Object.assign(
           new Error(
-            hide(`The model's endpoint answered ${response.status}: ${detail}`.slice(0, 400)),
+            hide(
+              `The model's endpoint answered ${response.status} for POST ${target.pathname}: ${detail}`.slice(
+                0,
+                400,
+              ),
+            ),
           ),
           { upstream: { status: response.status } },
         );

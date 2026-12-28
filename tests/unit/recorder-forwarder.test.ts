@@ -49,6 +49,26 @@ describe("forwarder settings", () => {
     ).toBe("https://model.example/api");
   });
 
+  it.each([
+    ["https://model.example/v1", "https://model.example"],
+    ["https://model.example/v1/", "https://model.example"],
+    ["https://model.example/gateway/v1", "https://model.example/gateway"],
+    ["https://model.example/v1beta", "https://model.example/v1beta"],
+  ])("takes %s as the base address %s", (given, base) => {
+    expect(forwarderFromEnv(env({ CONTEXT_LENS_MODEL_URL: given })).url).toBe(base);
+  });
+
+  it.each([
+    "https://model.example/v1/chat/completions",
+    "https://model.example/v1/messages",
+    "https://model.example/v1/responses/",
+    "https://model.example/v1/completions",
+  ])("refuses %s, an address that names an operation", (given) => {
+    expect(() => forwarderFromEnv(env({ CONTEXT_LENS_MODEL_URL: given }))).toThrow(
+      /must be the endpoint's base address, without \/.+: the forwarder adds \/v1\/messages\./,
+    );
+  });
+
   it("reads the output limit and the request limit", () => {
     const settings = forwarderFromEnv(
       env({ CONTEXT_LENS_MODEL_MAX_TOKENS: "4096", CONTEXT_LENS_MODEL_LIMIT: "8" }),
@@ -292,7 +312,7 @@ describe("asking the endpoint", () => {
         (error: Error & { upstream: unknown }) => error,
       );
     expect(failure?.message).toBe(
-      "The model's endpoint answered 401: authentication_error: invalid x-api-key <credential>",
+      "The model's endpoint answered 401 for POST /v1/messages: authentication_error: invalid x-api-key <credential>",
     );
     expect(failure?.upstream).toEqual({ status: 401 });
   });
@@ -300,7 +320,7 @@ describe("asking the endpoint", () => {
   it("reports an answer that is not a message", async () => {
     answer = { status: 200, body: "<html>gateway</html>" };
     await expect(forwarder().ask(PI_BODY)).rejects.toThrow(
-      "The model's endpoint answered 200: <html>gateway</html>",
+      "The model's endpoint answered 200 for POST /v1/messages: <html>gateway</html>",
     );
     answer = {
       status: 529,
@@ -310,8 +330,23 @@ describe("asking the endpoint", () => {
       }),
     };
     await expect(forwarder().ask(PI_BODY)).rejects.toThrow(
-      "answered 529: overloaded_error: Overloaded",
+      "answered 529 for POST /v1/messages: overloaded_error: Overloaded",
     );
+  });
+
+  it("names the path it asked for, without the query", async () => {
+    answer = {
+      status: 404,
+      body: JSON.stringify({
+        type: "error",
+        error: { type: "not_found_error", message: "Not Found" },
+      }),
+    };
+    const prefixed = forwarder({ CONTEXT_LENS_MODEL_URL: `${address}/gateway` });
+    await expect(prefixed.ask(PI_BODY, { path: "/v1/messages?beta=true" })).rejects.toThrow(
+      "The model's endpoint answered 404 for POST /gateway/v1/messages: not_found_error: Not Found",
+    );
+    expect(seen[0]?.url).toBe("/gateway/v1/messages?beta=true");
   });
 
   it("gives up on an endpoint that does not answer in time", async () => {

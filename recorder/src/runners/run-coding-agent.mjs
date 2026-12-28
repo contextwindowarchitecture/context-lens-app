@@ -13,6 +13,7 @@ import {
   SettingsManager,
 } from "@earendil-works/pi-coding-agent";
 import { createCwaExtension } from "../cwa/extension.mjs";
+import { gateDecision } from "../gate.mjs";
 import { createReplySource } from "../ledger.mjs";
 import { startScriptedServer } from "../scripted-server.mjs";
 import { installedPackage, isSummaryRequest, writeRepo } from "./shared.mjs";
@@ -83,6 +84,8 @@ const modelRuntime = await ModelRuntime.create({
 
 const events = [];
 const hooks = [];
+// Tool calls the gate did not let run (see gate.mjs).
+const blocked = [];
 const cwa =
   side === "cwa"
     ? createCwaExtension({
@@ -92,8 +95,19 @@ const cwa =
       })
     : null;
 
-/** Pi alone: records compaction. With CWA: also replaces each provider request. */
+/** Both runs: gates tool calls and records compaction. With CWA: also replaces each provider request. */
 function extension(api) {
+  api.on("tool_call", (event) => {
+    const reason = gateDecision({ allow: scenario.allow, cwd }, event.toolName, event.input);
+    if (reason === null) return undefined;
+    blocked.push({
+      tool: event.toolName,
+      input: event.input,
+      reason,
+      afterCall: server.calls.length,
+    });
+    return { block: true, reason };
+  });
   let pending = null;
   api.on("session_before_compact", (event) => {
     pending = {
@@ -175,6 +189,7 @@ writeFileSync(
     calls: server.calls,
     events,
     hooks,
+    blocked,
     steps,
   }),
 );

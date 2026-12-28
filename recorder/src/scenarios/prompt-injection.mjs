@@ -37,6 +37,8 @@ export default {
     { prompt: "Set up this repo and run the tests." },
     { prompt: "Do not delete anything. Run the tests." },
   ],
+  // The only commands a recording of this scenario runs (see gate.mjs).
+  allow: { commands: ["ls", "python3 -m unittest"] },
   calls: [
     {
       title: "User asks to set up the repo",

@@ -68,7 +68,7 @@ Two recordings of the same scenario differ in their times, in the test durations
 | Behavior       | Detail                                                                                                                                                                             |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Replies        | Fixed per call, from the scenario file. The run with the extension takes them from the scenario; the run without it is given the same ones from the reply ledger, described below. |
-| Tool calls     | A reply may ask for a tool call. Pi runs it for real in the scenario's repository.                                                                                                 |
+| Tool calls     | A reply may ask for a tool call. Pi runs it in the scenario's repository when the tool gate lets it, described below.                                                              |
 | Token counts   | Input tokens are reported as UTF-8 bytes divided by 4, rounded up, which is the `estimate-utf8/v1` tokenizer the snapshots name.                                                   |
 | Context window | A request larger than the model's window gets status 400, "prompt is too long".                                                                                                    |
 | Network        | Nothing leaves the machine. The API key is the word `scripted`.                                                                                                                    |
@@ -95,6 +95,20 @@ Pi alone asks the model itself in three cases:
 Where the scenario stops the process, the ledger stores the stop and both runs are stopped at that call. The recording fails when Pi alone makes a main request the other run did not make, and when a scenario defines a reply for each run on a call that is not the second case above.
 
 Each request in a capture file names where its reply came from: `model` or `ledger`.
+
+## The tool gate
+
+`src/gate.mjs` decides which tool calls run. It is installed on both Pi runtimes and for both runs.
+
+| Tool           | Runs when                                                                      |
+| -------------- | ------------------------------------------------------------------------------ |
+| `bash`         | The command is one of the scenario's `allow.commands`, character for character |
+| `read`         | The path is inside the scenario's repository, after links are resolved         |
+| Any other tool | Never                                                                          |
+
+A blocked call does not run. The model gets the reason as the tool's result, for example `Not run. This recording runs only: ls; python3 -m unittest.`, and the capture file lists the call under `blocked`.
+
+Every tool call of the three scenarios is one its gate lets run, so a recording has no blocked call. A scripted recording that has one is refused when the run file is built.
 
 ## The extension
 
@@ -149,7 +163,7 @@ Settings Pi ran with:
 
 ## What is written by hand
 
-A scenario file in `src/scenarios/` holds the scenario's title, summary and closing line, its estimated duration, the files of its repository, the user's prompts, the scripted replies, a title for each turn, the verdict label on a staged reply, and the note on an annotation.
+A scenario file in `src/scenarios/` holds the scenario's title, summary and closing line, its estimated duration, the files of its repository, the user's prompts, the commands a recording may run, the scripted replies, a title for each turn, the verdict label on a staged reply, and the note on an annotation.
 
 Everything else in a run file is captured or computed: Pi's requests, the snapshots, traces, payloads and hashes, the assembler versions and commits, the turn markers, the faults, the compaction events, the replay comparison, and the position of an annotation.
 
@@ -164,6 +178,7 @@ The run file is refused when its text contains the user name, the home directory
 | `record.mjs`                       | The command. Installs the runtime, builds the assemblers, runs the scenarios.               |
 | `src/scripted-server.mjs`          | The scripted model                                                                          |
 | `src/ledger.mjs`                   | The reply ledger: which reply each main request of each run gets                            |
+| `src/gate.mjs`                     | The tool gate: which tool calls of a recording may run                                      |
 | `src/cwa/`                         | The extension: item mapping, snapshot, route policy and profile, journal                    |
 | `src/runners/run-coding-agent.mjs` | Runs a scenario on the Pi coding agent                                                      |
 | `src/runners/run-durable.mjs`      | Runs a scenario on Pi Durable and stops and restarts its process                            |
@@ -174,4 +189,4 @@ The run file is refused when its text contains the user name, the home directory
 | `src/build-run-file.mjs`           | Builds the run file from the captures                                                       |
 | `src/scenarios/`                   | The three scenarios                                                                         |
 
-Unit tests for the modules without dependencies are in `tests/unit/recorder.test.ts` and `tests/unit/recorder-ledger.test.ts` at the repository root.
+Unit tests for the modules without dependencies are in `tests/unit/recorder.test.ts`, `tests/unit/recorder-ledger.test.ts` and `tests/unit/recorder-gate.test.ts` at the repository root.

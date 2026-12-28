@@ -113,6 +113,16 @@ export function buildRunFile({ scenario, work, assemblers, spec, recordedAt }) {
   const pi = JSON.parse(readFileSync(join(work, "pi.capture.json"), "utf8"));
   const cwa = JSON.parse(readFileSync(join(work, "cwa.capture.json"), "utf8"));
   const journal = JSON.parse(readFileSync(join(work, "cwa-snapshots/journal.json"), "utf8"));
+  // Every tool call of a scripted scenario is one the scenario allows; a blocked one is an error
+  // in the scenario file.
+  for (const capture of [pi, cwa]) {
+    const [first] = capture.blocked ?? [];
+    if (first) {
+      throw new Error(
+        `${scenario.id}: the gate blocked a ${first.tool} call of a scripted reply (${JSON.stringify(first.input)}).`,
+      );
+    }
+  }
   const left = piTurns(pi);
   if (left.length !== journal.calls.length || left.length !== scenario.calls.length) {
     throw new Error(

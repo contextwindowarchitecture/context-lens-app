@@ -26,6 +26,8 @@ writeRepo(cwd, scenario.repo);
 
 let child = null;
 const kills = [];
+// Tool calls the gate did not let run; the worker reports each one.
+const blocked = [];
 // Which reply each main request gets, and where the process is stopped: see ledger.mjs.
 const replies = createReplySource({ scenario, side, path: join(work, "replies.json") });
 const server = await startScriptedServer({
@@ -59,6 +61,10 @@ function runWorker(mode) {
     // The extension runs in the worker; a call it refuses never reaches the server.
     child.on("message", (message) => {
       if (message?.type === "refused") replies.refused();
+      if (message?.type === "blocked") {
+        const { tool, input, reason } = message;
+        blocked.push({ tool, input, reason, afterCall: server.calls.length });
+      }
     });
     child.once("exit", (code, signal) => {
       if (signal === "SIGKILL" || code === 0) resolve(signal);
@@ -80,6 +86,7 @@ writeFileSync(
     calls: server.calls,
     events: [],
     hooks: [],
+    blocked,
     kills,
     steps: scenario.steps.map((step) => ({ prompt: step.prompt })),
   }),

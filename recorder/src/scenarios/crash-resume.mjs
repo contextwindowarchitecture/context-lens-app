@@ -48,6 +48,8 @@ export default {
     "tests/test_parser.py": TESTS,
   },
   steps: [{ prompt: "One parser test fails. Find out why." }],
+  // The only commands a recording of this scenario runs (see gate.mjs).
+  allow: { commands: ["python3 -m unittest"] },
   calls: [
     {
       title: "User asks about a failing test",

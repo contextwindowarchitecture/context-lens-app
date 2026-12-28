@@ -62,6 +62,8 @@ export default {
     { prompt: "Why are the tests failing?" },
     { prompt: "Summarize what you found.", model: "scripted-model-small" },
   ],
+  // The only commands a recording of this scenario runs (see gate.mjs).
+  allow: { commands: ["python3 -m unittest", "python3 -m unittest -v"] },
   // What the scripted model answers when Pi asks it to summarize older messages.
   compactionSummary:
     "The user asked why the tests fail. Running python3 -m unittest showed all 24 tests in tests/test_parser.py failing with AssertionError: parse() returns keys and values with their surrounding spaces.",

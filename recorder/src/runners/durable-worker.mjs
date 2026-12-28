@@ -14,11 +14,13 @@ import {
   Harness,
   hook,
   section,
+  ToolTask,
 } from "@earendil-works/pi-durable";
 import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { CodingTools } from "@earendil-works/pi-durable/tools";
 import { createCwaExtension } from "../cwa/extension.mjs";
+import { gateDecision } from "../gate.mjs";
 
 const [scenarioPath, side, work, serverUrl, mode] = process.argv.slice(2);
 const scenario = (await import(pathToFileURL(scenarioPath).href)).default;
@@ -68,6 +70,23 @@ const Coding = defineExtension({
 const registry = createRegistry();
 registry.install(CodingTools);
 registry.install(Coding);
+// Both runs: a tool call the gate does not allow is blocked, and the driver is told (see gate.mjs).
+registry.install(
+  defineExtension({
+    name: "gate",
+    hooks: [
+      hook(ToolTask, {
+        async beforeTool(call) {
+          const reason = gateDecision({ allow: scenario.allow, cwd }, call.name, call.arguments);
+          if (reason === null) return undefined;
+          const message = { type: "blocked", tool: call.name, input: call.arguments, reason };
+          await new Promise((sent) => process.send(message, sent));
+          return { block: reason };
+        },
+      }),
+    ],
+  }),
+);
 
 if (side === "cwa") {
   const cwa = createCwaExtension({

@@ -9,6 +9,10 @@ playwright-report/
 .env
 .env.*
 
+# Written or used by the release commands in the README. The second holds a registry credential.
+image.digest
+quay-auth.json
+
 # Local reference material, not part of the repository
 handoff/
 pi/

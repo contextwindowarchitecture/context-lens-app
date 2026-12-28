@@ -1,5 +1,6 @@
 # Apply with: oc apply -k deploy/base
-# The namespace must exist first: oc new-project context-lens
+# The namespace and the pull secret context-lens-app-pull must exist first; the README has the
+# commands.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: context-lens
@@ -14,8 +15,7 @@ resources:
 images:
   # A release is deployed by the digest of its pushed image, never by a tag that can move.
   # Set it with:
-  #   kustomize edit set image context-lens-app=ghcr.io/contextwindowarchitecture/context-lens-app@sha256:<digest>
-  # The digest below names no image: a deployment that still has it cannot pull.
+  #   kustomize edit set image context-lens-app=quay.io/contextwindowarchitecture/context-lens-app@sha256:<digest>
   - name: context-lens-app
-    newName: ghcr.io/contextwindowarchitecture/context-lens-app
-    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    newName: quay.io/contextwindowarchitecture/context-lens-app
+    digest: sha256:8bfcda7f1a862a9d1f34ad4bf3c9fa01915e5611b38ba4e78aeade895bea0d64

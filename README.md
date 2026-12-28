@@ -296,31 +296,47 @@ Every response carries `Content-Security-Policy`, `X-Content-Type-Options: nosni
 
 `deploy/base/` is a kustomization for the namespace `context-lens`. It does not create the namespace.
 
-| File                       | Contents                                                                                                                                                              |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `deployment.yaml`          | Two replicas, replaced one at a time. No service account token, non-root, read-only root file system, no capabilities, an `emptyDir` at `/tmp`, probes on `/healthz`. |
-| `service.yaml`             | Port 8080                                                                                                                                                             |
-| `route.yaml`               | Host `context-lens-app.contextwindowarchitecture.io`, TLS ended at the router, plain HTTP redirected to HTTPS, and two annotations that name the certificate issuer   |
-| `poddisruptionbudget.yaml` | One replica stays available while a node is drained                                                                                                                   |
-| `kustomization.yaml`       | The namespace, a shared label, and the image by digest                                                                                                                |
+| File                       | Contents                                                                                                                                                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `deployment.yaml`          | Two replicas, replaced one at a time. Pulls the image with the secret `context-lens-app-pull`. No service account token, non-root, read-only root file system, no capabilities, an `emptyDir` at `/tmp`, probes on `/healthz`. |
+| `service.yaml`             | Port 8080                                                                                                                                                                                                                      |
+| `route.yaml`               | Host `context-lens-app.contextwindowarchitecture.io`, TLS ended at the router, plain HTTP redirected to HTTPS, and two annotations that name the certificate issuer                                                            |
+| `poddisruptionbudget.yaml` | One replica stays available while a node is drained                                                                                                                                                                            |
+| `kustomization.yaml`       | The namespace, a shared label, and the image by digest                                                                                                                                                                         |
 
-The kustomization names the image `ghcr.io/contextwindowarchitecture/context-lens-app` with a digest of zeros, which no registry holds. A release replaces it with the digest of the pushed image:
+The kustomization names the image `quay.io/contextwindowarchitecture/context-lens-app` by digest. The repository is private, so the Deployment names the pull secret `context-lens-app-pull`.
+
+A release builds the image, pushes it under a tag that is used once, and writes the pushed digest into the kustomization:
 
 ```bash
-podman build -f deploy/Containerfile -t ghcr.io/contextwindowarchitecture/context-lens-app:release .
+podman build --platform linux/amd64 -f deploy/Containerfile -t quay.io/contextwindowarchitecture/context-lens-app:$(git rev-parse --short HEAD) .
 ```
 
 ```bash
-podman push --digestfile image.digest ghcr.io/contextwindowarchitecture/context-lens-app:release
+podman push --digestfile image.digest quay.io/contextwindowarchitecture/context-lens-app:$(git rev-parse --short HEAD)
 ```
 
 ```bash
-(cd deploy/base && kustomize edit set image "context-lens-app=ghcr.io/contextwindowarchitecture/context-lens-app@$(cat ../../image.digest)")
+(cd deploy/base && kustomize edit set image "context-lens-app=quay.io/contextwindowarchitecture/context-lens-app@$(cat ../../image.digest)")
 ```
+
+The digest to use is the one the registry reports, which `--digestfile` writes. `podman images --digests` shows a different value for the same image before it is pushed.
+
+Quay deletes an image that no tag points to once the repository's time-machine period has passed. An image pushed only as `latest` loses its tag at the next push, and the digest in the kustomization then stops resolving. A tag that is used once keeps the image.
+
+The namespace and the pull secret are created once, before the first apply:
 
 ```bash
 oc new-project context-lens
 ```
+
+```bash
+oc -n context-lens create secret generic context-lens-app-pull --type=kubernetes.io/dockerconfigjson --from-file=.dockerconfigjson=quay-auth.json
+```
+
+`quay-auth.json` is a Docker configuration file for an account that can read the repository. Quay offers one for download on a robot account's page. A robot account with read access to this one repository limits what a leaked secret gives away. The file and the secret are not in this repository.
+
+Each release is then applied and watched:
 
 ```bash
 oc apply -k deploy/base
@@ -330,7 +346,9 @@ oc apply -k deploy/base
 oc -n context-lens rollout status deployment/context-lens-app
 ```
 
-OpenShift nodes are `amd64` on most clusters. An image built on an Arm machine needs `--platform linux/amd64` in the build command. The build stage still runs on the build machine's own architecture, because Chromium does not run under emulation; only the nginx stage is taken for the platform named. The registry must let the cluster pull the image: make the package public, or add a pull secret to the namespace.
+A pod that reports `ImagePullBackOff` has no usable pull secret, or its digest is no longer in the registry.
+
+OpenShift nodes are `amd64` on most clusters. An image built on an Arm machine needs `--platform linux/amd64` in the build command. The build stage still runs on the build machine's own architecture, because Chromium does not run under emulation; only the nginx stage is taken for the platform named.
 
 #### Certificate
 

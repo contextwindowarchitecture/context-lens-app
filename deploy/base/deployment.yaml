@@ -21,6 +21,10 @@ spec:
     spec:
       # The site calls no API, so the pod gets no service account token.
       automountServiceAccountToken: false
+      # The image repository is private. This secret must exist in the namespace before the
+      # manifests are applied; it is created by hand and is not in this folder.
+      imagePullSecrets:
+        - name: context-lens-app-pull
       # No user id is set: OpenShift assigns one from the namespace's range.
       securityContext:
         runAsNonRoot: true

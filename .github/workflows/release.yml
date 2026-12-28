@@ -84,6 +84,14 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
 
+      # Starts an upload and cancels it. An account that can only read stops the release here,
+      # before the build, and not at the push.
+      - name: The registry account can write
+        env:
+          REGISTRY_USERNAME: ${{ secrets.QUAY_USERNAME }}
+          REGISTRY_PASSWORD: ${{ secrets.QUAY_PASSWORD }}
+        run: node scripts/check-registry-write.mjs "$IMAGE"
+
       - run: pnpm install --frozen-lockfile
 
       # Written before anything is pushed, so a failure here leaves no image behind.

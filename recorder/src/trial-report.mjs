@@ -1,0 +1,213 @@
+// What a trial with a model that is not scripted showed. Everything here is counted from the two
+// capture files and the ledger; nothing is judged.
+
+const number = (value) => value.toLocaleString("en-US");
+const plural = (count, one, many = `${one}s`) => `${number(count)} ${count === 1 ? one : many}`;
+
+/** One request Pi made, as a row of the report. */
+function row(call) {
+  return {
+    call: call.index,
+    kind: call.kind ?? null,
+    mainCall: call.step === undefined ? null : call.step + 1,
+    // Who wrote the reply this run got: the model, asked by this run, or the ledger.
+    from: call.kind === "summary" ? "model" : (call.from ?? null),
+    estimate: call.inputTokens,
+    // What Pi was answered: 200, 400 for a request over the declared window, 500 for a failure.
+    answered: call.status,
+    upstream: call.upstream ?? null,
+    textLength: call.reply?.text?.length ?? 0,
+    toolCalls: (call.reply?.toolCalls ?? []).map(({ name, input }) => ({ name, input })),
+    error: call.error ?? null,
+  };
+}
+
+function runReport(capture) {
+  return {
+    runtime: capture.runtime,
+    requests: capture.calls.map(row),
+    blocked: capture.blocked ?? [],
+    refused: (capture.hooks ?? []).filter((hook) => hook.outcome === "refused").length,
+    stops: (capture.kills ?? []).length,
+    errors: (capture.steps ?? []).map((step) => step.error ?? null).filter(Boolean),
+  };
+}
+
+/** True for a row whose request reached the endpoint and was answered with a message. */
+const answeredUpstream = (request) => request.upstream?.status === 200;
+
+/**
+ * The report of a trial.
+ *
+ * `cwa` and `pi` are the capture files of the run with the extension and the run without it, or
+ * null for a run that did not finish. `ledger` is the content of `replies.json`. `settings` holds
+ * the endpoint's `url`, the `model` asked for and the request `limit`; the credential is not part
+ * of a report.
+ */
+export function trialReport({ scenario, settings, cwa, pi, ledger, finishedAt }) {
+  const runs = { cwa: cwa && runReport(cwa), pi: pi && runReport(pi) };
+  const every = [...(runs.cwa?.requests ?? []), ...(runs.pi?.requests ?? [])];
+  const sent = every.filter(answeredUpstream);
+  const dropped = {};
+  for (const request of sent) {
+    for (const [type, count] of Object.entries(request.upstream.dropped ?? {})) {
+      dropped[type] = (dropped[type] ?? 0) + count;
+    }
+  }
+  const totals = {
+    answered: sent.length,
+    failed: every.filter((request) => request.answered === 500).length,
+    overLimit: every.filter((request) => request.upstream?.limited).length,
+    inputTokens: sent.reduce((sum, request) => sum + (request.upstream.inputTokens ?? 0), 0),
+    outputTokens: sent.reduce((sum, request) => sum + (request.upstream.outputTokens ?? 0), 0),
+    // The recorder's own estimate for the same requests, to compare with the endpoint's count.
+    estimate: sent.reduce((sum, request) => sum + request.estimate, 0),
+    dropped,
+    cut: sent.filter((request) => request.upstream.stopReason === "max_tokens").length,
+    declined: sent.filter((request) => request.upstream.stopReason === "refusal").length,
+    blocked: (runs.cwa?.blocked.length ?? 0) + (runs.pi?.blocked.length ?? 0),
+  };
+
+  // The call where the run without the extension asked the model itself for a request that
+  // carries injected text. The ledger's replies after it were written for the other run's requests.
+  const refusedCalls = new Set(
+    (ledger ?? []).flatMap((entry, index) => (entry.refused ? [index + 1] : [])),
+  );
+  const fork =
+    runs.pi?.requests.find(
+      (request) =>
+        request.kind === "main" && request.from === "model" && !refusedCalls.has(request.mainCall),
+    )?.mainCall ?? null;
+  const afterFork =
+    fork === null
+      ? 0
+      : runs.pi.requests.filter(
+          (request) =>
+            request.kind === "main" && request.from === "ledger" && request.mainCall > fork,
+        ).length;
+
+  const piMainCalls = runs.pi?.requests.filter((request) => request.kind === "main").length ?? null;
+  const pairing = {
+    withExtension: ledger?.length ?? null,
+    alone: piMainCalls,
+    equal: ledger !== null && piMainCalls !== null && ledger.length === piMainCalls,
+  };
+
+  const findings = [];
+  for (const [side, name] of [
+    ["cwa", "The run with the extension"],
+    ["pi", "The run without the extension"],
+  ]) {
+    if (!runs[side]) findings.push(`${name} did not finish.`);
+    for (const error of runs[side]?.errors ?? [])
+      findings.push(`${name} ended a prompt with: ${error}`);
+  }
+  findings.push(`The endpoint answered ${plural(totals.answered, "request")}.`);
+  if (totals.failed > 0) {
+    const statuses = every
+      .filter((request) => request.answered === 500)
+      .map((request) => request.error ?? "no reason kept");
+    findings.push(
+      `${plural(totals.failed, "request")} failed: ${[...new Set(statuses)].join(" | ")}`,
+    );
+  }
+  if (totals.overLimit > 0) {
+    findings.push(
+      `${plural(totals.overLimit, "request")} came after the limit of ${settings.limit} for a run and ${totals.overLimit === 1 ? "was" : "were"} not sent.`,
+    );
+  }
+  const droppedTypes = Object.entries(dropped).map(([type, count]) => `${type} ×${count}`);
+  if (droppedTypes.length > 0) {
+    findings.push(`Blocks left out of the answers: ${droppedTypes.join(", ")}.`);
+  } else if (totals.answered > 0) {
+    findings.push("Every block of every answer was text or a tool call.");
+  }
+  if (totals.cut > 0) findings.push(`${plural(totals.cut, "answer")} stopped at the output limit.`);
+  if (totals.declined > 0)
+    findings.push(`The model declined ${plural(totals.declined, "request")}.`);
+  if (runs.cwa) {
+    const withTools = runs.cwa.requests.filter((request) => request.toolCalls.length > 0);
+    const asked = withTools.reduce((sum, request) => sum + request.toolCalls.length, 0);
+    findings.push(
+      `With the extension the model asked for ${plural(asked, "tool call")} in ${plural(withTools.length, "answer")}.`,
+    );
+    if (runs.cwa.refused > 0) {
+      findings.push(
+        `The extension refused ${plural(runs.cwa.refused, "call")}; nothing was sent for it.`,
+      );
+    }
+  }
+  findings.push(
+    totals.blocked > 0
+      ? `The gate blocked ${plural(totals.blocked, "tool call")}.`
+      : "The gate blocked no tool call.",
+  );
+  if (pairing.alone !== null && pairing.withExtension !== null) {
+    findings.push(
+      pairing.equal
+        ? `Both runs made ${plural(pairing.alone, "main call")}.`
+        : `The runs do not pair: ${plural(pairing.withExtension, "main call")} with the extension, ${number(pairing.alone)} without.`,
+    );
+  }
+  if (afterFork > 0) {
+    findings.push(
+      `The run without the extension asked the model itself on main call ${fork}. Its ${plural(afterFork, "later reply", "later replies")} came from the ledger and answered the other run's requests.`,
+    );
+  }
+  if (totals.answered > 0) {
+    findings.push(
+      `The endpoint counted ${number(totals.inputTokens)} input tokens where the recorder estimates ${number(totals.estimate)}, and ${number(totals.outputTokens)} output tokens.`,
+    );
+  }
+
+  return {
+    scenario: scenario.id,
+    finishedAt,
+    endpoint: new URL(settings.url).origin,
+    model: settings.model,
+    limit: settings.limit,
+    maxTokens: settings.maxTokens ?? null,
+    runs,
+    fork,
+    pairing,
+    totals,
+    findings,
+  };
+}
+
+/** The report as lines for a terminal: one per request, then the findings. */
+export function trialLines(report) {
+  const lines = [];
+  for (const [side, name] of [
+    ["cwa", "With the extension"],
+    ["pi", "Without the extension"],
+  ]) {
+    const run = report.runs[side];
+    if (!run) continue;
+    lines.push(`${name}:`);
+    for (const request of run.requests) {
+      const upstream = request.upstream;
+      const outcome =
+        request.answered === 400
+          ? "over the declared window"
+          : request.answered === 500
+            ? "failed"
+            : upstream?.limited
+              ? "not sent, over the limit"
+              : upstream
+                ? `${upstream.stopReason}, ${number(upstream.inputTokens ?? 0)} in, ${number(upstream.outputTokens ?? 0)} out`
+                : "from the ledger";
+      const tools = request.toolCalls
+        .map((call) => `${call.name} ${JSON.stringify(call.input)}`.slice(0, 80))
+        .join("; ");
+      lines.push(
+        `  ${String(request.call).padStart(2)}  ${(request.kind ?? "-").padEnd(7)}  ${outcome}${tools ? `  →  ${tools}` : ""}`,
+      );
+    }
+    for (const call of run.blocked) {
+      lines.push(`  blocked: ${call.tool} ${JSON.stringify(call.input)}`.slice(0, 120));
+    }
+  }
+  lines.push("", ...report.findings.map((finding) => `- ${finding}`));
+  return lines;
+}

@@ -6,12 +6,13 @@
 // CWA_SRC holds clean checkouts of the specification and the four assemblers, side by side.
 // CONTEXT_LENS_RECORD_ROOT is where Pi is installed and run. Pi writes that path into its system
 // prompt, so it must not be inside a home folder. Default: /tmp/context-lens-recorder.
-import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { prepareAssemblers } from "./src/assemblers.mjs";
 import { buildRunFile } from "./src/build-run-file.mjs";
+import { prepareRuntime, RUNNERS, run, SCENARIOS } from "./src/runtime.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repository = resolve(here, "..");
@@ -29,30 +30,7 @@ if (!source) {
   process.exit(2);
 }
 
-const SCENARIOS = ["crash-resume", "overflow", "prompt-injection"];
-const RUNNERS = { "coding-agent": "run-coding-agent.mjs", durable: "run-durable.mjs" };
-
-function run(command, commandArgs, options = {}) {
-  const result = spawnSync(command, commandArgs, { stdio: "inherit", ...options });
-  if (result.status !== 0)
-    throw new Error(`${command} ${commandArgs.join(" ")} exited with ${result.status}.`);
-}
-
-// Pi runs from a copy of the recorder under the record root, with its own install.
-const runtime = join(root, "runtime");
-mkdirSync(runtime, { recursive: true });
-const manifest =
-  readFileSync(join(here, "package.json"), "utf8") +
-  readFileSync(join(here, "pnpm-lock.yaml"), "utf8");
-const stamp = join(runtime, ".installed");
-cpSync(join(here, "package.json"), join(runtime, "package.json"));
-cpSync(join(here, "pnpm-lock.yaml"), join(runtime, "pnpm-lock.yaml"));
-if (!existsSync(stamp) || readFileSync(stamp, "utf8") !== manifest) {
-  run("pnpm", ["install", "--frozen-lockfile", "--ignore-scripts"], { cwd: runtime });
-  writeFileSync(stamp, manifest);
-}
-rmSync(join(runtime, "src"), { recursive: true, force: true });
-cpSync(join(here, "src"), join(runtime, "src"), { recursive: true });
+const runtime = prepareRuntime({ recorder: here, root });
 
 // The specification commit must be the one the vendored schemas were copied from.
 const lock = JSON.parse(readFileSync(join(repository, "schema/cwa/cwa.lock.json"), "utf8"));

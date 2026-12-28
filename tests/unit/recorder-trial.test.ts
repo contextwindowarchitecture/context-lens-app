@@ -1,0 +1,205 @@
+// The report of a trial with a model that is not scripted: counted from two capture files and the
+// ledger.
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+// A computed specifier: the modules are plain JavaScript outside the type-checked folders.
+const { trialLines, trialReport } = await import(
+  pathToFileURL(join(root, "recorder/src/trial-report.mjs")).href
+);
+
+const settings = { url: "https://model.example/api", model: "model-x", limit: 24 };
+const scenario = { id: "probe" };
+const upstream = (stopReason: string, dropped = {}) => ({
+  status: 200,
+  model: "model-x-1",
+  stopReason,
+  inputTokens: 100,
+  outputTokens: 10,
+  dropped,
+});
+type Extra = Record<string, unknown>;
+const main = (index: number, step: number, from: string, extra: Extra = {}) => ({
+  index,
+  kind: "main",
+  step,
+  from,
+  inputTokens: 80,
+  status: 200,
+  reply: { text: "ok" },
+  ...extra,
+});
+const capture = (calls: object[], extra: Extra = {}) => ({
+  runtime: { package: "agent", version: "1.0.0" },
+  calls,
+  hooks: [],
+  blocked: [],
+  steps: [{ error: null }],
+  ...extra,
+});
+const bash = (command: string) => ({
+  text: "Running.",
+  toolCalls: [{ id: "t1", name: "bash", input: { command } }],
+});
+
+describe("trial report", () => {
+  it("counts what the endpoint answered in both runs", () => {
+    const cwa = capture([
+      main(1, 0, "model", {
+        upstream: upstream("tool_use", { thinking: 1 }),
+        reply: bash("ls"),
+      }),
+      main(2, 1, "model", { upstream: upstream("end_turn", { thinking: 2 }) }),
+    ]);
+    const pi = capture([main(1, 0, "ledger", { reply: bash("ls") }), main(2, 1, "ledger")]);
+    const ledger = [{ reply: bash("ls") }, { reply: { text: "ok" } }];
+    const report = trialReport({ scenario, settings, cwa, pi, ledger, finishedAt: "now" });
+    expect(report.endpoint).toBe("https://model.example");
+    expect(report.totals).toEqual({
+      answered: 2,
+      failed: 0,
+      overLimit: 0,
+      inputTokens: 200,
+      outputTokens: 20,
+      estimate: 160,
+      dropped: { thinking: 3 },
+      cut: 0,
+      declined: 0,
+      blocked: 0,
+    });
+    expect(report.pairing).toEqual({ withExtension: 2, alone: 2, equal: true });
+    expect(report.fork).toBeNull();
+    expect(report.findings).toEqual([
+      "The endpoint answered 2 requests.",
+      "Blocks left out of the answers: thinking ×3.",
+      "With the extension the model asked for 1 tool call in 1 answer.",
+      "The gate blocked no tool call.",
+      "Both runs made 2 main calls.",
+      "The endpoint counted 200 input tokens where the recorder estimates 160, and 20 output tokens.",
+    ]);
+    expect(report.runs.cwa.requests[0].toolCalls).toEqual([
+      { name: "bash", input: { command: "ls" } },
+    ]);
+    expect(JSON.stringify(report)).not.toContain("credential");
+  });
+
+  it("names the call where the run without the extension asked the model itself", () => {
+    const cwa = capture([
+      main(1, 0, "model", { upstream: upstream("end_turn") }),
+      main(2, 1, "model", { upstream: upstream("end_turn") }),
+      main(3, 2, "model", { upstream: upstream("end_turn") }),
+    ]);
+    const pi = capture([
+      main(1, 0, "ledger"),
+      main(2, 1, "model", { upstream: upstream("end_turn") }),
+      main(3, 2, "ledger"),
+    ]);
+    const ledger = [{ reply: {} }, { reply: {} }, { reply: {} }];
+    const report = trialReport({ scenario, settings, cwa, pi, ledger, finishedAt: "now" });
+    expect(report.fork).toBe(2);
+    expect(report.findings).toContain(
+      "The run without the extension asked the model itself on main call 2. Its 1 later reply came from the ledger and answered the other run's requests.",
+    );
+  });
+
+  it("does not take a call the extension refused for that call", () => {
+    const cwa = capture([main(1, 0, "model", { upstream: upstream("end_turn") })], {
+      hooks: [
+        { call: 1, outcome: "assembled" },
+        { call: 2, outcome: "refused" },
+      ],
+    });
+    const pi = capture([
+      main(1, 0, "ledger"),
+      {
+        index: 2,
+        kind: "summary",
+        inputTokens: 50,
+        status: 200,
+        reply: { text: "s" },
+        upstream: upstream("end_turn"),
+      },
+      main(3, 1, "model", { upstream: upstream("end_turn") }),
+    ]);
+    const ledger = [{ reply: {} }, { refused: true }];
+    const report = trialReport({ scenario, settings, cwa, pi, ledger, finishedAt: "now" });
+    expect(report.fork).toBeNull();
+    expect(report.runs.pi.requests[1].from).toBe("model");
+    expect(report.findings).toContain("The extension refused 1 call; nothing was sent for it.");
+    expect(report.findings).toContain("Both runs made 2 main calls.");
+  });
+
+  it("reports failures, the limit, cut and declined answers, blocked calls and runs that do not pair", () => {
+    const cwa = capture(
+      [
+        main(1, 0, "model", { upstream: upstream("max_tokens") }),
+        main(2, 1, "model", { upstream: upstream("refusal") }),
+        {
+          index: 3,
+          kind: "main",
+          inputTokens: 80,
+          status: 500,
+          reply: null,
+          upstream: { status: 401 },
+          error: "The model's endpoint answered 401: authentication_error: invalid x-api-key",
+        },
+        main(4, 2, "model", { upstream: { limited: true } }),
+        { index: 5, inputTokens: 9000, status: 400, reply: null },
+      ],
+      {
+        blocked: [{ tool: "bash", input: { command: "curl example.com" }, reason: "Not run." }],
+        steps: [{ error: "500 The model's endpoint answered 401" }],
+      },
+    );
+    const pi = capture([main(1, 0, "ledger")]);
+    const ledger = [{ reply: {} }, { reply: {} }, { reply: {} }];
+    const report = trialReport({ scenario, settings, cwa, pi, ledger, finishedAt: "now" });
+    expect(report.totals).toMatchObject({
+      answered: 2,
+      failed: 1,
+      overLimit: 1,
+      cut: 1,
+      declined: 1,
+      blocked: 1,
+    });
+    expect(report.findings).toEqual([
+      "The run with the extension ended a prompt with: 500 The model's endpoint answered 401",
+      "The endpoint answered 2 requests.",
+      "1 request failed: The model's endpoint answered 401: authentication_error: invalid x-api-key",
+      "1 request came after the limit of 24 for a run and was not sent.",
+      "Every block of every answer was text or a tool call.",
+      "1 answer stopped at the output limit.",
+      "The model declined 1 request.",
+      "With the extension the model asked for 0 tool calls in 0 answers.",
+      "The gate blocked 1 tool call.",
+      "The runs do not pair: 3 main calls with the extension, 1 without.",
+      "The endpoint counted 200 input tokens where the recorder estimates 160, and 20 output tokens.",
+    ]);
+    const lines = trialLines(report);
+    expect(lines).toContain("   3  main     failed");
+    expect(lines).toContain("   4  main     not sent, over the limit");
+    expect(lines).toContain("   5  -        over the declared window");
+    expect(lines).toContain('  blocked: bash {"command":"curl example.com"}');
+  });
+
+  it("reports a run that did not finish", () => {
+    const report = trialReport({
+      scenario,
+      settings,
+      cwa: null,
+      pi: null,
+      ledger: [],
+      finishedAt: "now",
+    });
+    expect(report.runs).toEqual({ cwa: null, pi: null });
+    expect(report.findings).toEqual([
+      "The run with the extension did not finish.",
+      "The run without the extension did not finish.",
+      "The endpoint answered 0 requests.",
+      "The gate blocked no tool call.",
+    ]);
+    expect(trialLines(report)[0]).toBe("");
+  });
+});

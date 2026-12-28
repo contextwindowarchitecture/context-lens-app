@@ -24,6 +24,7 @@
     "generate": "node scripts/generate-runfile-code.mjs",
     "build:index": "node scripts/build-index.mjs fixtures",
     "record": "node recorder/record.mjs",
+    "record:trial": "node recorder/trial.mjs",
     "release": "node scripts/release.mjs"
   },
   "dependencies": {

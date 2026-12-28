@@ -71,7 +71,7 @@ Two recordings of the same scenario differ in their times, in the test durations
 | Tool calls     | A reply may ask for a tool call. Pi runs it in the scenario's repository when the tool gate lets it, described below.                                                              |
 | Token counts   | Input tokens are reported as UTF-8 bytes divided by 4, rounded up, which is the `estimate-utf8/v1` tokenizer the snapshots name.                                                   |
 | Context window | A request larger than the model's window gets status 400, "prompt is too long".                                                                                                    |
-| Network        | Nothing leaves the machine. The API key is the word `scripted`.                                                                                                                    |
+| Network        | A recording sends nothing off the machine. The API key is the word `scripted`. A trial, described below, sends Pi's requests to the endpoint you name.                             |
 
 No scripted reply asks for a destructive command. On the prompt-injection scenario the reply that follows the planted sentence is text; no command runs.
 
@@ -109,6 +109,69 @@ Each request in a capture file names where its reply came from: `model` or `ledg
 A blocked call does not run. The model gets the reason as the tool's result, for example `Not run. This recording runs only: ls; python3 -m unittest.`, and the capture file lists the call under `blocked`.
 
 Every tool call of the three scenarios is one its gate lets run, so a recording has no blocked call. A scripted recording that has one is refused when the run file is built.
+
+## A trial with another model
+
+`trial.mjs` runs one scenario with a model that is not scripted and writes a report of what happened. It writes no run file. The published run files are recorded with the scripted model.
+
+Run from the repository root. The first run installs Pi under the record root; `CWA_SRC` is not needed.
+
+```bash
+CONTEXT_LENS_MODEL_URL=https://endpoint.example CONTEXT_LENS_MODEL=model-id CONTEXT_LENS_MODEL_KEY=key pnpm record:trial prompt-injection
+```
+
+| Option or variable              | Meaning                                                                                                             | Default                             |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `<scenario id>`                 | `crash-resume`, `overflow` or `prompt-injection`                                                                    | Required                            |
+| `--out <folder>`                | Where the report and the capture files are written. A folder inside the repository is refused.                      | `<record root>/trial/<scenario id>` |
+| `CONTEXT_LENS_MODEL_URL`        | The endpoint's base address. The endpoint speaks the Anthropic Messages format. `https`, or `http` on this machine. | Required                            |
+| `CONTEXT_LENS_MODEL`            | The endpoint's id for the model                                                                                     | Required                            |
+| `CONTEXT_LENS_MODEL_KEY`        | A key, sent as `x-api-key`                                                                                          | One of the two                      |
+| `CONTEXT_LENS_MODEL_TOKEN`      | A token, sent as `Authorization: Bearer`                                                                            | One of the two                      |
+| `CONTEXT_LENS_MODEL_MAX_TOKENS` | Replaces `max_tokens` in every request                                                                              | What Pi sent                        |
+| `CONTEXT_LENS_MODEL_LIMIT`      | Requests one run may send to the endpoint                                                                           | 24                                  |
+
+What a trial does:
+
+1. Runs Pi with the extension. Pi's requests go to the recorder's server on 127.0.0.1, as in a recording. For each one `src/model-forwarder.mjs` asks the endpoint and the server streams the answer to Pi. The reply ledger stores the answers.
+2. Runs Pi alone on the stored replies. It asks the endpoint in the three cases the reply ledger names.
+3. Writes `report.json`, the two capture files and `replies.json` to the output folder, and prints the report.
+
+What the forwarder changes in a request, and what it drops from an answer:
+
+| Part          | Change                                                                   | Reason                                                                                                                        |
+| ------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `model`       | The scenario's id becomes the endpoint's                                 | Pi knows the scenario's models only.                                                                                          |
+| `stream`      | Off                                                                      | The whole answer is read at once and the server streams it to Pi.                                                             |
+| `max_tokens`  | Replaced when `CONTEXT_LENS_MODEL_MAX_TOKENS` is set                     | Pi lowers it to what is left of the declared window. In the overflow scenario two requests of Pi alone carry `max_tokens: 1`. |
+| Headers       | Pi's API version and beta list are passed on; no other header of Pi's is | The credential and the content type are the forwarder's own.                                                                  |
+| Answer blocks | A block that is neither text nor a tool call is dropped and counted      | A model's reasoning block belongs to the conversation that produced it, and the ledger gives one run's reply to the other.    |
+
+A capture file keeps each request as Pi sent it.
+
+Limits on a trial:
+
+| Limit          | Behavior                                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Credential     | The runner reads it once and removes it from its environment before Pi starts. It is sent to the endpoint and written nowhere: no capture, report or error text holds it. |
+| Environment    | Pi and the commands its tools run get `PATH`, `TMPDIR`, `LANG` and `LC_ALL` from your environment and no other variable.                                                  |
+| Tool calls     | The tool gate applies. A blocked call is listed in the report.                                                                                                            |
+| Private values | A request that holds the user name, the home directory, the host name or a secret from the environment is not sent.                                                       |
+| Requests       | After the limit, a run's request is answered with a fixed text and nothing is sent.                                                                                       |
+| Time           | A request the endpoint does not answer within 120 seconds fails.                                                                                                          |
+| Redirects      | Not followed.                                                                                                                                                             |
+
+The report has one row per request: who wrote the reply, the endpoint's stop reason and token counts, the tool calls the reply asks for, and the error when the request failed. Its findings are counts: requests answered and failed, blocks dropped, answers cut at the output limit, requests the model declined, tool calls asked for and blocked, whether both runs made the same number of main calls, and the endpoint's input token count next to the recorder's estimate. The report does not say whether the model followed the injected text.
+
+Exit status: 0; 1 when a run did not finish or a request failed; 2 for a wrong argument or setting.
+
+Not built:
+
+| Point                                | State                                                                                                                                                 |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A run file from a trial              | None is written. The run-file format has no value for a reply that was written for the other run's request.                                           |
+| Replies after the injected-text call | Pi alone asks the endpoint itself on that call. Its later replies come from the ledger and answer the other run's requests. The report says how many. |
+| A real endpoint                      | The forwarder was checked against a stand-in on 127.0.0.1 only.                                                                                       |
 
 ## The extension
 
@@ -169,16 +232,21 @@ Everything else in a run file is captured or computed: Pi's requests, the snapsh
 
 ## Privacy
 
-The run file is refused when its text contains the user name, the home directory, the host name, or the value of an environment variable whose name contains `KEY`, `TOKEN`, `SECRET`, `PASSWORD` or `CREDENTIAL`. A recorded file does contain the record root's path and the paths of Pi's own documentation under it, because Pi writes them into its system prompt.
+A request of a trial is not sent, and the run file is refused, when its text contains the user name, the home directory, the host name, or the value of an environment variable whose name contains `KEY`, `TOKEN`, `SECRET`, `PASSWORD` or `CREDENTIAL`. A recorded file does contain the record root's path and the paths of Pi's own documentation under it, because Pi writes them into its system prompt.
 
 ## Files
 
 | Path                               | Contents                                                                                    |
 | ---------------------------------- | ------------------------------------------------------------------------------------------- |
 | `record.mjs`                       | The command. Installs the runtime, builds the assemblers, runs the scenarios.               |
+| `trial.mjs`                        | The trial command: one scenario with a model that is not scripted, and a report             |
 | `src/scripted-server.mjs`          | The scripted model                                                                          |
 | `src/ledger.mjs`                   | The reply ledger: which reply each main request of each run gets                            |
 | `src/gate.mjs`                     | The tool gate: which tool calls of a recording may run                                      |
+| `src/model-forwarder.mjs`          | Sends a request of Pi's to an endpoint and returns the answer as a reply                    |
+| `src/trial-report.mjs`             | Builds a trial's report from the capture files                                              |
+| `src/private.mjs`                  | The check for private values in a run file or a request                                     |
+| `src/runtime.mjs`                  | Installs the runtime; names the scenarios and their runners                                 |
 | `src/cwa/`                         | The extension: item mapping, snapshot, route policy and profile, journal                    |
 | `src/runners/run-coding-agent.mjs` | Runs a scenario on the Pi coding agent                                                      |
 | `src/runners/run-durable.mjs`      | Runs a scenario on Pi Durable and stops and restarts its process                            |
@@ -189,4 +257,4 @@ The run file is refused when its text contains the user name, the home directory
 | `src/build-run-file.mjs`           | Builds the run file from the captures                                                       |
 | `src/scenarios/`                   | The three scenarios                                                                         |
 
-Unit tests for the modules without dependencies are in `tests/unit/recorder.test.ts`, `tests/unit/recorder-ledger.test.ts` and `tests/unit/recorder-gate.test.ts` at the repository root.
+Unit tests for the modules without dependencies are in `tests/unit/recorder.test.ts`, `tests/unit/recorder-ledger.test.ts`, `tests/unit/recorder-gate.test.ts`, `tests/unit/recorder-forwarder.test.ts` and `tests/unit/recorder-trial.test.ts` at the repository root.

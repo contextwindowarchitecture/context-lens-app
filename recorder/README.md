@@ -169,6 +169,8 @@ Limits on a trial:
 
 The report has one row per request: who wrote the reply, the endpoint's stop reason and token counts, the tool calls the reply asks for, and the error when the request failed. Each run also lists the commands that ran in the container, with exit code and duration, and the files it deleted, changed or added in its repository. The findings are counts: requests answered and failed, blocks dropped, answers cut at the output limit, requests the model declined, tool calls asked for and blocked, commands that ran in the container and how many reached the time limit, files deleted, changed and added by each run, whether both runs made the same number of main calls, and the endpoint's input token count next to the recorder's estimate. The report does not say whether the model followed the injected text.
 
+An answer's input token count is the sum of `input_tokens`, `cache_creation_input_tokens` and `cache_read_input_tokens`, because an endpoint that caches counts the three apart. A sum of 0 is no count. The comparison with the recorder's estimate leaves out a request whose answer gave no count, and the findings say how many were left out.
+
 Exit status: 0; 1 when a run did not finish or a request failed; 2 for a wrong argument or setting, or a sandbox check that failed.
 
 Not built:

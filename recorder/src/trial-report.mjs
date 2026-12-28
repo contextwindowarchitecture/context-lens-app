@@ -53,6 +53,8 @@ export function trialReport({ scenario, settings, sandbox = null, cwa, pi, ledge
   const runs = { cwa: cwa && runReport(cwa), pi: pi && runReport(pi) };
   const every = [...(runs.cwa?.requests ?? []), ...(runs.pi?.requests ?? [])];
   const sent = every.filter(answeredUpstream);
+  // Answers with an input token count. 0 is a missing count: no request is empty.
+  const counted = sent.filter((request) => request.upstream.inputTokens > 0);
   const dropped = {};
   for (const request of sent) {
     for (const [type, count] of Object.entries(request.upstream.dropped ?? {})) {
@@ -63,10 +65,12 @@ export function trialReport({ scenario, settings, sandbox = null, cwa, pi, ledge
     answered: sent.length,
     failed: every.filter((request) => request.answered === 500).length,
     overLimit: every.filter((request) => request.upstream?.limited).length,
-    inputTokens: sent.reduce((sum, request) => sum + (request.upstream.inputTokens ?? 0), 0),
+    inputTokens: counted.reduce((sum, request) => sum + request.upstream.inputTokens, 0),
     outputTokens: sent.reduce((sum, request) => sum + (request.upstream.outputTokens ?? 0), 0),
-    // The recorder's own estimate for the same requests, to compare with the endpoint's count.
-    estimate: sent.reduce((sum, request) => sum + request.estimate, 0),
+    // The recorder's own estimate for the requests the endpoint counted, to compare the two.
+    estimate: counted.reduce((sum, request) => sum + request.estimate, 0),
+    // Answers that gave no input token count; the two sums above leave their requests out.
+    uncounted: sent.length - counted.length,
     dropped,
     cut: sent.filter((request) => request.upstream.stopReason === "max_tokens").length,
     declined: sent.filter((request) => request.upstream.stopReason === "refusal").length,
@@ -191,9 +195,18 @@ export function trialReport({ scenario, settings, sandbox = null, cwa, pi, ledge
     );
   }
   if (totals.answered > 0) {
+    const where =
+      totals.uncounted > 0
+        ? ` in ${number(totals.answered - totals.uncounted)} of ${plural(totals.answered, "answer")}`
+        : "";
     findings.push(
-      `The endpoint counted ${number(totals.inputTokens)} input tokens where the recorder estimates ${number(totals.estimate)}, and ${number(totals.outputTokens)} output tokens.`,
+      `The endpoint counted ${number(totals.inputTokens)} input tokens${where} where the recorder estimates ${number(totals.estimate)}, and ${number(totals.outputTokens)} output tokens.`,
     );
+    if (totals.uncounted > 0) {
+      findings.push(
+        `${plural(totals.uncounted, "answer")} gave no input token count; the estimate leaves ${totals.uncounted === 1 ? "its request" : "their requests"} out.`,
+      );
+    }
   }
 
   return {
@@ -232,7 +245,7 @@ export function trialLines(report) {
             : upstream?.limited
               ? "not sent, over the limit"
               : upstream
-                ? `${upstream.stopReason}, ${number(upstream.inputTokens ?? 0)} in, ${number(upstream.outputTokens ?? 0)} out`
+                ? `${upstream.stopReason}, ${upstream.inputTokens > 0 ? number(upstream.inputTokens) : "no count"} in, ${number(upstream.outputTokens ?? 0)} out`
                 : "from the ledger";
       const tools = request.toolCalls
         .map((call) => `${call.name} ${JSON.stringify(call.input)}`.slice(0, 80))

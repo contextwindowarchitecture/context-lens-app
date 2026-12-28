@@ -261,6 +261,31 @@ describe("asking the endpoint", () => {
     expect(PI_BODY.stream).toBe(true);
   });
 
+  it("counts the input an endpoint reports as written to or read from a cache", async () => {
+    const usage = (counts: object) => {
+      answer = { status: 200, body: JSON.stringify({ ...MESSAGE, usage: counts }) };
+      return forwarder()
+        .ask(PI_BODY, { headers: {}, path: "/v1/messages" })
+        .then(
+          (result: { upstream: { inputTokens: number | null } }) => result.upstream.inputTokens,
+        );
+    };
+    expect(
+      await usage({
+        input_tokens: 0,
+        cache_creation_input_tokens: 300,
+        cache_read_input_tokens: 1500,
+        output_tokens: 41,
+      }),
+    ).toBe(1800);
+    expect(
+      await usage({ input_tokens: 12, cache_read_input_tokens: 1500, output_tokens: 41 }),
+    ).toBe(1512);
+    // No request is empty: 0 and a missing count are both no count.
+    expect(await usage({ input_tokens: 0, output_tokens: 41 })).toBeNull();
+    expect(await usage({ output_tokens: 41 })).toBeNull();
+  });
+
   it("numbers tool calls across a run, whatever ids the endpoint gives", async () => {
     const two = (first: string, second: string) =>
       JSON.stringify({

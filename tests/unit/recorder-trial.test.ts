@@ -64,6 +64,7 @@ describe("trial report", () => {
       inputTokens: 200,
       outputTokens: 20,
       estimate: 160,
+      uncounted: 0,
       dropped: { thinking: 3 },
       cut: 0,
       declined: 0,
@@ -183,6 +184,36 @@ describe("trial report", () => {
     expect(lines).toContain("   4  main     not sent, over the limit");
     expect(lines).toContain("   5  -        over the declared window");
     expect(lines).toContain('  blocked: bash {"command":"curl example.com"}');
+  });
+
+  it("leaves an answer without an input token count out of the comparison", () => {
+    const uncounted = { ...upstream("tool_use"), inputTokens: null };
+    const zero = { ...upstream("end_turn"), inputTokens: 0 };
+    const cwa = capture([
+      main(1, 0, "model", { upstream: upstream("tool_use"), inputTokens: 70 }),
+      main(2, 1, "model", { upstream: uncounted, inputTokens: 900 }),
+      main(3, 2, "model", { upstream: zero, inputTokens: 900 }),
+    ]);
+    const pi = capture([main(1, 0, "ledger"), main(2, 1, "ledger"), main(3, 2, "ledger")]);
+    const ledger = [{ reply: {} }, { reply: {} }, { reply: {} }];
+    const report = trialReport({ scenario, settings, cwa, pi, ledger, finishedAt: "now" });
+    expect(report.totals).toMatchObject({
+      answered: 3,
+      inputTokens: 100,
+      estimate: 70,
+      uncounted: 2,
+      outputTokens: 30,
+    });
+    expect(report.findings).toContain(
+      "The endpoint counted 100 input tokens in 1 of 3 answers where the recorder estimates 70, and 30 output tokens.",
+    );
+    expect(report.findings).toContain(
+      "2 answers gave no input token count; the estimate leaves their requests out.",
+    );
+    const lines = trialLines(report);
+    expect(lines).toContain("   1  main     tool_use, 100 in, 10 out");
+    expect(lines).toContain("   2  main     tool_use, no count in, 10 out");
+    expect(lines).toContain("   3  main     end_turn, no count in, 10 out");
   });
 
   it("reports a run that did not finish", () => {

@@ -94,6 +94,22 @@ export function forwarderFromEnv(env = process.env) {
  * each other type were left out. `stopReason` is set only for an answer cut at the output limit;
  * otherwise the server derives it from the tool calls, as it does for a scripted reply.
  */
+/**
+ * The input tokens an answer counts: those at the full rate, those written to a cache and those
+ * read from one. An endpoint that caches reports the three apart. Null when the answer counts
+ * none: a request is never empty, so 0 is a missing count.
+ */
+export function inputTokens(usage) {
+  const total = [
+    usage?.input_tokens,
+    usage?.cache_creation_input_tokens,
+    usage?.cache_read_input_tokens,
+  ]
+    .filter((count) => Number.isFinite(count) && count > 0)
+    .reduce((sum, count) => sum + count, 0);
+  return total > 0 ? total : null;
+}
+
 export function replyFromMessage(message) {
   const texts = [];
   const toolCalls = [];
@@ -204,7 +220,7 @@ export function createForwarder(
           status: 200,
           model: parsed.model,
           stopReason: parsed.stop_reason ?? null,
-          inputTokens: parsed.usage?.input_tokens ?? null,
+          inputTokens: inputTokens(parsed.usage),
           outputTokens: parsed.usage?.output_tokens ?? null,
           dropped,
         },

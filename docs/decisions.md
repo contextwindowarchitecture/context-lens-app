@@ -512,3 +512,79 @@ The design covers 1440 by 900 only. Widths below 1280 pixels were built from the
 | Static pages                            | No change was needed. Their grids already wrap, and the receipt's trace table scrolls inside its own box.                                                                                                                                               |
 
 Token added: `--cl-size-breakpoint-narrow`, 768px, read by script.
+
+## 2026-12-27 · Browser tests on the recorded runs
+
+`pnpm test:e2e` runs on the fixture build, whose files state the cases the app must handle. A second suite, `pnpm test:recorded`, runs on the production build, whose run files are the ones that ship.
+
+| Point                    | Decision                                                                                                                                                                                                                           |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What it reads            | `tests/recorded/runs.ts` reads `public/runs/*.run.json`. Each test takes its turn numbers, refusal reasons, replayed turns and faults from those files, so a new recording needs no test change.                                   |
+| What it covers           | Every turn of every scenario opens and verifies in Chromium, Firefox and WebKit. A refused turn has no payload to hash. The kill and resume flow follows the recorded fault. The three tabs of every turn render without an error. |
+| Page tests               | `tests/e2e/pages.spec.ts` and `tests/e2e/static-site.spec.ts` run in both suites. Two tests there named fixture values; they now read them from the served run file.                                                               |
+| No third-party request   | One test opens every page and every turn and fails on a request to any other origin.                                                                                                                                               |
+| Against a running server | With `CONTEXT_LENS_BASE_URL` set, the suite starts no server and `tests/recorded/server.spec.ts` also runs. It checks the headers, cache rules, 404s and compression of the server named.                                          |
+| Expected policy          | The server tests compute the expected document policy from the inline scripts of the fallback page the server sends, so they need no build on the machine that runs them.                                                          |
+
+## 2026-12-27 · Container image and web server
+
+The site is served by nginx in a container. The image is built in two stages by `deploy/Containerfile`.
+
+| Point                       | Decision                                                                                                                                                                                                                                               |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Build stage                 | `docker.io/library/node:26-bookworm-slim`. Debian, because Playwright installs Chromium's system libraries there and the build draws the share images with Chromium.                                                                                   |
+| Serve stage                 | `docker.io/nginxinc/nginx-unprivileged:1.30.6`. It listens on 8080 and keeps its pid file under `/tmp` without changes.                                                                                                                                |
+| Pinning                     | Both images are named by the digest of their multi-architecture index. A newer base image is taken by changing the digest in the `Containerfile`.                                                                                                      |
+| pnpm                        | The Node image has no corepack. The build installs pnpm with npm at the version `packageManager` names.                                                                                                                                                |
+| Production gate             | The image build runs `pnpm build`, which checks `public/runs` first. Checked: an image build with a fixture copied into `public/runs` stops with `"assembled" is not allowed in a production build`.                                                   |
+| Public origin               | Build argument `CONTEXT_LENS_ORIGIN`, the variable `build-mode.ts` reads.                                                                                                                                                                              |
+| Policies                    | `scripts/build-csp.mjs` writes `build/csp/nginx-policy.conf`, an nginx `map` from the request path to the policy. The image copies it to `/etc/nginx/policy.conf`. The script fails when a policy holds a character that an nginx string cannot carry. |
+| Headers in every location   | nginx drops inherited `add_header` lines in a location that has its own. Each location therefore includes `deploy/headers.conf`.                                                                                                                       |
+| Entry point                 | `nginx -g "daemon off;"`. The base image's entry-point script edits files under `/etc/nginx`, which fails on a read-only root file system.                                                                                                             |
+| User                        | `USER 1001`, and no file in the image depends on it. Checked with user id 54321, group 0, `--read-only`, `--cap-drop ALL` and a 32 MB tmpfs at `/tmp`.                                                                                                 |
+| Redirects                   | `absolute_redirect off`. Behind the router nginx sees port 8080, and an absolute redirect would name it.                                                                                                                                               |
+| `.data` files               | A location for paths ending in `.data` answers 404 when the file is missing. Without it the fallback page would be returned and the visitor would see "This page could not be shown".                                                                  |
+| Files left out of the image | `.containerignore` excludes everything and then allows the paths the build reads. A file that is not tracked cannot enter the image through the build context.                                                                                         |
+| Size                        | 182 MB. A running container used 4 MB of memory.                                                                                                                                                                                                       |
+
+The first draft of these files was changed in five places: the origin variable was named `PUBLIC_ORIGIN`, which the app does not read; the gate ran on `fixtures/`, which can never pass it; the build stage installed no browser; the policy was written out in `nginx.conf` without the build's script hashes; and a missing `.data` file got the fallback page.
+
+Checked against the running container: the 66 browser tests of the recorded suite and the 9 server tests pass.
+
+## 2026-12-27 · OpenShift manifests
+
+| Point            | Decision                                                                                                                                                                                                                          |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Namespace        | `context-lens`. The kustomization sets it and does not create it, so applying the manifests needs no cluster-wide permission.                                                                                                     |
+| Image            | `ghcr.io/contextwindowarchitecture/context-lens-app`, by digest. The committed digest is 64 zeros: a deployment that was not given a real digest fails to pull, where a tag would start whatever image the tag names that day.    |
+| Replicas         | Two, with `maxUnavailable: 0`, a PodDisruptionBudget of one, and a spread across nodes that is preferred and not required.                                                                                                        |
+| Security context | Non-root, no user id set, `RuntimeDefault` seccomp, no privilege escalation, read-only root file system, all capabilities dropped, no service account token. This is what the `restricted-v2` security context constraint admits. |
+| Writable path    | An `emptyDir` of at most 32 MB at `/tmp`.                                                                                                                                                                                         |
+| Resources        | Requests of 20 millicores and 32 MB, a memory limit of 128 MB and no processor limit.                                                                                                                                             |
+| Route            | Host `context-lens-app.contextwindowarchitecture.io`, edge termination, `insecureEdgeTerminationPolicy: Redirect`.                                                                                                                |
+| Transport header | nginx sends `Strict-Transport-Security` itself. The header is the same on a cluster where the router does not add it.                                                                                                             |
+
+Checked without a cluster: `kustomize build deploy/base` succeeds; the four objects pass schema validation with unknown fields forbidden, the Route against the schema OpenShift publishes for it; and the Deployment's pod was started with `podman kube play`, where it ran with a read-only root file system, no capabilities and a memory limit of 128 MB, and its probes reported healthy.
+
+Not checked: `oc apply -k deploy/base` against a cluster, admission by a security context constraint, the certificate, and the redirect from HTTP. The README lists the commands.
+
+## 2026-12-27 · Open, deferred and accepted points at release
+
+Owner of every deferred and open point: Melvin Hillsman.
+
+| Point                                    | State    | Detail                                                                                                                                                                         |
+| ---------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Deployment to the cluster                | Open     | The image has not been pushed and the manifests have not been applied. The site does not answer at its address yet.                                                            |
+| Certificate for the Route                | Open     | The Route names no certificate and no issuer. Until it does, the router serves its default certificate, which is valid for the host only when it is a wildcard that covers it. |
+| Live mode                                | Deferred | The top bar shows "Live" as locked. Nothing behind it is built.                                                                                                                |
+| The moving landing hero                  | Deferred | The landing page shows one still turn. A loop that plays a scenario was not built.                                                                                             |
+| Design drawings                          | Deferred | The drawings were made before the vocabulary was fixed and were not redrawn. The app follows the written specification where the two differ.                                   |
+| Widths below 1280 pixels                 | Accepted | Built from the breakpoint rules without a drawing. See "Tablet widths and the narrow-screen notice".                                                                           |
+| Long lists                               | Accepted | `content-visibility` applies above 200 rows. The largest recorded turn offers 21 items, so no recorded run reaches it. The rule is covered by a test on generated data only.   |
+| Bar animation                            | Accepted | Segments change width over the standard duration and do not animate under `prefers-reduced-motion`.                                                                            |
+| Slot colors                              | Accepted | Color is a second cue. Every slot is also named in text.                                                                                                                       |
+| A difference on Pi's side after a crash  | Accepted | Not observed in the recording: Pi Durable rebuilt the same request. The crash scenario shows the CWA side's replay proof and an identical Pi side.                             |
+| Recordings are not byte-reproducible     | Accepted | Times in tool output differ between recordings. Each recording is consistent with itself, and the check runs on every build.                                                   |
+| Scripted model                           | Accepted | Every run uses scripted replies. The landing page and the run view say so.                                                                                                     |
+| The worker's policy allows `unsafe-eval` | Accepted | It applies inside the verification worker only. The document's policy does not allow it. See "The assembler runs in a worker that has its own policy".                         |
+| Base image updates                       | Open     | The two base images are pinned by digest and nothing updates the digests. A new nginx or Node release reaches the image only when someone changes them.                        |

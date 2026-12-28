@@ -6,7 +6,7 @@ The app compares [Pi](https://pi.dev) alone with Pi running a CWA assembler. It 
 
 ## Status
 
-The scaffold, the data layer, the component library, the run view and the static pages are in place. The scaffold covers routing, static prerendering, design tokens, fonts, a generated Content-Security-Policy, and the lint, test and CI setup. The data layer loads and validates run files and computes every displayed value from them. The component library is in `app/components/`; the gallery at `/dev/components` shows each component in each state. The run view at `/run/:scenarioId` shows one scenario turn by turn and verifies each turn in the browser. The landing page, the scenario picker, one receipt per turn and the receipts index are prerendered from the run files. Three recorded run files are in `public/runs/`, and `pnpm build` writes those pages from them; `pnpm build:fixtures` writes them from the fixtures. `recorder/` holds the program that recorded them.
+The scaffold, the data layer, the component library, the run view and the static pages are in place. The scaffold covers routing, static prerendering, design tokens, fonts, a generated Content-Security-Policy, and the lint, test and CI setup. The data layer loads and validates run files and computes every displayed value from them. The component library is in `app/components/`; the gallery at `/dev/components` shows each component in each state. The run view at `/run/:scenarioId` shows one scenario turn by turn and verifies each turn in the browser. The landing page, the scenario picker, one receipt per turn and the receipts index are prerendered from the run files. Three recorded run files are in `public/runs/`, and `pnpm build` writes those pages from them; `pnpm build:fixtures` writes them from the fixtures. `recorder/` holds the program that recorded them. `deploy/` holds the container image definition, the nginx configuration and the OpenShift manifests; the image has been built and tested locally, and nothing has been deployed to a cluster.
 
 ## Prerequisites
 
@@ -15,7 +15,7 @@ The scaffold, the data layer, the component library, the run view and the static
 | Node.js | 26 (see `.node-version`); 22.22 or later is required |
 | pnpm    | 12 (see `packageManager` in `package.json`)          |
 
-Recording the run files again needs more tools; `recorder/README.md` lists them.
+Recording the run files again needs more tools; `recorder/README.md` lists them. Building the container image needs podman, and applying the manifests needs `oc`; the Deployment section gives the commands.
 
 `pnpm build` and `pnpm build:fixtures` draw the share images with Chromium. The browser tests need Chromium, Firefox and WebKit. Install them once:
 
@@ -25,22 +25,23 @@ pnpm exec playwright install chromium firefox webkit
 
 ## Commands
 
-| Command                | What it does                                                                                                                                                                                                                                                                                                                |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm install`         | Installs dependencies                                                                                                                                                                                                                                                                                                       |
-| `pnpm dev`             | Starts the development server in fixture mode: run files come from `fixtures/` and `/dev/components` exists                                                                                                                                                                                                                 |
-| `pnpm build`           | Checks the run files in `public/runs` and requires them to be recorded, then writes the static site to `build/client`, one share image per receipt to `build/client/og/`, and two Content-Security-Policy files to `build/csp/`: `document-policy.txt` for pages and `worker-policy.txt` for the verification worker script |
-| `pnpm build:fixtures`  | Writes a fixture build to `build-fixtures/`: run files from `fixtures/` at `/runs/`, the pages and share images built from them, plus the `/dev/components` route. For development and tests; never deployed.                                                                                                               |
-| `pnpm typecheck`       | Generates route types in fixture mode, where every route is registered, then runs the TypeScript compiler                                                                                                                                                                                                                   |
-| `pnpm lint`            | Checks linting and formatting with Biome                                                                                                                                                                                                                                                                                    |
-| `pnpm format`          | Applies Biome's formatting and safe fixes                                                                                                                                                                                                                                                                                   |
-| `pnpm test`            | Runs the unit tests with Vitest                                                                                                                                                                                                                                                                                             |
-| `pnpm test:e2e`        | Runs `pnpm build:fixtures`, then the browser tests with Playwright against `build-fixtures/client`, served with the generated policies. Verification tests run in Chromium, Firefox and WebKit; the others run in Chromium.                                                                                                 |
-| `pnpm check:runs`      | Checks every run file in `fixtures/`: schemas, invariants, and that `index.json` matches                                                                                                                                                                                                                                    |
-| `pnpm generate`        | Regenerates the types and validators in `app/lib/runfile/generated/` from `schema/`                                                                                                                                                                                                                                         |
-| `pnpm check:generated` | Exits with status 1 when the generated files differ from what `schema/` produces                                                                                                                                                                                                                                            |
-| `pnpm build:index`     | Rewrites `fixtures/index.json` from the run files                                                                                                                                                                                                                                                                           |
-| `pnpm record`          | Records the three scenarios on Pi and writes `public/runs/`. Needs `CWA_SRC` and the tools in `recorder/README.md`.                                                                                                                                                                                                         |
+| Command                | What it does                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install`         | Installs dependencies                                                                                                                                                                                                                                                                                                                                                                                           |
+| `pnpm dev`             | Starts the development server in fixture mode: run files come from `fixtures/` and `/dev/components` exists                                                                                                                                                                                                                                                                                                     |
+| `pnpm build`           | Checks the run files in `public/runs` and requires them to be recorded, then writes the static site to `build/client`, one share image per receipt to `build/client/og/`, and three Content-Security-Policy files to `build/csp/`: `document-policy.txt` for pages, `worker-policy.txt` for the verification worker script, and `nginx-policy.conf`, which holds both as an nginx `map` for the container image |
+| `pnpm build:fixtures`  | Writes a fixture build to `build-fixtures/`: run files from `fixtures/` at `/runs/`, the pages and share images built from them, plus the `/dev/components` route. For development and tests; never deployed.                                                                                                                                                                                                   |
+| `pnpm typecheck`       | Generates route types in fixture mode, where every route is registered, then runs the TypeScript compiler                                                                                                                                                                                                                                                                                                       |
+| `pnpm lint`            | Checks linting and formatting with Biome                                                                                                                                                                                                                                                                                                                                                                        |
+| `pnpm format`          | Applies Biome's formatting and safe fixes                                                                                                                                                                                                                                                                                                                                                                       |
+| `pnpm test`            | Runs the unit tests with Vitest                                                                                                                                                                                                                                                                                                                                                                                 |
+| `pnpm test:e2e`        | Runs `pnpm build:fixtures`, then the browser tests with Playwright against `build-fixtures/client`, served with the generated policies. Verification tests run in Chromium, Firefox and WebKit; the others run in Chromium.                                                                                                                                                                                     |
+| `pnpm test:recorded`   | Runs `pnpm build`, then the browser tests in `tests/recorded/` and the page tests against `build/client`, which holds the recorded run files. With `CONTEXT_LENS_BASE_URL` set, `pnpm exec playwright test -c playwright.recorded.config.ts` runs the same tests against that server and adds the web-server tests.                                                                                             |
+| `pnpm check:runs`      | Checks every run file in `fixtures/`: schemas, invariants, and that `index.json` matches                                                                                                                                                                                                                                                                                                                        |
+| `pnpm generate`        | Regenerates the types and validators in `app/lib/runfile/generated/` from `schema/`                                                                                                                                                                                                                                                                                                                             |
+| `pnpm check:generated` | Exits with status 1 when the generated files differ from what `schema/` produces                                                                                                                                                                                                                                                                                                                                |
+| `pnpm build:index`     | Rewrites `fixtures/index.json` from the run files                                                                                                                                                                                                                                                                                                                                                               |
+| `pnpm record`          | Records the three scenarios on Pi and writes `public/runs/`. Needs `CWA_SRC` and the tools in `recorder/README.md`.                                                                                                                                                                                                                                                                                             |
 
 `pnpm build` prints one line for each prerendered page, for example `Prerender (html): / -> build/client/index.html`.
 
@@ -79,7 +80,9 @@ The web server must answer 404 for a missing file under `/assets/`, `/runs/` and
 | `recorder/`                   | Records the scenarios on Pi and writes `public/runs/`. A separate package with its own lockfile; see `recorder/README.md`.                                                                                                               |
 | `tools/check-run-files.mjs`   | Run-file invariant checker                                                                                                                                                                                                               |
 | `scripts/`                    | Build and test helpers                                                                                                                                                                                                                   |
-| `tests/unit/`, `tests/e2e/`   | Unit tests and browser tests                                                                                                                                                                                                             |
+| `tests/unit/`, `tests/e2e/`   | Unit tests, and browser tests that run on the fixture build                                                                                                                                                                              |
+| `tests/recorded/`             | Browser tests that run on the production build and its recorded run files, and web-server tests that run against a server named by `CONTEXT_LENS_BASE_URL`                                                                               |
+| `deploy/`                     | `Containerfile`, `nginx.conf`, `headers.conf`, and the OpenShift manifests in `deploy/base/`                                                                                                                                             |
 | `docs/decisions.md`           | Decisions made during the build, and open issues                                                                                                                                                                                         |
 
 ## Run files
@@ -200,7 +203,7 @@ The status line names what was recomputed in the browser and what was only recor
 
 When the worker cannot load or cannot run, steps 1, 3 and 4 still run and the status line ends with "Not re-assembled in this browser." The chips keep the result of the recorded comparisons, and the Diff tab states that the snapshot was not re-assembled.
 
-The assembler validates a snapshot with code it compiles at run time, which needs `'unsafe-eval'`. The document's policy does not allow it. The worker script is therefore served with its own policy, `default-src 'none'; script-src 'self' 'unsafe-eval'`, which applies inside the worker only. A deployment must send `build/csp/worker-policy.txt` for `assets/verify-worker-<hash>.js` and `build/csp/document-policy.txt` for everything else; `scripts/serve-static.mjs` does this for the browser tests. Without the worker's policy, re-assembly does not run and the view says so.
+The assembler validates a snapshot with code it compiles at run time, which needs `'unsafe-eval'`. The document's policy does not allow it. The worker script is therefore served with its own policy, `default-src 'none'; script-src 'self' 'unsafe-eval'`, which applies inside the worker only. A deployment must send `build/csp/worker-policy.txt` for `assets/verify-worker-<hash>.js` and `build/csp/document-policy.txt` for everything else. `scripts/serve-static.mjs` does this for the browser tests, and the container image does it with `build/csp/nginx-policy.conf`. Without the worker's policy, re-assembly does not run and the view says so.
 
 The assembler package is pinned to one exact version in `package.json`. `app/features/verify/assembler-version.ts` states the same version, and a unit test fails when the two differ. When the run file records a different version for the TypeScript assembler, the status line states both.
 
@@ -257,6 +260,91 @@ Rules for a component, each checked by a test:
 | The gallery has no axe violations                                                        | `tests/e2e/components.spec.ts`                                                                                                                         |
 
 A value that must change at run time, such as a pane width, is set as a CSS custom property from an effect. The Content-Security-Policy allows that and blocks `style` attributes in served HTML.
+
+## Deployment
+
+The site is deployed as one container image that serves `build/client` with nginx on port 8080. `deploy/Containerfile` runs `pnpm build` inside the image build, so an image cannot be built from a run file that is not recorded.
+
+### Container image
+
+| Step                     | Command                                                                                                                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Build                    | `podman build -f deploy/Containerfile -t context-lens-app .`                                                                                                                   |
+| Run as OpenShift runs it | `podman run --rm --publish 127.0.0.1:8080:8080 --user 54321:0 --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,size=32m,mode=1777 context-lens-app` |
+| Test                     | `CONTEXT_LENS_BASE_URL=http://127.0.0.1:8080 pnpm exec playwright test -c playwright.recorded.config.ts`                                                                       |
+
+The build stage is Node 26 on Debian 12 and installs Chromium, which draws the share images. The serve stage is `nginxinc/nginx-unprivileged` 1.30. Both are pinned by digest in the `Containerfile`. The image is about 180 MB.
+
+`CONTEXT_LENS_ORIGIN` is a build argument. Its default is `https://context-lens-app.contextwindowarchitecture.io`. The share-image addresses in page metadata are absolute, so an image built for one origin shows the wrong share images on another.
+
+The container needs no particular user id. nginx writes its pid file and temporary files under `/tmp`, which must be writable; every other path can be read-only. The user id in the command above is arbitrary. OpenShift assigns one above 1000000000, which rootless podman cannot map.
+
+### What nginx serves
+
+| Request                                                       | Response                                                                              |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| A prerendered page                                            | The file, with `Cache-Control: no-cache`                                              |
+| `/assets/*`                                                   | The file, with `Cache-Control: public, max-age=31536000, immutable`; 404 when missing |
+| `/runs/*`, `/og/*`                                            | The file, with `Cache-Control: public, max-age=300`; 404 when missing                 |
+| A path ending in `.data`                                      | The file, with `Cache-Control: no-cache`; 404 when missing                            |
+| Any other path that is not a file, such as `/run/:scenarioId` | `__spa-fallback.html` with status 200 and `Cache-Control: no-cache`                   |
+| `/healthz`                                                    | Status 200 and the text `ok`                                                          |
+
+Every response carries `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and `Strict-Transport-Security: max-age=31536000`. The policy is the worker's for `assets/verify-worker-<hash>.js` and the document's for every other path. Text responses of 1024 bytes or more are compressed with gzip. `tests/recorded/server.spec.ts` checks each row.
+
+### OpenShift
+
+`deploy/base/` is a kustomization for the namespace `context-lens`. It does not create the namespace.
+
+| File                       | Contents                                                                                                                                                              |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deployment.yaml`          | Two replicas, replaced one at a time. No service account token, non-root, read-only root file system, no capabilities, an `emptyDir` at `/tmp`, probes on `/healthz`. |
+| `service.yaml`             | Port 8080                                                                                                                                                             |
+| `route.yaml`               | Host `context-lens-app.contextwindowarchitecture.io`, TLS ended at the router, plain HTTP redirected to HTTPS                                                         |
+| `poddisruptionbudget.yaml` | One replica stays available while a node is drained                                                                                                                   |
+| `kustomization.yaml`       | The namespace, a shared label, and the image by digest                                                                                                                |
+
+The kustomization names the image `ghcr.io/contextwindowarchitecture/context-lens-app` with a digest of zeros, which no registry holds. A release replaces it with the digest of the pushed image:
+
+```bash
+podman build -f deploy/Containerfile -t ghcr.io/contextwindowarchitecture/context-lens-app:release .
+```
+
+```bash
+podman push --digestfile image.digest ghcr.io/contextwindowarchitecture/context-lens-app:release
+```
+
+```bash
+(cd deploy/base && kustomize edit set image "context-lens-app=ghcr.io/contextwindowarchitecture/context-lens-app@$(cat ../../image.digest)")
+```
+
+```bash
+oc new-project context-lens
+```
+
+```bash
+oc apply -k deploy/base
+```
+
+```bash
+oc -n context-lens rollout status deployment/context-lens-app
+```
+
+OpenShift nodes are `amd64` on most clusters. An image built on an Arm machine needs `--platform linux/amd64` in the build command. The registry must let the cluster pull the image: make the package public, or add a pull secret to the namespace.
+
+The Route does not name a certificate. Until one is set, the router serves its default certificate for the host.
+
+Checks after a deployment:
+
+```bash
+curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' http://context-lens-app.contextwindowarchitecture.io/
+```
+
+```bash
+CONTEXT_LENS_BASE_URL=https://context-lens-app.contextwindowarchitecture.io pnpm exec playwright test -c playwright.recorded.config.ts
+```
+
+The first prints `302` or `301` and the HTTPS address. The second fails on an invalid certificate, on a response header that differs from the table above, and on a request to another origin.
 
 ## License
 

@@ -1,7 +1,8 @@
-# Proposes newer base images for deploy/Containerfile once a month, in one pull request that CI
-# builds and tests. A merged update reaches the site only with the next release.
+# Proposes updates once a month, as pull requests that CI builds and tests. A merged update
+# reaches the site only with the next release.
 version: 2
 updates:
+  # The base images in deploy/Containerfile, in one pull request.
   - package-ecosystem: docker
     directory: /deploy
     schedule:
@@ -17,3 +18,31 @@ updates:
       # taken by hand.
       - dependency-name: nginxinc/nginx-unprivileged
         versions: [">= 1.31"]
+
+  # The actions the workflows use, in one pull request.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # The app's packages in package.json. Minor and patch releases come in one pull request; a
+  # new major comes in a pull request of its own. The recorder's packages are not listed here:
+  # a change to them changes what is recorded, and CI does not run the recorder.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      packages:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # Pinned to the version the published run files were recorded with. A new version is
+      # taken by hand, together with a new recording.
+      - dependency-name: "@contextwindowarchitecture/assembler"
+      # Follows the Node major, which is taken by hand.
+      - dependency-name: "@types/node"
+        versions: [">= 27"]

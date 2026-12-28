@@ -40,6 +40,18 @@ pnpm exec playwright install chromium firefox webkit
 
 `pnpm build` prints one line for each prerendered page, for example `Prerender (html): / -> build/client/index.html`.
 
+## Dependency updates
+
+`.github/dependabot.yml` has Dependabot open pull requests once a month, and CI tests each one.
+
+| What                                  | Pull requests                                            | Held back                                                      |
+| ------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------- |
+| Base images in `deploy/Containerfile` | One for both                                             | A new Node major; nginx above 1.30                             |
+| Actions in `.github/workflows/`       | One for all                                              | Nothing                                                        |
+| Packages in `package.json`            | One for minor and patch releases; one for each new major | `@contextwindowarchitecture/assembler`; `@types/node` above 26 |
+
+The packages in `recorder/package.json` are updated by hand, together with a new recording (`pnpm record`; see `recorder/README.md`).
+
 ## Layout
 
 | Path                          | Contents                                                                                                                                                                                                                                 |

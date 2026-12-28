@@ -17,7 +17,7 @@ resources:
   - route.yaml
 images:
   # The release tag to deploy. The release workflow pushes the image for a tag only when newTag
-  # names the same tag, so change it in the commit that gets tagged.
+  # names the same tag. `pnpm release v1.2.3` changes it in the commit it tags.
   - name: context-lens-app
     newName: quay.io/contextwindowarchitecture/context-lens-app
     newTag: v1.0.0

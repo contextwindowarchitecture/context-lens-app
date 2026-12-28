@@ -67,15 +67,20 @@ gh secret set QUAY_USERNAME
 gh secret set QUAY_PASSWORD
 ```
 
-To release a version, set `newTag` in `deploy/base/kustomization.yaml` to the new tag and commit that change. Then tag the commit and push both:
+To release a version, run one command on `main` with nothing uncommitted:
 
 ```bash
-git tag -s v1.2.3 -m v1.2.3
+pnpm release v1.2.3
 ```
 
-```bash
-git push origin main v1.2.3
-```
+| Step   | What `scripts/release.mjs` does                                                                                                                                                                                |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Check  | Stops unless the version has the form `v1.2.3` and is greater than the one the kustomization names, no tracked file is changed, the tag exists neither here nor on `origin`, and `main` contains `origin/main` |
+| Commit | Sets `newTag` in `deploy/base/kustomization.yaml` and commits that one file as "Release v1.2.3" with a sign-off                                                                                                |
+| Tag    | Creates a signed tag on that commit                                                                                                                                                                            |
+| Push   | Pushes `main` and the tag in one atomic push: both arrive or neither does. Commits on `main` that were not pushed yet go with it.                                                                              |
+
+`pnpm release v1.2.3 --dry-run` runs the checks and prints these steps without changing anything. The commit and the tag are signed with your own key, so the key must be unlocked. A step that fails prints what exists and how to continue or undo.
 
 When the workflow has finished, deploy the release:
 

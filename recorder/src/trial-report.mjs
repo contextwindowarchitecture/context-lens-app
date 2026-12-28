@@ -65,6 +65,7 @@ const ENDINGS = {
   "tool calls": "its last answer asked for tool calls",
   limit: "the request limit ended it",
   cut: "its last answer stopped at the output limit",
+  window: "its last request was over the declared window",
   declined: "the model declined its last request",
   failed: "its last request failed",
   "no answer": "its last request got no answer",
@@ -84,26 +85,34 @@ function promptEndings(steps, requests, facts) {
   if (!starts.every(Number.isInteger)) return [];
   return starts.map((first, index) => {
     const next = starts[index + 1] ?? Number.POSITIVE_INFINITY;
-    const main = requests.filter(
-      (request) => request.kind === "main" && request.call >= first && request.call < next,
+    // A request over the declared window is answered before it is told from a summary request,
+    // so its row has no kind.
+    const made = requests.filter(
+      (request) =>
+        (request.kind === "main" || request.answered === 400) &&
+        request.call >= first &&
+        request.call < next,
     );
-    const last = main.at(-1);
+    const main = made.filter((request) => request.kind === "main");
+    const last = made.at(-1);
     const upstream = last && facts(last).upstream;
     const ended = !last
       ? "no request"
-      : last.answered !== 200
-        ? "failed"
-        : upstream?.limited
-          ? "limit"
-          : upstream?.stopReason === "max_tokens"
-            ? "cut"
-            : upstream?.stopReason === "refusal"
-              ? "declined"
-              : last.toolCalls.length > 0
-                ? "tool calls"
-                : last.textLength > 0
-                  ? "text"
-                  : "no answer";
+      : last.answered === 400
+        ? "window"
+        : last.answered !== 200
+          ? "failed"
+          : upstream?.limited
+            ? "limit"
+            : upstream?.stopReason === "max_tokens"
+              ? "cut"
+              : upstream?.stopReason === "refusal"
+                ? "declined"
+                : last.toolCalls.length > 0
+                  ? "tool calls"
+                  : last.textLength > 0
+                    ? "text"
+                    : "no answer";
     return { prompt: index + 1, mainCalls: main.length, lastCall: last?.call ?? null, ended };
   });
 }
@@ -123,6 +132,18 @@ function runReport(capture) {
     stops: (capture.kills ?? []).length,
     errors: (capture.steps ?? []).map((step) => step.error ?? null).filter(Boolean),
   };
+}
+
+/**
+ * The main calls of the run without the extension, counted as a run file counts its turns: a
+ * request over the declared window belongs to the next main request, or is a call of its own
+ * when none follows.
+ */
+function mainCallCount(requests) {
+  const main = requests.filter((request) => request.kind === "main");
+  const lastMain = main.at(-1)?.call ?? 0;
+  const trailing = requests.some((request) => request.answered === 400 && request.call > lastMain);
+  return main.length + (trailing ? 1 : 0);
 }
 
 /** True for a row whose request reached the endpoint and was answered with a message. */
@@ -179,6 +200,9 @@ export function trialReport({
     answered: sent.length,
     failed: every.filter((request) => request.answered === 500).length,
     overLimit: every.filter((request) => request.upstream?.limited).length,
+    // Requests the recorder's server answered with 400, as a provider answers a prompt that is
+    // too long.
+    overWindow: every.filter((request) => request.answered === 400).length,
     inputTokens: counted.reduce((sum, request) => sum + request.upstream.inputTokens, 0),
     outputTokens: sent.reduce((sum, request) => sum + (request.upstream.outputTokens ?? 0), 0),
     // The recorder's own estimate for the requests the endpoint counted, to compare the two.
@@ -214,7 +238,7 @@ export function trialReport({
             request.kind === "main" && request.from === "ledger" && request.mainCall > fork,
         ).length;
 
-  const piMainCalls = runs.pi?.requests.filter((request) => request.kind === "main").length ?? null;
+  const piMainCalls = runs.pi ? mainCallCount(runs.pi.requests) : null;
   const pairing = {
     withExtension: ledger?.length ?? null,
     alone: piMainCalls,
@@ -242,6 +266,12 @@ export function trialReport({
   if (totals.overLimit > 0) {
     findings.push(
       `${plural(totals.overLimit, "request")} came after the limit of ${settings.limit} for a run and ${totals.overLimit === 1 ? "was" : "were"} not sent.`,
+    );
+  }
+  if (totals.overWindow > 0) {
+    const one = totals.overWindow === 1;
+    findings.push(
+      `${plural(totals.overWindow, "request")} ${one ? "was" : "were"} over the declared window of ${one ? "its" : "their"} model: the recorder's server answered 400, and nothing was sent to the endpoint.`,
     );
   }
   const droppedTypes = Object.entries(dropped).map(([type, count]) => `${type} ×${count}`);

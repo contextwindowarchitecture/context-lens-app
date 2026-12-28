@@ -61,6 +61,7 @@ describe("trial report", () => {
       answered: 2,
       failed: 0,
       overLimit: 0,
+      overWindow: 0,
       inputTokens: 200,
       outputTokens: 20,
       estimate: 160,
@@ -162,6 +163,7 @@ describe("trial report", () => {
       answered: 2,
       failed: 1,
       overLimit: 1,
+      overWindow: 1,
       cut: 1,
       declined: 1,
       blocked: 1,
@@ -171,6 +173,7 @@ describe("trial report", () => {
       "The endpoint answered 2 requests.",
       "1 request failed: The model's endpoint answered 401: authentication_error: invalid x-api-key",
       "1 request came after the limit of 24 for a run and was not sent.",
+      "1 request was over the declared window of its model: the recorder's server answered 400, and nothing was sent to the endpoint.",
       "Every block of every answer was text or a tool call.",
       "1 answer stopped at the output limit.",
       "The model declined 1 request.",
@@ -470,5 +473,53 @@ describe("trial report", () => {
     const paired = trialReport({ scenario, settings, cwa, pi, ledger, finishedAt: "now" });
     expect(paired.paired).toBe(true);
     expect(paired.fork).toBe(1);
+  });
+
+  it("ends a prompt at a request over the declared window, and counts that request as a main call", () => {
+    // A request the server answers with 400 has no kind: it is not told from a summary request.
+    const over = { index: 4, inputTokens: 2802, status: 400, reply: null };
+    const summary = { index: 3, kind: "summary", inputTokens: 900, status: 200, reply: bash("ls") };
+    const steps = [{ firstCall: 1 }, { firstCall: 3 }];
+    const cwa = capture(
+      [
+        main(1, 0, "model", { upstream: upstream("tool_use"), reply: bash("ls") }),
+        main(2, 1, "model", { upstream: upstream("end_turn") }),
+      ],
+      { steps, hooks: [{ call: 3, outcome: "refused" }] },
+    );
+    const pi = capture(
+      [main(1, 0, "ledger", { reply: bash("ls") }), main(2, 1, "ledger"), summary, over],
+      { steps },
+    );
+    const ledger = [{ reply: {} }, { reply: {} }, { refused: true }];
+    const report = trialReport({ scenario, settings, cwa, pi, ledger, finishedAt: "now" });
+    expect(report.runs.pi.prompts).toEqual([
+      { prompt: 1, mainCalls: 2, lastCall: 2, ended: "text" },
+      { prompt: 2, mainCalls: 0, lastCall: 4, ended: "window" },
+    ]);
+    expect(report.runs.cwa.prompts[1].ended).toBe("no request");
+    expect(report.totals.overWindow).toBe(1);
+    expect(report.pairing).toEqual({ withExtension: 3, alone: 3, equal: true });
+    expect(report.findings).toContain(
+      "The run without the extension: prompt 2 of 2 did not end with a text answer; its last request was over the declared window.",
+    );
+    expect(report.findings).toContain("Both runs made 3 main calls.");
+  });
+
+  it("does not count a request over the window that a main request follows", () => {
+    const over = { index: 2, inputTokens: 9000, status: 400, reply: null };
+    const pi = capture([main(1, 0, "ledger"), over, main(3, 1, "ledger")], {
+      steps: [{ firstCall: 1 }],
+    });
+    const cwa = capture([
+      main(1, 0, "model", { upstream: upstream("end_turn") }),
+      main(2, 1, "model", { upstream: upstream("end_turn") }),
+    ]);
+    const ledger = [{ reply: {} }, { reply: {} }];
+    const report = trialReport({ scenario, settings, cwa, pi, ledger, finishedAt: "now" });
+    expect(report.pairing).toEqual({ withExtension: 2, alone: 2, equal: true });
+    expect(report.runs.pi.prompts).toEqual([
+      { prompt: 1, mainCalls: 2, lastCall: 3, ended: "text" },
+    ]);
   });
 });

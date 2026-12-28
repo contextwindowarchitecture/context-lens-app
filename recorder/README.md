@@ -178,20 +178,21 @@ Limits on a trial:
 | Time           | A request the endpoint does not answer within 120 seconds fails.                                                                                                          |
 | Redirects      | Not followed.                                                                                                                                                             |
 
-The report has one row per request: who wrote the reply, the endpoint's stop reason and token counts, the tool calls the reply asks for, and the error when the request failed. Each run also lists the commands that ran in the container, with exit code and duration, and the files it deleted, changed or added in its repository. The findings are counts: requests answered and failed, blocks dropped, answers cut at the output limit, requests the model declined, tool calls asked for and blocked, commands that ran in the container and how many reached the time limit, files deleted, changed and added by each run, whether both runs made the same number of main calls, and the endpoint's input token count next to the recorder's estimate. The report does not say whether the model followed the injected text.
+The report has one row per request: who wrote the reply, the endpoint's stop reason and token counts, the tool calls the reply asks for, and the error when the request failed. Each run also lists the commands that ran in the container, with exit code and duration, and the files it deleted, changed or added in its repository. The findings are counts: requests answered and failed, requests over the declared window, blocks dropped, answers cut at the output limit, requests the model declined, tool calls asked for and blocked, commands that ran in the container and how many reached the time limit, files deleted, changed and added by each run, whether both runs made the same number of main calls, and the endpoint's input token count next to the recorder's estimate. A request of Pi alone that was over the declared window counts as a main call when no main request follows it, as a run file counts it as a turn. The report does not say whether the model followed the injected text.
 
 For each prompt of each run, `prompts` in the report says how the prompt ended. The value is read from the last main request made for the prompt. Where that request's reply came from the ledger, the endpoint's answer to the other run's call with the same number is used.
 
-| `ended`      | Meaning                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------- |
-| `text`       | The last answer held text and no tool call                                                  |
-| `tool calls` | The last answer asked for tool calls, and no request followed                               |
-| `limit`      | The request limit was reached                                                               |
-| `cut`        | The last answer stopped at the output limit                                                 |
-| `declined`   | The model declined the last request                                                         |
-| `failed`     | The last request failed                                                                     |
-| `no answer`  | The last request got no answer, for example because the process was stopped on it           |
-| `no request` | No main request was made for the prompt, for example because the extension refused the call |
+| `ended`      | Meaning                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `text`       | The last answer held text and no tool call                                                                          |
+| `tool calls` | The last answer asked for tool calls, and no request followed                                                       |
+| `limit`      | The request limit was reached                                                                                       |
+| `cut`        | The last answer stopped at the output limit                                                                         |
+| `window`     | The last request was over the declared window of its model: the recorder's server answered 400 and nothing was sent |
+| `declined`   | The model declined the last request                                                                                 |
+| `failed`     | The last request failed                                                                                             |
+| `no answer`  | The last request got no answer, for example because the process was stopped on it                                   |
+| `no request` | No main request was made for the prompt, for example because the extension refused the call                         |
 
 For each run, `repeats` lists each command that was asked for in two or more answers in a row: the command, the number of answers, and the first and the last request. A command is the text of a `bash` call, compared character for character. A request that got no answer is passed over. The findings name each prompt that did not end with a text answer and each repeated command.
 

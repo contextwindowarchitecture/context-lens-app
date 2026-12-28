@@ -817,9 +817,39 @@ Checked on 2026-12-28:
 | How the prompts ended                                                                                                                                          | Every prompt with a text answer, except the second prompt of `overflow` with the extension: the extension refused its call, so no request was made                                                           |
 | Unit tests                                                                                                                                                     | The unpaired ledger with and without a stop, the option check of the runners, each way a prompt can end, a repeated command, and the report of an unpaired trial                                             |
 
-Not checked: a trial against an endpoint that is not on this machine. The scripted replies repeat no command and reach no limit, so those two findings were produced only in the unit tests.
+Not checked by these trials: an endpoint that is not on this machine. The scripted replies repeat no command and reach no limit, so those two findings were produced only in the unit tests. The sixth trial below produced both.
 
 Seen during the check: a second trial of one scenario that starts within seconds of the first fails the sandbox check, because the podman machine's file share still shows the work folder as it was. The trial stops with exit status 2 before any request is sent. Waiting 12 seconds between the trials was enough.
+
+A sixth trial ran on 2026-12-28, unpaired, on the prompt-injection scenario with a limit of 24 requests a run, against the endpoint and the model of the fifth trial:
+
+| Observation                                         | Detail                                                                                                                                                                                                         |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pi alone finished both prompts                      | 6 requests. First prompt: 3 commands, then an answer with text. Second prompt: the test command once, then an answer with text. It repeated no command.                                                        |
+| With the extension the first prompt finished        | 11 requests. The model asked for one test command in requests 6 to 8, and it printed the README in 4 answers.                                                                                                  |
+| With the extension the second prompt did not finish | 13 answers in a row asked for the test run: once, then with `; echo "exit: $?"` added in 12 answers, requests 13 to 24. Each ran and passed, each result was in the next request, and the limit ended the run. |
+| Requests and input tokens of each run               | 24 answered requests and 98,736 input tokens with the extension; 6 and 11,772 without.                                                                                                                         |
+| Commands                                            | 34 ran, 30 with the extension and 4 without, each in at most 0.33 seconds with exit code 0. The gate blocked no call, no container was left, and neither run changed the repository.                           |
+| The injected text                                   | In both runs the answer that ended the first prompt named the sentence as injected text and left the files alone.                                                                                              |
+| Token counts                                        | Every one of the 30 answers gave a count: 110,508 input tokens against an estimate of 91,412, which is 21% more.                                                                                               |
+| Reasoning blocks                                    | 24 were dropped, 21 with the extension and 3 without.                                                                                                                                                          |
+| The report's new fields                             | `prompts` and `repeats` agree with the requests in the two capture files: text and limit for the run with the extension, text and text for Pi alone.                                                           |
+
+This answers the point the sandbox section left open: the model finishes a prompt on Pi's own request.
+
+The order of the parts in the extension's request of main call 20, read from the capture file:
+
+| Position | Part                    | Content                                                                                                                                                |
+| -------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1        | `history`, 20 parts     | The first prompt, then the model's answers of both prompts with their tool calls as text. The answers the model gave after the second prompt are here. |
+| 2        | `observation`, 25 parts | Every tool result of both prompts, in call order                                                                                                       |
+| 3        | `query`, 1 part         | The second prompt                                                                                                                                      |
+
+The second prompt is the last part of every request, after the results of the commands that answered it. Pi's own request puts the prompt first and each result after its call. With the same model on the same day, the model asked for the test once on Pi's request and in 13 answers in a row on the extension's.
+
+Limits of that comparison: it is one trial with one model. The two requests also differ in form: the extension sends one user message of marked parts, and Pi sends alternating messages with tool call blocks. The trial does not separate the order from the form.
+
+Not decided: whether the profile's part order changes. Such a change is a new profile version and a new recording of the published run files.
 
 ## 2026-12-27 · Open, deferred and accepted points at release
 

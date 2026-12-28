@@ -9,7 +9,7 @@ playwright-report/
 .env
 .env.*
 
-# Written or used by the release commands in the README. The second holds a registry credential.
+# Written or used by the release commands in docs/deployment.md. The second holds a registry credential.
 image.digest
 quay-auth.json
 

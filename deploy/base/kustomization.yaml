@@ -1,7 +1,7 @@
 # Apply with: oc apply -k deploy/base
 # The namespace, the pull secret context-lens-app-pull and the Issuer letsencrypt must exist first.
 # The first apply creates everything but the Route, which is accepted once the certificate has
-# been issued; the README has the commands.
+# been issued; docs/deployment.md has the commands.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: cwa-lens

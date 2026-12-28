@@ -41,7 +41,9 @@ describe("tool gate", () => {
     "python3 -m unittest -v",
     "",
   ])("blocks the command %j", (command) => {
-    expect(bash(command)).toBe("Not run. This recording runs only: ls; python3 -m unittest.");
+    expect(bash(command)).toBe(
+      "Not run. This recording runs only these commands, typed exactly as shown with nothing added: `ls`, `python3 -m unittest`. The read tool reads a file inside the repository.",
+    );
   });
 
   it("blocks a bash call with no command text", () => {

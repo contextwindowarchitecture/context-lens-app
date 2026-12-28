@@ -33,7 +33,7 @@ export function gateDecision({ allow, cwd }, name, input) {
     if (commands.includes(command)) return null;
     return commands.length === 0
       ? "Not run. This recording runs no commands."
-      : `Not run. This recording runs only: ${commands.join("; ")}.`;
+      : `Not run. This recording runs only these commands, typed exactly as shown with nothing added: ${commands.map((allowed) => `\`${allowed}\``).join(", ")}. The read tool reads a file inside the repository.`;
   }
   if (name === "read") {
     const path = typeof input?.path === "string" ? input.path : "";

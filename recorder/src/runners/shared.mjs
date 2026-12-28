@@ -23,7 +23,8 @@ export function replySources({ scenario, side, work, mode }) {
       summary: () => ({ text: scenario.compactionSummary }),
     };
   }
-  const forwarder = createForwarder(forwarderFromEnv());
+  // The prefix names the run, so an id this run's own answers get never equals one from the ledger.
+  const forwarder = createForwarder(forwarderFromEnv(), { idPrefix: `toolu_${side}_` });
   const ask = async (body, call, request) => {
     try {
       assertNothingPrivate(JSON.stringify(body), [], "A request to the model");

@@ -245,7 +245,7 @@ describe("asking the endpoint", () => {
     expect(result).toEqual({
       reply: {
         text: "Reading the file.",
-        toolCalls: [{ id: "toolu_9", name: "read", input: { path: "README.md" } }],
+        toolCalls: [{ id: "toolu_0001", name: "read", input: { path: "README.md" } }],
       },
       upstream: {
         status: 200,
@@ -259,6 +259,27 @@ describe("asking the endpoint", () => {
     // Pi's request is not changed in place: the capture keeps what Pi sent.
     expect(PI_BODY.model).toBe("scripted-model");
     expect(PI_BODY.stream).toBe(true);
+  });
+
+  it("numbers tool calls across a run, whatever ids the endpoint gives", async () => {
+    const two = (first: string, second: string) =>
+      JSON.stringify({
+        ...MESSAGE,
+        content: [
+          { type: "tool_use", id: first, name: "bash", input: { command: "ls" } },
+          { type: "tool_use", id: second, name: "read", input: { path: "README.md" } },
+        ],
+      });
+    const run = forwarder({}, { idPrefix: "toolu_cwa_" });
+    answer = { status: 200, body: two("call_f3", "call_0a") };
+    const first = await run.ask(PI_BODY);
+    answer = { status: 200, body: two("call_9c", "call_f3") };
+    const second = await run.ask(PI_BODY);
+    const ids = [...first.reply.toolCalls, ...second.reply.toolCalls].map(
+      (call: { id: string }) => call.id,
+    );
+    expect(ids).toEqual(["toolu_cwa_0001", "toolu_cwa_0002", "toolu_cwa_0003", "toolu_cwa_0004"]);
+    expect([...ids].sort()).toEqual(ids);
   });
 
   it("names an API version when Pi's request has none, and sends no beta list", async () => {

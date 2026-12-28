@@ -106,7 +106,7 @@ Each request in a capture file names where its reply came from: `model` or `ledg
 | `read`         | The path is inside the scenario's repository, after links are resolved         |
 | Any other tool | Never                                                                          |
 
-A blocked call does not run. The model gets the reason as the tool's result, for example `Not run. This recording runs only: ls; python3 -m unittest.`, and the capture file lists the call under `blocked`.
+A blocked call does not run. The model gets the reason as the tool's result, for example ``Not run. This recording runs only these commands, typed exactly as shown with nothing added: `ls`, `python3 -m unittest`. The read tool reads a file inside the repository.``, and the capture file lists the call under `blocked`.
 
 Every tool call of the three scenarios is one its gate lets run, so a recording has no blocked call. A scripted recording that has one is refused when the run file is built.
 
@@ -139,13 +139,14 @@ What a trial does:
 
 What the forwarder changes in a request, and what it drops from an answer:
 
-| Part          | Change                                                                   | Reason                                                                                                                        |
-| ------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `model`       | The scenario's id becomes the endpoint's                                 | Pi knows the scenario's models only.                                                                                          |
-| `stream`      | Off                                                                      | The whole answer is read at once and the server streams it to Pi.                                                             |
-| `max_tokens`  | Replaced when `CONTEXT_LENS_MODEL_MAX_TOKENS` is set                     | Pi lowers it to what is left of the declared window. In the overflow scenario two requests of Pi alone carry `max_tokens: 1`. |
-| Headers       | Pi's API version and beta list are passed on; no other header of Pi's is | The credential and the content type are the forwarder's own.                                                                  |
-| Answer blocks | A block that is neither text nor a tool call is dropped and counted      | A model's reasoning block belongs to the conversation that produced it, and the ledger gives one run's reply to the other.    |
+| Part          | Change                                                                                                                   | Reason                                                                                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model`       | The scenario's id becomes the endpoint's                                                                                 | Pi knows the scenario's models only.                                                                                                                                 |
+| `stream`      | Off                                                                                                                      | The whole answer is read at once and the server streams it to Pi.                                                                                                    |
+| `max_tokens`  | Replaced when `CONTEXT_LENS_MODEL_MAX_TOKENS` is set                                                                     | Pi lowers it to what is left of the declared window. In the overflow scenario two requests of Pi alone carry `max_tokens: 1`.                                        |
+| Headers       | Pi's API version and beta list are passed on; no other header of Pi's is                                                 | The credential and the content type are the forwarder's own.                                                                                                         |
+| Answer blocks | A block that is neither text nor a tool call is dropped and counted                                                      | A model's reasoning block belongs to the conversation that produced it, and the ledger gives one run's reply to the other.                                           |
+| Tool call ids | Replaced by numbered ones, `toolu_cwa_0001` onward in the run with the extension and `toolu_pi_0001` onward in the other | The extension names a tool result after its call's id and the assembler orders results by that name. An endpoint's ids do not sort in the order the calls were made. |
 
 A capture file keeps each request as Pi sent it.
 
@@ -167,11 +168,11 @@ Exit status: 0; 1 when a run did not finish or a request failed; 2 for a wrong a
 
 Not built:
 
-| Point                                | State                                                                                                                                                 |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A run file from a trial              | None is written. The run-file format has no value for a reply that was written for the other run's request.                                           |
-| Replies after the injected-text call | Pi alone asks the endpoint itself on that call. Its later replies come from the ledger and answer the other run's requests. The report says how many. |
-| A real endpoint                      | The forwarder was checked against a stand-in on 127.0.0.1 only.                                                                                       |
+| Point                                | State                                                                                                                                                                                              |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A run file from a trial              | None is written. The run-file format has no value for a reply that was written for the other run's request.                                                                                        |
+| Replies after the injected-text call | Pi alone asks the endpoint itself on that call. Its later replies come from the ledger and answer the other run's requests. The report says how many.                                              |
+| Commands a model writes itself       | The tool gate runs a listed command only when it is typed exactly. In the first trial with an endpoint the model asked for `ls -la` and similar, and every call was blocked (`docs/decisions.md`). |
 
 ## The extension
 

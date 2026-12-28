@@ -5,7 +5,10 @@
 // to Pi: one text and the tool calls. Three things change on the way out: the model id (the
 // scenario's id becomes the endpoint's), `stream` (off: the whole answer is read at once) and,
 // when set, `max_tokens`. A block of the answer that is neither text nor a tool call, such as a
-// model's reasoning, is dropped and counted, so nothing Pi sends later holds one.
+// model's reasoning, is dropped and counted, so nothing Pi sends later holds one. Each tool call
+// gets a numbered id in place of the endpoint's: the extension names a tool result after its
+// call's id and the assembler orders results by that name, so the ids must sort in the order the
+// calls were made.
 //
 // The settings are read once from the environment and removed from it, so that neither a Pi
 // process started later nor a command a tool runs inherits the credential. It goes to the endpoint
@@ -116,13 +119,19 @@ export function replyFromMessage(message) {
  *
  * `ask(body, request)` resolves with `{ reply, upstream }`. `request` holds the `headers` and the
  * `path` of Pi's request; of the headers only the API version and the beta list are passed on.
+ * Tool calls are numbered across the run: `<idPrefix>0001`, `<idPrefix>0002` and so on.
  * `upstream` says what the endpoint answered: status, model, stop reason, token counts and dropped
  * blocks. A failed request rejects with an error whose `upstream` holds the status.
  */
-export function createForwarder(settings, { fetch = globalThis.fetch, timeoutMs = 120_000 } = {}) {
+export function createForwarder(
+  settings,
+  { fetch = globalThis.fetch, timeoutMs = 120_000, idPrefix = "toolu_" } = {},
+) {
   const { url, model, credential, maxTokens, limit } = settings;
   const hide = (text) => text.split(credential.value).join("<credential>");
   let asked = 0;
+  // Tool calls answered so far; the next one's id is the prefix and this number plus 1.
+  let numbered = 0;
 
   return {
     async ask(body, { headers = {}, path = "/v1/messages" } = {}) {
@@ -185,6 +194,10 @@ export function createForwarder(settings, { fetch = globalThis.fetch, timeoutMs 
         );
       }
       const { reply, dropped } = replyFromMessage(parsed);
+      for (const call of reply.toolCalls ?? []) {
+        numbered += 1;
+        call.id = `${idPrefix}${String(numbered).padStart(4, "0")}`;
+      }
       return {
         reply,
         upstream: {

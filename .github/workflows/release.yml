@@ -90,6 +90,7 @@ jobs:
 
       # As OpenShift runs it; the CI workflow's image job explains the options.
       - name: Start the container
+        id: container
         run: >
           podman run --detach --name context-lens-app --publish 127.0.0.1:8080:8080
           --user 54321:0 --read-only --cap-drop ALL --security-opt no-new-privileges
@@ -104,8 +105,9 @@ jobs:
         env:
           CONTEXT_LENS_BASE_URL: http://127.0.0.1:8080
 
+      # Only when the container was started: a step that failed before it has no log to show.
       - name: Container log
-        if: always()
+        if: always() && steps.container.outcome == 'success'
         run: podman logs context-lens-app
 
       - name: Push the release tag

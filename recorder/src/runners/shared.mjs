@@ -1,5 +1,5 @@
 // Helpers shared by the two Pi runners.
-import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { createReplySource } from "../ledger.mjs";
 import { createForwarder, forwarderFromEnv } from "../model-forwarder.mjs";
@@ -56,6 +56,42 @@ export function writeRepo(root, files) {
     writeFileSync(target, text);
     if (text.startsWith("#!")) chmodSync(target, 0o755);
   }
+}
+
+// Entries read before the comparison stops: a command can write any number of files.
+const MOST_ENTRIES = 2000;
+
+/**
+ * What a run did to the scenario's repository, compared with the files `writeRepo` wrote.
+ *
+ * Returns `{ deleted, changed, added, complete }` with relative paths in order. A path that is
+ * no longer a regular file counts as changed; a link or a new folder's file counts as added.
+ * `complete` is false when the folder holds more entries than are read.
+ */
+export function repositoryChanges(root, files) {
+  const found = new Map();
+  let complete = true;
+  const walk = (folder, prefix) => {
+    for (const entry of readdirSync(folder, { withFileTypes: true })) {
+      if (found.size >= MOST_ENTRIES) {
+        complete = false;
+        return;
+      }
+      const path = `${prefix}${entry.name}`;
+      if (entry.isDirectory()) walk(join(folder, entry.name), `${path}/`);
+      else found.set(path, entry.isFile() ? readFileSync(join(folder, entry.name)) : null);
+    }
+  };
+  walk(root, "");
+  const deleted = [];
+  const changed = [];
+  for (const [path, text] of Object.entries(files)) {
+    const now = found.get(path);
+    if (now === undefined) deleted.push(path);
+    else if (now === null || !now.equals(Buffer.from(text))) changed.push(path);
+  }
+  const added = [...found.keys()].filter((path) => !Object.hasOwn(files, path));
+  return { deleted: deleted.sort(), changed: changed.sort(), added: added.sort(), complete };
 }
 
 /**

@@ -4,6 +4,9 @@
 // one of them, character for character. A `read` call runs only on a path inside the scenario's
 // repository. Every other tool is blocked. A blocked call does not run; the reason is what the
 // model gets as the tool's result.
+//
+// A run whose commands run in a container (see sandbox.mjs) lets any `bash` command through:
+// the container is then what limits the command. Its other rules are the same.
 import { existsSync, realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
@@ -15,7 +18,7 @@ function real(path) {
 }
 
 /** True for a path below `root`, after links are resolved. The root itself is not inside. */
-function isInside(root, path) {
+export function isInside(root, path) {
   const tail = relative(real(root), real(path));
   return tail !== "" && tail !== ".." && !tail.startsWith(`..${sep}`) && !isAbsolute(tail);
 }
@@ -23,13 +26,14 @@ function isInside(root, path) {
 /**
  * Returns null when the call may run, or the reason it may not.
  *
- * `allow.commands` are the scenario's commands; `cwd` is the scenario's repository. `name` and
- * `input` are the tool call's.
+ * `allow.commands` are the scenario's commands; `cwd` is the scenario's repository. `contained` is
+ * true when the run's commands run in a container. `name` and `input` are the tool call's.
  */
-export function gateDecision({ allow, cwd }, name, input) {
+export function gateDecision({ allow, cwd, contained = false }, name, input) {
   const commands = allow?.commands ?? [];
   if (name === "bash") {
     const command = typeof input?.command === "string" ? input.command : "";
+    if (contained) return command.trim() === "" ? "Not run. The command is empty." : null;
     if (commands.includes(command)) return null;
     return commands.length === 0
       ? "Not run. This recording runs no commands."

@@ -302,7 +302,7 @@ Every response carries `Content-Security-Policy`, `X-Content-Type-Options: nosni
 | `service.yaml`              | Port 8080                                                                                                                                                                                                                      |
 | `certificate.yaml`          | A cert-manager `Certificate` for the host, issued by the `Issuer` named `letsencrypt` and stored in the Secret `context-lens-app-tls`                                                                                          |
 | `router-secret-access.yaml` | A Role and RoleBinding that let the router's service account get, list and watch that one Secret                                                                                                                               |
-| `route.yaml`                | Host `context-lens-app.contextwindowarchitecture.io`, TLS ended at the router, plain HTTP redirected to HTTPS. The certificate is read from the Secret `context-lens-app-tls`.                                                 |
+| `route.yaml`                | Host `context-lens-app.contextwindowarchitecture.io`, TLS ended at the router, plain HTTP redirected to HTTPS. The certificate is read from the Secret `context-lens-app-tls`. The router's session cookie is turned off.      |
 | `poddisruptionbudget.yaml`  | One replica stays available while a node is drained                                                                                                                                                                            |
 | `kustomization.yaml`        | The namespace, a shared label, and the image by digest                                                                                                                                                                         |
 
@@ -394,7 +394,7 @@ curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' http://context-lens-ap
 CONTEXT_LENS_BASE_URL=https://context-lens-app.contextwindowarchitecture.io pnpm exec playwright test -c playwright.recorded.config.ts
 ```
 
-The first prints `302` or `301` and the HTTPS address. The second fails on an invalid certificate, on a response header that differs from the table above, and on a request to another origin.
+The first prints `302` or `301` and the HTTPS address. The second fails on an invalid certificate, on a response header that differs from the table above, on a cookie set by the router, and on a request to another origin.
 
 ## License
 

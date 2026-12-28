@@ -54,6 +54,16 @@ function expectSecurityHeaders(headers: Record<string, string>, policy: string) 
   expect(headers.server).toBe("nginx");
 }
 
+// A router in front of the server can add a session cookie, and with it "Cache-Control:
+// private". Each test starts without cookies, so this request is one the router would mark.
+test("the first response sets no cookie", async ({ request }) => {
+  for (const path of ["/", "/runs/index.json"]) {
+    const response = await request.get(path);
+    expect(response.headers()["set-cookie"], path).toBeUndefined();
+    expect(response.headers()["cache-control"], path).not.toContain("private");
+  }
+});
+
 test("pages are served with the document policy and are revalidated on every visit", async ({
   request,
 }) => {

@@ -283,4 +283,192 @@ describe("trial report", () => {
     expect(report.sandbox).toBeNull();
     expect(report.findings.join(" ")).not.toMatch(/container|repository/);
   });
+
+  it("says how each prompt ended, by the endpoint's answer to its last main request", () => {
+    const cwa = capture(
+      [
+        main(1, 0, "model", { upstream: upstream("tool_use"), reply: bash("ls") }),
+        main(2, 1, "model", { upstream: upstream("end_turn") }),
+        main(3, 2, "model", { upstream: upstream("tool_use"), reply: bash("make") }),
+        main(4, 3, "model", { upstream: { limited: true }, reply: { text: "Stopped." } }),
+      ],
+      { steps: [{ firstCall: 1 }, { firstCall: 3 }, { firstCall: 5 }] },
+    );
+    // The same replies from the ledger: the rows hold no answer of the endpoint.
+    const pi = capture(
+      [
+        main(1, 0, "ledger", { reply: bash("ls") }),
+        main(2, 1, "ledger"),
+        main(3, 2, "ledger", { reply: bash("make") }),
+        main(4, 3, "ledger", { reply: { text: "Stopped." } }),
+      ],
+      { steps: [{ firstCall: 1 }, { firstCall: 3 }, { firstCall: 5 }] },
+    );
+    const ledger = [{ reply: {} }, { reply: {} }, { reply: {} }, { reply: {} }];
+    const report = trialReport({ scenario, settings, cwa, pi, ledger, finishedAt: "now" });
+    const prompts = [
+      { prompt: 1, mainCalls: 2, lastCall: 2, ended: "text" },
+      { prompt: 2, mainCalls: 2, lastCall: 4, ended: "limit" },
+      { prompt: 3, mainCalls: 0, lastCall: null, ended: "no request" },
+    ];
+    expect(report.runs.cwa.prompts).toEqual(prompts);
+    expect(report.runs.pi.prompts).toEqual(prompts);
+    expect(report.findings).toContain(
+      "The run with the extension: prompt 2 of 3 did not end with a text answer; the request limit ended it.",
+    );
+    expect(report.findings).toContain(
+      "The run without the extension: prompt 3 of 3 did not end with a text answer; no request was made for it.",
+    );
+  });
+
+  it("names each other way a prompt can end", () => {
+    const failed = { index: 4, kind: "main", inputTokens: 80, status: 500, reply: null };
+    const stopped = { index: 5, kind: "main", step: 4, inputTokens: 80, status: 200, reply: null };
+    const cwa = capture(
+      [
+        main(1, 0, "model", { upstream: upstream("max_tokens") }),
+        main(2, 1, "model", { upstream: upstream("refusal") }),
+        main(3, 2, "model", { upstream: upstream("tool_use"), reply: bash("ls") }),
+        failed,
+        stopped,
+      ],
+      { steps: [1, 2, 3, 4, 5].map((firstCall) => ({ firstCall })) },
+    );
+    const report = trialReport({
+      scenario,
+      settings,
+      cwa,
+      pi: null,
+      ledger: [],
+      finishedAt: "now",
+    });
+    expect(report.runs.cwa.prompts.map((prompt: { ended: string }) => prompt.ended)).toEqual([
+      "cut",
+      "declined",
+      "tool calls",
+      "failed",
+      "no answer",
+    ]);
+  });
+
+  it("says so when every prompt ended with a text answer, and nothing for a capture without prompt starts", () => {
+    const calls = [main(1, 0, "model", { upstream: upstream("end_turn") })];
+    const one = trialReport({
+      scenario,
+      settings,
+      cwa: capture(calls, { steps: [{ firstCall: 1 }] }),
+      pi: capture([main(1, 0, "ledger")], { steps: [{ prompt: "p" }] }),
+      ledger: [{ reply: {} }],
+      finishedAt: "now",
+    });
+    expect(one.findings).toContain(
+      "The run with the extension: the prompt ended with a text answer.",
+    );
+    expect(one.runs.pi.prompts).toEqual([]);
+    expect(one.findings.join(" ")).not.toMatch(/without the extension: /);
+    const two = trialReport({
+      scenario,
+      settings,
+      cwa: capture([...calls, main(2, 1, "model", { upstream: upstream("end_turn") })], {
+        steps: [{ firstCall: 1 }, { firstCall: 2 }],
+      }),
+      pi: null,
+      ledger: [],
+      finishedAt: "now",
+    });
+    expect(two.findings).toContain(
+      "The run with the extension: each of the 2 prompts ended with a text answer.",
+    );
+  });
+
+  it("lists a command asked for in answers in a row, compared character for character", () => {
+    const both = {
+      text: "Running.",
+      toolCalls: [
+        { id: "t1", name: "bash", input: { command: "git status" } },
+        { id: "t2", name: "bash", input: { command: "make test" } },
+        { id: "t3", name: "read", input: { path: "make test" } },
+      ],
+    };
+    const stopped = { index: 3, kind: "main", step: 2, inputTokens: 80, status: 200, reply: null };
+    const summary = { index: 5, kind: "summary", inputTokens: 5, status: 200, reply: bash("ls") };
+    const cwa = capture([
+      main(1, 0, "model", { reply: bash("ls") }),
+      main(2, 1, "model", { reply: bash("make test") }),
+      stopped,
+      main(4, 3, "model", { reply: both }),
+      summary,
+      main(6, 4, "model", { reply: bash("make test") }),
+      main(7, 5, "model", { reply: bash("make  test") }),
+      main(8, 6, "model"),
+      main(9, 7, "model", { reply: bash("ls") }),
+      main(10, 8, "model", { reply: bash("ls\n") }),
+    ]);
+    const report = trialReport({
+      scenario,
+      settings,
+      cwa,
+      pi: null,
+      ledger: [],
+      finishedAt: "now",
+    });
+    expect(report.runs.cwa.repeats).toEqual([
+      { command: "make test", answers: 3, firstCall: 2, lastCall: 6 },
+    ]);
+    expect(report.findings).toContain(
+      'The run with the extension: the command "make test" was asked for in 3 answers in a row, requests 2 to 6.',
+    );
+  });
+
+  it("prints a repeated command without its control characters", () => {
+    const command = "printf '\u001b[2J'\nls";
+    const cwa = capture([
+      main(1, 0, "model", { reply: bash(command) }),
+      main(2, 1, "model", { reply: bash(command) }),
+    ]);
+    const report = trialReport({
+      scenario,
+      settings,
+      cwa,
+      pi: null,
+      ledger: [],
+      finishedAt: "now",
+    });
+    const finding = report.findings.find((text: string) => text.includes("in a row"));
+    expect(finding).toContain(String.raw`"printf '\u001b[2J'\nls"`);
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: the test is about control characters
+    expect(finding).not.toMatch(/[\u0000-\u001f]/);
+  });
+
+  it("reports an unpaired trial without a fork call and without a pairing failure", () => {
+    const cwa = capture([
+      main(1, 0, "model", { upstream: upstream("end_turn") }),
+      main(2, 1, "model", { upstream: upstream("end_turn") }),
+    ]);
+    const pi = capture([
+      main(1, 0, "model", { upstream: upstream("end_turn") }),
+      main(2, 1, "model", { upstream: upstream("end_turn") }),
+      main(3, 2, "model", { upstream: upstream("end_turn") }),
+    ]);
+    const ledger = [{ reply: {} }, { reply: {} }];
+    const report = trialReport({
+      scenario,
+      settings,
+      paired: false,
+      cwa,
+      pi,
+      ledger,
+      finishedAt: "now",
+    });
+    expect(report.paired).toBe(false);
+    expect(report.fork).toBeNull();
+    expect(report.totals.answered).toBe(5);
+    expect(report.findings).toContain(
+      "The runs were not paired: the run without the extension asked the endpoint itself. Main calls: 2 with the extension, 3 without.",
+    );
+    expect(report.findings.join(" ")).not.toMatch(/do not pair|asked the model itself/);
+    const paired = trialReport({ scenario, settings, cwa, pi, ledger, finishedAt: "now" });
+    expect(paired.paired).toBe(true);
+    expect(paired.fork).toBe(1);
+  });
 });

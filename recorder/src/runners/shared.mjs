@@ -14,10 +14,17 @@ import { assertNothingPrivate } from "../private.mjs";
  * with what the endpoint answered. A request that holds the user's name, the home folder, the host
  * name or a secret from the environment is not sent. Otherwise the scenario's scripted replies
  * are used.
+ *
+ * `pairing` `--unpaired` is for a trial only: the run without the extension then asks the endpoint
+ * on every main call and reads no ledger.
  */
-export function replySources({ scenario, side, work, mode }) {
+export function replySources({ scenario, side, work, mode, pairing }) {
   const path = join(work, "replies.json");
+  const paired = pairing !== "--unpaired";
+  if (pairing !== undefined && paired) throw new Error(`Unknown option ${pairing}.`);
   if (mode !== "--model") {
+    // A recording's turns pair by call number, so its runs get the same replies.
+    if (!paired) throw new Error("Only a run with --model can be unpaired.");
     return {
       replies: createReplySource({ scenario, side, path }),
       summary: () => ({ text: scenario.compactionSummary }),
@@ -42,6 +49,7 @@ export function replySources({ scenario, side, work, mode }) {
       side,
       path,
       scripted: false,
+      paired,
       model: (_index, _side, body, { call, request }) => ask(body, call, request),
     }),
     summary: ask,

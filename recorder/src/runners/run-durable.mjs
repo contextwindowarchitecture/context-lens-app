@@ -3,10 +3,11 @@
 //
 // The scripted model lives in this process, so it outlives the Pi process it serves.
 //
-// Usage: node run-durable.mjs <scenario module> <pi|cwa> <work folder> [--model]
+// Usage: node run-durable.mjs <scenario module> <pi|cwa> <work folder> [--model [--unpaired]]
 //
 // With `--model` the replies come from the endpoint the environment names, not from the scenario,
-// and the command of a `bash` call runs in a container (see sandbox.mjs).
+// and the command of a `bash` call runs in a container (see sandbox.mjs). With `--unpaired` the
+// run without the extension asks the endpoint on every main call (see ledger.mjs).
 import { fork } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -21,7 +22,7 @@ import {
   writeRepo,
 } from "./shared.mjs";
 
-const [scenarioPath, side, work, replyMode] = process.argv.slice(2);
+const [scenarioPath, side, work, replyMode, pairing] = process.argv.slice(2);
 const scenario = (await import(pathToFileURL(scenarioPath).href)).default;
 const worker = join(dirname(fileURLToPath(import.meta.url)), "durable-worker.mjs");
 
@@ -46,8 +47,16 @@ const blocked = [];
 const commands = [];
 // Containers a stopped worker left behind, removed before the next one starts.
 let left = 0;
+// The number of the first request of each prompt the worker submitted, by prompt.
+const firstCalls = [];
 // Which reply each main request gets, and where the process is stopped: see ledger.mjs.
-const { replies, summary } = replySources({ scenario, side, work, mode: replyMode });
+const { replies, summary } = replySources({
+  scenario,
+  side,
+  work,
+  mode: replyMode,
+  pairing,
+});
 const server = await startScriptedServer({
   windows: Object.fromEntries(
     Object.entries(scenario.models).map(([id, limits]) => [id, limits.contextWindow]),
@@ -82,6 +91,11 @@ function runWorker(mode) {
     // The extension runs in the worker; a call it refuses never reaches the server.
     child.on("message", (message) => {
       if (message?.type === "refused") replies.refused();
+      if (message?.type === "prompt") {
+        // The worker submits the prompt after this answer, so no request of it has arrived.
+        firstCalls[message.index] = server.calls.length + 1;
+        child.send({ type: "counted" });
+      }
       if (message?.type === "blocked") {
         const { tool, input, reason } = message;
         blocked.push({ tool, input, reason, afterCall: server.calls.length });
@@ -117,7 +131,10 @@ writeFileSync(
     hooks: [],
     blocked,
     kills,
-    steps: scenario.steps.map((step) => ({ prompt: step.prompt })),
+    steps: scenario.steps.map((step, index) => ({
+      prompt: step.prompt,
+      firstCall: firstCalls[index] ?? null,
+    })),
     ...(sandbox ? { commands, left, repository: repositoryChanges(cwd, scenario.repo) } : {}),
   }),
 );

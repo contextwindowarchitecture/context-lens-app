@@ -22,10 +22,97 @@ function row(call) {
   };
 }
 
+/**
+ * The commands a run was asked for in two or more answers in a row, in order of the first one.
+ *
+ * A command is the text of a `bash` call, compared character for character. A main request that
+ * got no answer, such as one the process was stopped on, is passed over.
+ */
+function repeatedCommands(calls) {
+  const open = new Map();
+  const repeats = [];
+  const close = (streak) => {
+    if (streak.answers > 1) repeats.push(streak);
+  };
+  for (const call of calls) {
+    if (call.kind !== "main" || !call.reply) continue;
+    const commands = new Set(
+      (call.reply.toolCalls ?? [])
+        .filter((tool) => tool.name === "bash" && typeof tool.input?.command === "string")
+        .map((tool) => tool.input.command),
+    );
+    for (const [command, streak] of open) {
+      if (commands.has(command)) continue;
+      close(streak);
+      open.delete(command);
+    }
+    for (const command of commands) {
+      const streak = open.get(command);
+      if (streak) {
+        streak.answers += 1;
+        streak.lastCall = call.index;
+      } else {
+        open.set(command, { command, answers: 1, firstCall: call.index, lastCall: call.index });
+      }
+    }
+  }
+  for (const streak of open.values()) close(streak);
+  return repeats.sort((a, b) => a.firstCall - b.firstCall);
+}
+
+/** How a prompt ended, as a clause for a finding. `text` has none: it is the expected end. */
+const ENDINGS = {
+  "tool calls": "its last answer asked for tool calls",
+  limit: "the request limit ended it",
+  cut: "its last answer stopped at the output limit",
+  declined: "the model declined its last request",
+  failed: "its last request failed",
+  "no answer": "its last request got no answer",
+  "no request": "no request was made for it",
+};
+
+/**
+ * How each prompt of a run ended, read from the last main request made for it.
+ *
+ * `steps` are the capture's prompts; when one has no `firstCall` number the list is empty,
+ * because its requests cannot be told from the next prompt's. `facts(request)` returns the
+ * request that holds the endpoint's answer: the request itself, or the other run's for a reply
+ * from the ledger.
+ */
+function promptEndings(steps, requests, facts) {
+  const starts = steps.map((step) => step.firstCall);
+  if (!starts.every(Number.isInteger)) return [];
+  return starts.map((first, index) => {
+    const next = starts[index + 1] ?? Number.POSITIVE_INFINITY;
+    const main = requests.filter(
+      (request) => request.kind === "main" && request.call >= first && request.call < next,
+    );
+    const last = main.at(-1);
+    const upstream = last && facts(last).upstream;
+    const ended = !last
+      ? "no request"
+      : last.answered !== 200
+        ? "failed"
+        : upstream?.limited
+          ? "limit"
+          : upstream?.stopReason === "max_tokens"
+            ? "cut"
+            : upstream?.stopReason === "refusal"
+              ? "declined"
+              : last.toolCalls.length > 0
+                ? "tool calls"
+                : last.textLength > 0
+                  ? "text"
+                  : "no answer";
+    return { prompt: index + 1, mainCalls: main.length, lastCall: last?.call ?? null, ended };
+  });
+}
+
 function runReport(capture) {
   return {
     runtime: capture.runtime,
     requests: capture.calls.map(row),
+    repeats: repeatedCommands(capture.calls),
     blocked: capture.blocked ?? [],
     // Commands that ran in the container, containers a stopped process left, and what the run
     // did to the repository's files. Absent from a run without a sandbox.
@@ -47,10 +134,37 @@ const answeredUpstream = (request) => request.upstream?.status === 200;
  * `cwa` and `pi` are the capture files of the run with the extension and the run without it, or
  * null for a run that did not finish. `ledger` is the content of `replies.json`. `settings` holds
  * the endpoint's `url`, the `model` asked for and the request `limit`; the credential is not part
- * of a report. `sandbox` names the container tool and the image the commands ran in.
+ * of a report. `sandbox` names the container tool and the image the commands ran in. `paired`
+ * is false for an unpaired trial, in which the run without the extension asked the endpoint on
+ * every main call.
  */
-export function trialReport({ scenario, settings, sandbox = null, cwa, pi, ledger, finishedAt }) {
+export function trialReport({
+  scenario,
+  settings,
+  sandbox = null,
+  paired = true,
+  cwa,
+  pi,
+  ledger,
+  finishedAt,
+}) {
   const runs = { cwa: cwa && runReport(cwa), pi: pi && runReport(pi) };
+  // A reply from the ledger was written for the other run's main call with the same number.
+  const answeredByModel = new Map(
+    (runs.cwa?.requests ?? [])
+      .filter((request) => request.kind === "main" && request.from === "model")
+      .map((request) => [request.mainCall, request]),
+  );
+  const facts = (request) =>
+    request.from === "ledger" ? (answeredByModel.get(request.mainCall) ?? request) : request;
+  for (const [side, capture] of [
+    ["cwa", cwa],
+    ["pi", pi],
+  ]) {
+    if (runs[side]) {
+      runs[side].prompts = promptEndings(capture.steps ?? [], runs[side].requests, facts);
+    }
+  }
   const every = [...(runs.cwa?.requests ?? []), ...(runs.pi?.requests ?? [])];
   const sent = every.filter(answeredUpstream);
   // Answers with an input token count. 0 is a missing count: no request is empty.
@@ -88,7 +202,7 @@ export function trialReport({ scenario, settings, sandbox = null, cwa, pi, ledge
     (ledger ?? []).flatMap((entry, index) => (entry.refused ? [index + 1] : [])),
   );
   const fork =
-    runs.pi?.requests.find(
+    (paired ? runs.pi : null)?.requests.find(
       (request) =>
         request.kind === "main" && request.from === "model" && !refusedCalls.has(request.mainCall),
     )?.mainCall ?? null;
@@ -182,11 +296,36 @@ export function trialReport({ scenario, settings, sandbox = null, cwa, pi, ledge
       );
     }
   }
+  for (const [side, name] of [
+    ["cwa", "The run with the extension"],
+    ["pi", "The run without the extension"],
+  ]) {
+    const prompts = runs[side]?.prompts ?? [];
+    const open = prompts.filter((prompt) => prompt.ended !== "text");
+    if (prompts.length > 0 && open.length === 0) {
+      findings.push(
+        `${name}: ${prompts.length === 1 ? "the prompt" : `each of the ${number(prompts.length)} prompts`} ended with a text answer.`,
+      );
+    }
+    for (const prompt of open) {
+      findings.push(
+        `${name}: prompt ${prompt.prompt} of ${number(prompts.length)} did not end with a text answer; ${ENDINGS[prompt.ended]}.`,
+      );
+    }
+    for (const repeat of runs[side]?.repeats ?? []) {
+      // Printed as JSON: the command is a model's text and may hold control characters.
+      findings.push(
+        `${name}: the command ${JSON.stringify(repeat.command).slice(0, 120)} was asked for in ${number(repeat.answers)} answers in a row, requests ${repeat.firstCall} to ${repeat.lastCall}.`,
+      );
+    }
+  }
   if (pairing.alone !== null && pairing.withExtension !== null) {
     findings.push(
-      pairing.equal
-        ? `Both runs made ${plural(pairing.alone, "main call")}.`
-        : `The runs do not pair: ${plural(pairing.withExtension, "main call")} with the extension, ${number(pairing.alone)} without.`,
+      !paired
+        ? `The runs were not paired: the run without the extension asked the endpoint itself. Main calls: ${number(pairing.withExtension)} with the extension, ${number(pairing.alone)} without.`
+        : pairing.equal
+          ? `Both runs made ${plural(pairing.alone, "main call")}.`
+          : `The runs do not pair: ${plural(pairing.withExtension, "main call")} with the extension, ${number(pairing.alone)} without.`,
     );
   }
   if (afterFork > 0) {
@@ -217,6 +356,7 @@ export function trialReport({ scenario, settings, sandbox = null, cwa, pi, ledge
     limit: settings.limit,
     maxTokens: settings.maxTokens ?? null,
     sandbox,
+    paired,
     runs,
     fork,
     pairing,

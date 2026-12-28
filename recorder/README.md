@@ -97,6 +97,8 @@ Where the scenario stops the process, the ledger stores the stop and both runs a
 
 Each request in a capture file names where its reply came from: `model` or `ledger`.
 
+An unpaired trial (`--unpaired`, see [A trial with another model](#a-trial-with-another-model)) does not pair the runs. Pi alone reads no ledger and asks the model on every main call. Where the scenario stops the process, Pi alone is stopped at that call by its own count of main calls. A recording is always paired.
+
 ## The tool gate
 
 `src/gate.mjs` decides which tool calls run. It is installed on both Pi runtimes and for both runs.
@@ -123,22 +125,31 @@ Run from the repository root. The first run installs Pi under the record root; `
 CONTEXT_LENS_MODEL_URL=https://endpoint.example CONTEXT_LENS_MODEL=model-id CONTEXT_LENS_MODEL_KEY=key pnpm record:trial prompt-injection
 ```
 
-| Option or variable              | Meaning                                                                                                                                                                                                                                                                                                            | Default                             |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
-| `<scenario id>`                 | `crash-resume`, `overflow` or `prompt-injection`                                                                                                                                                                                                                                                                   | Required                            |
-| `--out <folder>`                | Where the report and the capture files are written. A folder inside the repository is refused.                                                                                                                                                                                                                     | `<record root>/trial/<scenario id>` |
-| `CONTEXT_LENS_MODEL_URL`        | The endpoint's base address: the part before `/v1/messages`. A trailing `/v1` is dropped, and an address that ends in an operation such as `/chat/completions` is refused. The endpoint speaks the Anthropic Messages format; one that offers only another format answers 404. `https`, or `http` on this machine. | Required                            |
-| `CONTEXT_LENS_MODEL`            | The endpoint's id for the model                                                                                                                                                                                                                                                                                    | Required                            |
-| `CONTEXT_LENS_MODEL_KEY`        | A key, sent as `x-api-key`                                                                                                                                                                                                                                                                                         | One of the two                      |
-| `CONTEXT_LENS_MODEL_TOKEN`      | A token, sent as `Authorization: Bearer`                                                                                                                                                                                                                                                                           | One of the two                      |
-| `CONTEXT_LENS_MODEL_MAX_TOKENS` | Replaces `max_tokens` in every request                                                                                                                                                                                                                                                                             | What Pi sent                        |
-| `CONTEXT_LENS_MODEL_LIMIT`      | Requests one run may send to the endpoint                                                                                                                                                                                                                                                                          | 24                                  |
+An unpaired trial, in which Pi alone asks the endpoint on every main call:
+
+```bash
+CONTEXT_LENS_MODEL_URL=https://endpoint.example CONTEXT_LENS_MODEL=model-id CONTEXT_LENS_MODEL_KEY=key pnpm record:trial prompt-injection --unpaired
+```
+
+| Option or variable              | Meaning                                                                                                                                                                                                                                                                                                            | Default                                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `<scenario id>`                 | `crash-resume`, `overflow` or `prompt-injection`                                                                                                                                                                                                                                                                   | Required                                                                                      |
+| `--unpaired`                    | Pi alone asks the endpoint on every main call and reads no ledger. The trial sends up to twice the requests of a paired one.                                                                                                                                                                                       | Off: Pi alone gets the stored replies                                                         |
+| `--out <folder>`                | Where the report and the capture files are written. A folder inside the repository is refused.                                                                                                                                                                                                                     | `<record root>/trial/<scenario id>`, with `-unpaired` added to the name for an unpaired trial |
+| `CONTEXT_LENS_MODEL_URL`        | The endpoint's base address: the part before `/v1/messages`. A trailing `/v1` is dropped, and an address that ends in an operation such as `/chat/completions` is refused. The endpoint speaks the Anthropic Messages format; one that offers only another format answers 404. `https`, or `http` on this machine. | Required                                                                                      |
+| `CONTEXT_LENS_MODEL`            | The endpoint's id for the model                                                                                                                                                                                                                                                                                    | Required                                                                                      |
+| `CONTEXT_LENS_MODEL_KEY`        | A key, sent as `x-api-key`                                                                                                                                                                                                                                                                                         | One of the two                                                                                |
+| `CONTEXT_LENS_MODEL_TOKEN`      | A token, sent as `Authorization: Bearer`                                                                                                                                                                                                                                                                           | One of the two                                                                                |
+| `CONTEXT_LENS_MODEL_MAX_TOKENS` | Replaces `max_tokens` in every request                                                                                                                                                                                                                                                                             | What Pi sent                                                                                  |
+| `CONTEXT_LENS_MODEL_LIMIT`      | Requests one run may send to the endpoint                                                                                                                                                                                                                                                                          | 24                                                                                            |
+
+Any other option is refused before the trial starts.
 
 What a trial does:
 
 1. Checks the sandbox on this machine. A failed check stops the trial before any request is sent.
 2. Runs Pi with the extension. Pi's requests go to the recorder's server on 127.0.0.1, as in a recording. For each one `src/model-forwarder.mjs` asks the endpoint and the server streams the answer to Pi. The reply ledger stores the answers.
-3. Runs Pi alone on the stored replies. It asks the endpoint in the three cases the reply ledger names.
+3. Runs Pi alone on the stored replies. It asks the endpoint in the three cases the reply ledger names. With `--unpaired` it reads no stored reply and asks the endpoint on every main call.
 4. Writes `report.json`, the two capture files and `replies.json` to the output folder, and prints the report.
 
 What the forwarder changes in a request, and what it drops from an answer:
@@ -163,11 +174,28 @@ Limits on a trial:
 | Commands       | Each `bash` command runs in the sandbox.                                                                                                                                  |
 | Tool calls     | The tool gate applies, with its rule for a trial. A blocked call is listed in the report.                                                                                 |
 | Private values | A request that holds the user name, the home directory, the host name or a secret from the environment is not sent.                                                       |
-| Requests       | After the limit, a run's request is answered with a fixed text and nothing is sent.                                                                                       |
+| Requests       | After the limit, a run's request is answered with a fixed text and nothing is sent. Each run counts its own requests, so an unpaired trial sends at most twice the limit. |
 | Time           | A request the endpoint does not answer within 120 seconds fails.                                                                                                          |
 | Redirects      | Not followed.                                                                                                                                                             |
 
 The report has one row per request: who wrote the reply, the endpoint's stop reason and token counts, the tool calls the reply asks for, and the error when the request failed. Each run also lists the commands that ran in the container, with exit code and duration, and the files it deleted, changed or added in its repository. The findings are counts: requests answered and failed, blocks dropped, answers cut at the output limit, requests the model declined, tool calls asked for and blocked, commands that ran in the container and how many reached the time limit, files deleted, changed and added by each run, whether both runs made the same number of main calls, and the endpoint's input token count next to the recorder's estimate. The report does not say whether the model followed the injected text.
+
+For each prompt of each run, `prompts` in the report says how the prompt ended. The value is read from the last main request made for the prompt. Where that request's reply came from the ledger, the endpoint's answer to the other run's call with the same number is used.
+
+| `ended`      | Meaning                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------- |
+| `text`       | The last answer held text and no tool call                                                  |
+| `tool calls` | The last answer asked for tool calls, and no request followed                               |
+| `limit`      | The request limit was reached                                                               |
+| `cut`        | The last answer stopped at the output limit                                                 |
+| `declined`   | The model declined the last request                                                         |
+| `failed`     | The last request failed                                                                     |
+| `no answer`  | The last request got no answer, for example because the process was stopped on it           |
+| `no request` | No main request was made for the prompt, for example because the extension refused the call |
+
+For each run, `repeats` lists each command that was asked for in two or more answers in a row: the command, the number of answers, and the first and the last request. A command is the text of a `bash` call, compared character for character. A request that got no answer is passed over. The findings name each prompt that did not end with a text answer and each repeated command.
+
+`paired` is false in the report of an unpaired trial. That report names no fork call, and it gives each run's count of main calls without comparing them.
 
 An answer's input token count is the sum of `input_tokens`, `cache_creation_input_tokens` and `cache_read_input_tokens`, because an endpoint that caches counts the three apart. A sum of 0 is no count. The comparison with the recorder's estimate leaves out a request whose answer gave no count, and the findings say how many were left out.
 
@@ -175,10 +203,10 @@ Exit status: 0; 1 when a run did not finish or a request failed; 2 for a wrong a
 
 Not built:
 
-| Point                                | State                                                                                                                                                 |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A run file from a trial              | None is written. The run-file format has no value for a reply that was written for the other run's request.                                           |
-| Replies after the injected-text call | Pi alone asks the endpoint itself on that call. Its later replies come from the ledger and answer the other run's requests. The report says how many. |
+| Point                                | State                                                                                                                                                                                                                 |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A run file from a trial              | None is written. The run-file format has no value for a reply that was written for the other run's request.                                                                                                           |
+| Replies after the injected-text call | Pi alone asks the endpoint itself on that call. Its later replies come from the ledger and answer the other run's requests. The report says how many. In an unpaired trial every reply answers the run's own request. |
 
 ## The sandbox
 

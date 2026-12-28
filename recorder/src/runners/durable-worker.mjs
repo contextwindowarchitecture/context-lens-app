@@ -155,7 +155,12 @@ const harness = await Harness.open(
 if (mode === "first") {
   const model = { provider: PROVIDER, modelId: Object.keys(scenario.models)[0] };
   const conversation = await harness.root(context, { agent: { model, cwd } });
-  for (const step of scenario.steps) {
+  for (const [index, step] of scenario.steps.entries()) {
+    // The driver notes where the prompt's requests start, and answers when it has.
+    await new Promise((counted) => {
+      process.once("message", counted);
+      process.send({ type: "prompt", index });
+    });
     await (await conversation.submit({ type: "input", content: step.prompt }, context)).wait(
       context,
     );

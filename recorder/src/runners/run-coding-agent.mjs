@@ -1,10 +1,11 @@
 // Runs one scenario on the Pi coding agent against the scripted model and writes what happened
 // to `<work>/<side>.capture.json`. Runs as its own process, from the folder Pi is installed in.
 //
-// Usage: node run-coding-agent.mjs <scenario module> <pi|cwa> <work folder> [--model]
+// Usage: node run-coding-agent.mjs <scenario module> <pi|cwa> <work folder> [--model [--unpaired]]
 //
 // With `--model` the replies come from the endpoint the environment names, not from the scenario,
-// and the command of a `bash` call runs in a container (see sandbox.mjs).
+// and the command of a `bash` call runs in a container (see sandbox.mjs). With `--unpaired` the
+// run without the extension asks the endpoint on every main call (see ledger.mjs).
 import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -29,7 +30,7 @@ import {
   writeRepo,
 } from "./shared.mjs";
 
-const [scenarioPath, side, work, replyMode] = process.argv.slice(2);
+const [scenarioPath, side, work, replyMode, pairing] = process.argv.slice(2);
 const scenario = (await import(pathToFileURL(scenarioPath).href)).default;
 const PROVIDER = "scripted";
 
@@ -50,7 +51,13 @@ const gate = { allow: scenario.allow, cwd, contained: sandbox !== null };
 // The scripted model. The run with the extension takes the scenario's replies in order and
 // stores them; the run without it is given the stored ones (see ledger.mjs). A request Pi makes
 // to summarize older messages takes the scenario's `compactionSummary`.
-const { replies, summary } = replySources({ scenario, side, work, mode: replyMode });
+const { replies, summary } = replySources({
+  scenario,
+  side,
+  work,
+  mode: replyMode,
+  pairing,
+});
 const server = await startScriptedServer({
   windows: Object.fromEntries(
     Object.entries(scenario.models).map(([id, limits]) => [id, limits.contextWindow]),

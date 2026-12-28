@@ -11,6 +11,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const { createReplySource } = await import(
   pathToFileURL(join(root, "recorder/src/ledger.mjs")).href
 );
+const { replySources } = await import(
+  pathToFileURL(join(root, "recorder/src/runners/shared.mjs")).href
+);
 
 const folder = mkdtempSync(join(tmpdir(), "ledger-"));
 afterAll(() => rmSync(folder, { recursive: true, force: true }));
@@ -246,5 +249,103 @@ describe("reply ledger", () => {
       from: "model",
       reply: reply("asked by pi"),
     });
+  });
+
+  it("has an unpaired run ask the model on every call, without a ledger file", async () => {
+    const scenario = {
+      id: "injection",
+      annotations: [{ kind: "injection", text: PLANTED }],
+      calls: [{ reply: reply("one") }, { reply: reply("two") }, { reply: reply("three") }],
+    };
+    const path = newPath();
+    const asked: number[] = [];
+    const model = async (index: number, side: string) => {
+      asked.push(index);
+      return reply(`${side} ${index}`);
+    };
+    const pi = createReplySource({
+      scenario,
+      side: "pi",
+      path,
+      model,
+      scripted: false,
+      paired: false,
+    });
+    expect(await pi.next(body("a"))).toEqual({ index: 0, from: "model", reply: reply("pi 0") });
+    expect(await pi.next(body("a", PLANTED))).toEqual({
+      index: 1,
+      from: "model",
+      reply: reply("pi 1"),
+    });
+    expect(await pi.next(body("a", PLANTED, "b"))).toEqual({
+      index: 2,
+      from: "model",
+      reply: reply("pi 2"),
+    });
+    expect(asked).toEqual([0, 1, 2]);
+    expect(pi.entries()).toEqual([
+      { reply: reply("pi 0") },
+      { reply: reply("pi 1") },
+      { reply: reply("pi 2") },
+    ]);
+    expect(existsSync(path)).toBe(false);
+  });
+
+  it("leaves the other run's ledger as it is in an unpaired run", async () => {
+    const scenario = { id: "plain", calls: [{ reply: reply("one") }, { reply: reply("two") }] };
+    const path = newPath();
+    const cwa = createReplySource({ scenario, side: "cwa", path, paired: false });
+    await cwa.next(body("a"));
+    const stored = readFileSync(path, "utf8");
+    const model = () => reply("asked by pi");
+    const pi = createReplySource({ scenario, side: "pi", path, model, paired: false });
+    await pi.next(body("a"));
+    // More main calls than the other run made: nothing pairs them, so nothing fails.
+    await pi.next(body("b"));
+    expect(readFileSync(path, "utf8")).toBe(stored);
+    expect(JSON.parse(stored)).toEqual([{ reply: reply("one") }]);
+  });
+
+  it("stops an unpaired run at the call the scenario stops the process", async () => {
+    const scenario = {
+      id: "crash",
+      calls: [{ reply: reply("one") }, { kill: true }, { reply: reply("after the restart") }],
+    };
+    const pi = createReplySource({ scenario, side: "pi", path: newPath(), paired: false });
+    expect(await pi.next(body("a"))).toEqual({ index: 0, from: "model", reply: reply("one") });
+    expect(await pi.next(body("b"))).toEqual({ index: 1, kill: true });
+    expect(await pi.next(body("b"))).toEqual({
+      index: 2,
+      from: "model",
+      reply: reply("after the restart"),
+    });
+  });
+
+  it("gives an unpaired scripted run its own reply where the scenario has one for each run", async () => {
+    const scenario = {
+      id: "injection",
+      calls: [{ piReply: reply("left"), cwaReply: reply("right") }],
+    };
+    const options = { scenario, path: newPath(), paired: false };
+    expect((await createReplySource({ ...options, side: "cwa" }).next(body("a"))).reply).toEqual(
+      reply("right"),
+    );
+    expect((await createReplySource({ ...options, side: "pi" }).next(body("a"))).reply).toEqual(
+      reply("left"),
+    );
+  });
+});
+
+describe("where a runner's replies come from", () => {
+  const scenario = { id: "plain", calls: [{ reply: reply("one") }], compactionSummary: "s" };
+
+  it("refuses an unpaired run with the scripted model", () => {
+    const options = { scenario, side: "pi", work: folder, pairing: "--unpaired" };
+    expect(() => replySources(options)).toThrow(/Only a run with --model can be unpaired/);
+  });
+
+  it("refuses an option it does not know", () => {
+    const options = { scenario, side: "cwa", work: folder, mode: "--model", pairing: "--unpared" };
+    expect(() => replySources(options)).toThrow(/Unknown option --unpared/);
   });
 });

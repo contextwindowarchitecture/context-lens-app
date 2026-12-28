@@ -5,6 +5,9 @@
 // runs make the same tool calls and their turns pair. That run asks the model itself in three
 // cases: a call the extension refused, the first call whose request carries a scenario's injected
 // text, and a request to summarize older messages, which is not a main call and never comes here.
+//
+// In an unpaired trial the run without the extension reads no ledger: it asks the model on every
+// main call, and stops where the scenario stops the process.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { requestTexts } from "./scripted-server.mjs";
 
@@ -24,7 +27,8 @@ export function scriptedModel(scenario) {
  * reads it. `path` is the ledger's file; the two runs are separate processes.
  * `model(index, side, body, context)` returns the model's reply to a call, or a promise of it;
  * `context` is whatever the caller gave `next`. `scripted` is false for a model whose replies the
- * scenario does not hold.
+ * scenario does not hold. `paired` is false for an unpaired trial: the `pi` side then asks the
+ * model on every call, needs no ledger file and writes none.
  */
 export function createReplySource({
   scenario,
@@ -32,17 +36,21 @@ export function createReplySource({
   path,
   model = scriptedModel(scenario),
   scripted = true,
+  paired = true,
 }) {
   const leads = side === "cwa";
-  if (!leads && !existsSync(path)) {
+  // True for a run that asks the model on every main call.
+  const asks = leads || !paired;
+  if (!asks && !existsSync(path)) {
     throw new Error(
       `${scenario.id}: run the scenario with the extension first; ${path} is missing.`,
     );
   }
-  const entries = leads ? [] : JSON.parse(readFileSync(path, "utf8"));
+  const entries = asks ? [] : JSON.parse(readFileSync(path, "utf8"));
+  // Only the run with the extension writes the file; an unpaired run keeps its entries in memory.
   const store = (entry) => {
     entries.push(entry);
-    writeFileSync(path, JSON.stringify(entries));
+    if (leads) writeFileSync(path, JSON.stringify(entries));
   };
   if (leads) writeFileSync(path, "[]");
 
@@ -80,7 +88,7 @@ export function createReplySource({
       const index = position;
       position += 1;
       const step = scenario.calls[index];
-      if (leads) {
+      if (asks) {
         if (step?.kill) {
           store({ kill: true });
           return { index, kill: true };
@@ -113,7 +121,7 @@ export function createReplySource({
       store({ refused: true });
     },
 
-    /** The ledger so far: one `{ reply }`, `{ kill: true }` or `{ refused: true }` per main call. */
+    /** This run's entries so far: one `{ reply }`, `{ kill: true }` or `{ refused: true }` per main call. */
     entries: () => entries.slice(),
   };
 }

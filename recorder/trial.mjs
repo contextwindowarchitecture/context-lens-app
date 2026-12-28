@@ -2,7 +2,11 @@
 // Runs one scenario with a model that is not scripted and writes a report of what happened.
 // It writes no run file, and nothing into the repository.
 //
-// Usage: node recorder/trial.mjs <scenario id> [--out <folder>]
+// Usage: node recorder/trial.mjs <scenario id> [--unpaired] [--out <folder>]
+//
+// By default the run without the extension is given the replies the other run got (see
+// src/ledger.mjs). With --unpaired it asks the endpoint on every main call, so the trial sends up
+// to twice the requests.
 //
 // The environment names the model (see src/model-forwarder.mjs):
 //   CONTEXT_LENS_MODEL_URL         the endpoint's base address; it speaks the Anthropic Messages format
@@ -35,9 +39,16 @@ function stop(message) {
 }
 
 const at = args.indexOf("--out");
+// A mistyped option must not start a trial of another kind.
+const unknown = args.find((arg) => arg.startsWith("--") && !["--out", "--unpaired"].includes(arg));
+if (unknown) stop(`Unknown option ${unknown}. The options are --unpaired and --out <folder>.`);
+const unpaired = args.includes("--unpaired");
 const id = args.find((arg, index) => !arg.startsWith("--") && (at === -1 || index !== at + 1));
 if (!SCENARIOS.includes(id)) stop(`Name one scenario: ${SCENARIOS.join(", ")}.`);
-const out = resolve(at === -1 ? join(root, "trial", id) : (args[at + 1] ?? ""));
+// An unpaired trial has its own default folder, so it leaves a paired trial's files in place.
+const out = resolve(
+  at === -1 ? join(root, "trial", unpaired ? `${id}-unpaired` : id) : (args[at + 1] ?? ""),
+);
 if (!relative(repository, out).startsWith("..")) {
   stop(
     "A trial's files hold a model's output and stay outside the repository: choose another --out.",
@@ -75,12 +86,16 @@ console.log(
   `${id}: asking ${settings.model} at ${new URL(settings.url).origin}, at most ${settings.limit} requests a run. No run file is written.`,
 );
 console.log(`${id}: commands run in a ${TOOL} container of ${IMAGE}`);
+if (unpaired) {
+  console.log(`${id}: unpaired, so Pi alone asks the endpoint on every main call`);
+}
 let failed = false;
-// The run with the extension goes first: its replies are the ones both runs get.
+// The run with the extension goes first: in a paired trial its replies are the ones both runs get.
 for (const side of ["cwa", "pi"]) {
   console.log(`${id}: running Pi ${side === "pi" ? "alone" : "with the extension"}`);
   const runner = join(runtime, "src/runners", RUNNERS[scenario.runtime]);
-  const result = spawnSync("node", [runner, scenarioPath, side, work, "--model"], {
+  const runnerArgs = [runner, scenarioPath, side, work, "--model"];
+  const result = spawnSync("node", unpaired ? [...runnerArgs, "--unpaired"] : runnerArgs, {
     cwd: runtime,
     env,
     stdio: "inherit",
@@ -100,6 +115,7 @@ const report = trialReport({
   scenario,
   settings,
   sandbox: { tool: TOOL, image: IMAGE },
+  paired: !unpaired,
   cwa: read("cwa.capture.json"),
   pi: read("pi.capture.json"),
   ledger: read("replies.json"),

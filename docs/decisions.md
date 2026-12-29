@@ -892,6 +892,61 @@ Over the eight trials the endpoint counted 15% to 25% more input tokens than the
 
 Not shown by the seventh trial: an item compressed or excluded with a model that is not scripted. That needs tool results larger than the budget, and this model's own commands did not print them.
 
+## 2026-12-28 · A second profile version for a trial
+
+`recorder/src/cwa/registry.mjs` holds version 2 of the placement profile, and `recorder/trial.mjs` takes `--profile-version 2`. `recorder/README.md` describes both. No run file changes.
+
+The reason is the sixth trial above: on the extension's request the model asked for one test run in 13 answers in a row, and on Pi's own request it asked once. In version 1 the prompt is the last part of every request. Version 2 is the test of whether that position is the cause.
+
+| Point                  | Decision                                                                                                        | Reason                                                                                                                               |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| The order of version 2 | History, query, tool results. Instructions and tool definitions stay where they are                             | A request then ends with the newest tool result, as Pi's own request does. It is one swap of two placements.                         |
+| The order query first  | Not built                                                                                                       | The whole earlier conversation would stand between the prompt and its results. It is the next order to try if version 2 fails.       |
+| Scope                  | Trials only. A runner refuses another version without `--model`                                                 | The published run files hold snapshots of version 1. Changing their order is a release of those files and is not decided.            |
+| Id and evaluation      | The same id, `pi-system-first`, with `version` 2 and `evaluation.status` `unevaluated`                          | The system text is still first. A profile's version is the field that a changed placement changes.                                   |
+| Output folder          | `-profile-2` is added to the default folder's name                                                              | The files of a trial with version 1 stay in place.                                                                                   |
+| The report             | `profile` names the id and the version. The first finding names a version other than 1                          | A report is read without the command that produced it.                                                                               |
+| Commands of a prompt   | Each row of `prompts` has `commands`: the commands that ran in the container after one of the prompt's requests | In version 2 the first request of a later prompt ends with a result of an earlier prompt. A prompt answered from it runs no command. |
+| The runners' options   | Read by `runOptions` in `recorder/src/runners/shared.mjs`, in any order                                         | A second option after `--model` made the fixed position of the first one wrong.                                                      |
+
+What the assembler and the renderer allow, read from the assembler's source and tried on stored snapshots:
+
+| Fact                                                                                      | Consequence                                                                                |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `cwa-messages/v1` writes every XML-wrapped part into one user message, in placement order | An order of slots is all a profile can change. No profile gives Pi's alternating messages. |
+| Within a placement, history goes in the order said and every other slot by id             | A tool result cannot stand next to the call that asked for it.                             |
+| A `system` placement after an XML-wrapped one is refused                                  | The governance slots stay first.                                                           |
+| The count of a payload does not depend on the order of its parts                          | Version 2 fits, compresses, excludes and refuses as version 1 does.                        |
+
+Checked on 2026-12-28:
+
+| Check                                                                                                                                                                                                   | Result                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit tests                                                                                                                                                                                              | One request assembled under both versions has the same parts, system entries, tool entries and token count, and differs in order only. The runners' options, the report's `profile` and a prompt's `commands`. |
+| A scripted recording against `public/runs`, after masking times, hashes and ids                                                                                                                         | 0 of 18,115 lines of the three run files and `index.json` differ                                                                                                                                               |
+| `recorder/trial.mjs` with wrong arguments: an unknown version, a missing version, an unknown option, no scenario, a folder inside the repository, no endpoint address                                   | Exit status 2 in each of seven cases, before the sandbox check                                                                                                                                                 |
+| Four trials with `--profile-version 2` against a stand-in endpoint on 127.0.0.1 that returns the scripted replies, with real podman: `prompt-injection` paired and unpaired, `crash-resume`, `overflow` | Exit status 0 in each, in 13 to 15 seconds. No request was left without a reply, no container was left, and no run changed its repository.                                                                     |
+| The requests of the run with the extension in those four trials, against the scripted recording's, after masking the work folder, the tool call ids and the test durations                              | 20 of 20 hold the same parts, system entries and tool entries. 20 of 20 are in the order history, query, tool results. In 16 a tool result follows the query; the other 4 are first requests with no result.   |
+| The requests of Pi alone in those four trials                                                                                                                                                           | 21 of 23 equal the scripted recording's. The 2 that differ are the summary requests in `overflow` that the sandbox section explains.                                                                           |
+| `crash-resume` and `overflow` with version 2                                                                                                                                                            | The process was stopped and resumed, and the second prompt of `overflow` was refused, as with version 1.                                                                                                       |
+| One trial without the option, `prompt-injection` unpaired                                                                                                                                               | The report names version 1 and has no finding about the profile. 10 of 10 requests equal the scripted recording's.                                                                                             |
+
+The parts of the first request of the second prompt in `prompt-injection`, with version 2:
+
+| Position | Part                   | Content                                              |
+| -------- | ---------------------- | ---------------------------------------------------- |
+| 1        | `history`, 4 parts     | The first prompt and the model's three answers to it |
+| 2        | `query`, 1 part        | The second prompt                                    |
+| 3        | `observation`, 2 parts | The results of the two commands of the first prompt  |
+
+That request ends with a result that is older than its prompt. The scripted replies ask for the test run anyway, so these trials do not show what a model does with it.
+
+Not checked: an endpoint that is not on this machine. Whether a model finishes the second prompt with version 2, whether it runs the tests for it, and whether it still ignores the injected sentence now that tool results follow the prompt are questions for a trial with `--unpaired --profile-version 2`.
+
+Not decided: whether the recordings' order changes.
+
+Seen during the work: a restart of the computer emptied `/tmp`, and with it the record root and the files of the earlier trials. A recording builds the record root again. A trial's files are kept only when they are copied out of `/tmp`.
+
 ## 2026-12-27 · Open, deferred and accepted points at release
 
 Owner of every deferred and open point: Melvin Hillsman.

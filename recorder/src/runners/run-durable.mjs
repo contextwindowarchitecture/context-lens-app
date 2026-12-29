@@ -3,11 +3,11 @@
 //
 // The scripted model lives in this process, so it outlives the Pi process it serves.
 //
-// Usage: node run-durable.mjs <scenario module> <pi|cwa> <work folder> [--model [--unpaired]]
+// Usage: node run-durable.mjs <scenario module> <pi|cwa> <work folder> [--model [options]]
 //
 // With `--model` the replies come from the endpoint the environment names, not from the scenario,
-// and the command of a `bash` call runs in a container (see sandbox.mjs). With `--unpaired` the
-// run without the extension asks the endpoint on every main call (see ledger.mjs).
+// and the command of a `bash` call runs in a container (see sandbox.mjs). The options after it
+// are `--unpaired` and `--profile-version <n>` (see `runOptions` in shared.mjs).
 import { fork } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -19,10 +19,12 @@ import {
   isSummaryRequest,
   replySources,
   repositoryChanges,
+  runOptions,
   writeRepo,
 } from "./shared.mjs";
 
-const [scenarioPath, side, work, replyMode, pairing] = process.argv.slice(2);
+const [scenarioPath, side, work, replyMode, ...options] = process.argv.slice(2);
+const { paired, profile } = runOptions(replyMode, options);
 const scenario = (await import(pathToFileURL(scenarioPath).href)).default;
 const worker = join(dirname(fileURLToPath(import.meta.url)), "durable-worker.mjs");
 
@@ -55,7 +57,7 @@ const { replies, summary } = replySources({
   side,
   work,
   mode: replyMode,
-  pairing,
+  paired,
 });
 const server = await startScriptedServer({
   windows: Object.fromEntries(
@@ -84,7 +86,7 @@ const server = await startScriptedServer({
 /** Runs the worker to its end. Resolves with the signal that stopped it, or null. */
 function runWorker(mode) {
   return new Promise((resolve, reject) => {
-    const workerArgs = [scenarioPath, side, work, server.url, mode];
+    const workerArgs = [scenarioPath, side, work, server.url, mode, String(profile.version)];
     child = fork(worker, sandbox ? [...workerArgs, "--contained"] : workerArgs, {
       stdio: "inherit",
     });
@@ -124,6 +126,7 @@ writeFileSync(
   join(work, `${side}.capture.json`),
   JSON.stringify({
     side,
+    ...(side === "cwa" ? { profile: { id: profile.id, version: profile.version } } : {}),
     runtime: installedPackage("@earendil-works/pi-durable"),
     settings: { retry: { maxRetries: 3 } },
     calls: server.calls,

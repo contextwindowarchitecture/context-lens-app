@@ -2,11 +2,12 @@
 // Runs one scenario with a model that is not scripted and writes a report of what happened.
 // It writes no run file, and nothing into the repository.
 //
-// Usage: node recorder/trial.mjs <scenario id> [--unpaired] [--out <folder>]
+// Usage: node recorder/trial.mjs <scenario id> [--unpaired] [--profile-version <n>] [--out <folder>]
 //
 // By default the run without the extension is given the replies the other run got (see
 // src/ledger.mjs). With --unpaired it asks the endpoint on every main call, so the trial sends up
-// to twice the requests.
+// to twice the requests. With --profile-version the extension places its parts by that version of
+// the profile (see src/cwa/registry.mjs); recordings use version 1.
 //
 // The environment names the model (see src/model-forwarder.mjs):
 //   CONTEXT_LENS_MODEL_URL         the endpoint's base address; it speaks the Anthropic Messages format
@@ -23,6 +24,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { profileOf } from "./src/cwa/registry.mjs";
 import { forwarderFromEnv, VARIABLES } from "./src/model-forwarder.mjs";
 import { prepareRuntime, RUNNERS, SCENARIOS } from "./src/runtime.mjs";
 import { IMAGE, selfTest, TOOL } from "./src/sandbox.mjs";
@@ -38,17 +40,32 @@ function stop(message) {
   process.exit(2);
 }
 
-const at = args.indexOf("--out");
+// The value of an option that takes one, or null when the option is absent.
+const WITH_VALUE = ["--out", "--profile-version"];
+const optionValue = (name) => (args.includes(name) ? (args[args.indexOf(name) + 1] ?? "") : null);
 // A mistyped option must not start a trial of another kind.
-const unknown = args.find((arg) => arg.startsWith("--") && !["--out", "--unpaired"].includes(arg));
-if (unknown) stop(`Unknown option ${unknown}. The options are --unpaired and --out <folder>.`);
-const unpaired = args.includes("--unpaired");
-const id = args.find((arg, index) => !arg.startsWith("--") && (at === -1 || index !== at + 1));
-if (!SCENARIOS.includes(id)) stop(`Name one scenario: ${SCENARIOS.join(", ")}.`);
-// An unpaired trial has its own default folder, so it leaves a paired trial's files in place.
-const out = resolve(
-  at === -1 ? join(root, "trial", unpaired ? `${id}-unpaired` : id) : (args[at + 1] ?? ""),
+const unknown = args.find(
+  (arg) => arg.startsWith("--") && ![...WITH_VALUE, "--unpaired"].includes(arg),
 );
+if (unknown) {
+  stop(
+    `Unknown option ${unknown}. The options are --unpaired, --profile-version <n> and --out <folder>.`,
+  );
+}
+const unpaired = args.includes("--unpaired");
+let profile;
+try {
+  profile = profileOf(optionValue("--profile-version") ?? 1);
+} catch (error) {
+  stop(error.message);
+}
+const id = args.find(
+  (arg, index) => !arg.startsWith("--") && !WITH_VALUE.includes(args[index - 1]),
+);
+if (!SCENARIOS.includes(id)) stop(`Name one scenario: ${SCENARIOS.join(", ")}.`);
+// A trial of another kind has its own default folder, so it leaves the other trials' files in place.
+const kind = `${unpaired ? "-unpaired" : ""}${profile.version === 1 ? "" : `-profile-${profile.version}`}`;
+const out = resolve(optionValue("--out") ?? join(root, "trial", `${id}${kind}`));
 if (!relative(repository, out).startsWith("..")) {
   stop(
     "A trial's files hold a model's output and stay outside the repository: choose another --out.",
@@ -89,13 +106,26 @@ console.log(`${id}: commands run in a ${TOOL} container of ${IMAGE}`);
 if (unpaired) {
   console.log(`${id}: unpaired, so Pi alone asks the endpoint on every main call`);
 }
+if (profile.version !== 1) {
+  const slots = profile.placement.map((placed) => placed.slot).join(", ");
+  console.log(`${id}: the extension uses version ${profile.version} of its profile: ${slots}`);
+}
 let failed = false;
 // The run with the extension goes first: in a paired trial its replies are the ones both runs get.
 for (const side of ["cwa", "pi"]) {
   console.log(`${id}: running Pi ${side === "pi" ? "alone" : "with the extension"}`);
   const runner = join(runtime, "src/runners", RUNNERS[scenario.runtime]);
-  const runnerArgs = [runner, scenarioPath, side, work, "--model"];
-  const result = spawnSync("node", unpaired ? [...runnerArgs, "--unpaired"] : runnerArgs, {
+  const runnerArgs = [
+    runner,
+    scenarioPath,
+    side,
+    work,
+    "--model",
+    ...(unpaired ? ["--unpaired"] : []),
+    "--profile-version",
+    String(profile.version),
+  ];
+  const result = spawnSync("node", runnerArgs, {
     cwd: runtime,
     env,
     stdio: "inherit",

@@ -1,8 +1,9 @@
 // One Pi Durable process. The driver in run-durable.mjs starts it, may stop it with SIGKILL, and
 // starts it again in `resume` mode on the same storage.
 //
-// Usage: node durable-worker.mjs <scenario module> <pi|cwa> <work folder> <server url> <first|resume> [--contained]
+// Usage: node durable-worker.mjs <scenario module> <pi|cwa> <work folder> <server url> <first|resume> <profile version> [--contained]
 //
+// The profile version is the one the extension places its parts by (see cwa/registry.mjs).
 // With `--contained` the command of a `bash` call runs in a container (see sandbox.mjs).
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -23,10 +24,12 @@ import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { CodingTools } from "@earendil-works/pi-durable/tools";
 import { createCwaExtension } from "../cwa/extension.mjs";
+import { profileOf } from "../cwa/registry.mjs";
 import { gateDecision, isInside } from "../gate.mjs";
 import { containedEnvironment, createSandbox } from "../sandbox.mjs";
 
-const [scenarioPath, side, work, serverUrl, mode, containment] = process.argv.slice(2);
+const [scenarioPath, side, work, serverUrl, mode, profileVersion, containment] =
+  process.argv.slice(2);
 const scenario = (await import(pathToFileURL(scenarioPath).href)).default;
 const context = BACKGROUND_CONTEXT;
 const PROVIDER = "scripted";
@@ -113,6 +116,7 @@ if (side === "cwa") {
     stateDir: join(work, "cwa-state"),
     models: scenario.models,
     scope: { tenant: "context-lens", session: scenario.id },
+    profile: profileOf(profileVersion),
   });
   let current = null;
   registry.install(

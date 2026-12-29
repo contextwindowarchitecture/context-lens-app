@@ -1,11 +1,11 @@
 // Runs one scenario on the Pi coding agent against the scripted model and writes what happened
 // to `<work>/<side>.capture.json`. Runs as its own process, from the folder Pi is installed in.
 //
-// Usage: node run-coding-agent.mjs <scenario module> <pi|cwa> <work folder> [--model [--unpaired]]
+// Usage: node run-coding-agent.mjs <scenario module> <pi|cwa> <work folder> [--model [options]]
 //
 // With `--model` the replies come from the endpoint the environment names, not from the scenario,
-// and the command of a `bash` call runs in a container (see sandbox.mjs). With `--unpaired` the
-// run without the extension asks the endpoint on every main call (see ledger.mjs).
+// and the command of a `bash` call runs in a container (see sandbox.mjs). The options after it
+// are `--unpaired` and `--profile-version <n>` (see `runOptions` in shared.mjs).
 import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -27,10 +27,12 @@ import {
   isSummaryRequest,
   replySources,
   repositoryChanges,
+  runOptions,
   writeRepo,
 } from "./shared.mjs";
 
-const [scenarioPath, side, work, replyMode, pairing] = process.argv.slice(2);
+const [scenarioPath, side, work, replyMode, ...options] = process.argv.slice(2);
+const { paired, profile } = runOptions(replyMode, options);
 const scenario = (await import(pathToFileURL(scenarioPath).href)).default;
 const PROVIDER = "scripted";
 
@@ -56,7 +58,7 @@ const { replies, summary } = replySources({
   side,
   work,
   mode: replyMode,
-  pairing,
+  paired,
 });
 const server = await startScriptedServer({
   windows: Object.fromEntries(
@@ -118,6 +120,7 @@ const cwa =
         stateDir: join(work, "cwa-state"),
         models: scenario.models,
         scope: { tenant: "context-lens", session: scenario.id },
+        profile,
       })
     : null;
 
@@ -228,6 +231,7 @@ writeFileSync(
   join(work, `${side}.capture.json`),
   JSON.stringify({
     side,
+    ...(cwa ? { profile: { id: profile.id, version: profile.version } } : {}),
     runtime: installedPackage("@earendil-works/pi-coding-agent"),
     settings,
     calls: server.calls,

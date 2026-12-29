@@ -295,7 +295,11 @@ describe("trial report", () => {
         main(3, 2, "model", { upstream: upstream("tool_use"), reply: bash("make") }),
         main(4, 3, "model", { upstream: { limited: true }, reply: { text: "Stopped." } }),
       ],
-      { steps: [{ firstCall: 1 }, { firstCall: 3 }, { firstCall: 5 }] },
+      {
+        steps: [{ firstCall: 1 }, { firstCall: 3 }, { firstCall: 5 }],
+        // One command after request 1, two after request 3.
+        commands: [{ afterCall: 1 }, { afterCall: 3 }, { afterCall: 3 }],
+      },
     );
     // The same replies from the ledger: the rows hold no answer of the endpoint.
     const pi = capture(
@@ -310,12 +314,13 @@ describe("trial report", () => {
     const ledger = [{ reply: {} }, { reply: {} }, { reply: {} }, { reply: {} }];
     const report = trialReport({ scenario, settings, cwa, pi, ledger, finishedAt: "now" });
     const prompts = [
-      { prompt: 1, mainCalls: 2, lastCall: 2, ended: "text" },
-      { prompt: 2, mainCalls: 2, lastCall: 4, ended: "limit" },
-      { prompt: 3, mainCalls: 0, lastCall: null, ended: "no request" },
+      { prompt: 1, mainCalls: 2, lastCall: 2, ended: "text", commands: 1 },
+      { prompt: 2, mainCalls: 2, lastCall: 4, ended: "limit", commands: 2 },
+      { prompt: 3, mainCalls: 0, lastCall: null, ended: "no request", commands: 0 },
     ];
     expect(report.runs.cwa.prompts).toEqual(prompts);
-    expect(report.runs.pi.prompts).toEqual(prompts);
+    // This run's capture lists no command.
+    expect(report.runs.pi.prompts).toEqual(prompts.map((prompt) => ({ ...prompt, commands: 0 })));
     expect(report.findings).toContain(
       "The run with the extension: prompt 2 of 3 did not end with a text answer; the request limit ended it.",
     );
@@ -494,8 +499,8 @@ describe("trial report", () => {
     const ledger = [{ reply: {} }, { reply: {} }, { refused: true }];
     const report = trialReport({ scenario, settings, cwa, pi, ledger, finishedAt: "now" });
     expect(report.runs.pi.prompts).toEqual([
-      { prompt: 1, mainCalls: 2, lastCall: 2, ended: "text" },
-      { prompt: 2, mainCalls: 0, lastCall: 4, ended: "window" },
+      { prompt: 1, mainCalls: 2, lastCall: 2, ended: "text", commands: 0 },
+      { prompt: 2, mainCalls: 0, lastCall: 4, ended: "window", commands: 0 },
     ]);
     expect(report.runs.cwa.prompts[1].ended).toBe("no request");
     expect(report.totals.overWindow).toBe(1);
@@ -519,7 +524,30 @@ describe("trial report", () => {
     const report = trialReport({ scenario, settings, cwa, pi, ledger, finishedAt: "now" });
     expect(report.pairing).toEqual({ withExtension: 2, alone: 2, equal: true });
     expect(report.runs.pi.prompts).toEqual([
-      { prompt: 1, mainCalls: 2, lastCall: 3, ended: "text" },
+      { prompt: 1, mainCalls: 2, lastCall: 3, ended: "text", commands: 0 },
     ]);
+  });
+
+  it("names the profile the extension used, and says so when it is not version 1", () => {
+    const calls = [main(1, 0, "model", { upstream: upstream("end_turn") })];
+    const ledger = [{ reply: {} }];
+    const pi = capture([main(1, 0, "ledger")]);
+    const report = (profile: object) =>
+      trialReport({
+        scenario,
+        settings,
+        cwa: capture(calls, { profile }),
+        pi,
+        ledger,
+        finishedAt: "now",
+      });
+    const one = report({ id: "pi-system-first", version: 1 });
+    expect(one.profile).toEqual({ id: "pi-system-first", version: 1 });
+    expect(one.findings.join(" ")).not.toMatch(/profile/);
+    const two = report({ id: "pi-system-first", version: 2 });
+    expect(two.profile).toEqual({ id: "pi-system-first", version: 2 });
+    expect(two.findings[0]).toBe(
+      "The extension used version 2 of the profile pi-system-first. Recordings use version 1.",
+    );
   });
 });

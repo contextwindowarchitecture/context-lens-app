@@ -50,4 +50,33 @@ export const PROFILE = {
   evaluation: { status: "unevaluated", suite: null, date: null, result: null, artifact: null },
 };
 
+/**
+ * Version 2 is for a trial only, and no recording uses it. The query comes before the tool
+ * results, so a request ends with the newest result.
+ */
+const PROFILE_2 = {
+  ...PROFILE,
+  version: 2,
+  placement: [
+    { slot: "governance.instructions", wrap: "system" },
+    { slot: "governance.capabilities", wrap: "tools" },
+    { slot: "interaction.history", wrap: "xml:history" },
+    { slot: "interaction.query", wrap: "xml:query" },
+    { slot: "evidence.tool_results", wrap: "xml:observation" },
+  ],
+};
+
+const PROFILES = new Map([PROFILE, PROFILE_2].map((profile) => [String(profile.version), profile]));
+
+/** The profile with this version, given as a number or as an option's text. */
+export function profileOf(version) {
+  const profile = PROFILES.get(String(version));
+  if (!profile) {
+    throw new Error(
+      `Unknown profile version ${version}. The versions are ${[...PROFILES.keys()].join(" and ")}.`,
+    );
+  }
+  return profile;
+}
+
 export const ALLOW_LIST_VERSION = "v1";

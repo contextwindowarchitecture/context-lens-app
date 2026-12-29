@@ -11,7 +11,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const { createReplySource } = await import(
   pathToFileURL(join(root, "recorder/src/ledger.mjs")).href
 );
-const { replySources } = await import(
+const { runOptions } = await import(
   pathToFileURL(join(root, "recorder/src/runners/shared.mjs")).href
 );
 
@@ -336,16 +336,44 @@ describe("reply ledger", () => {
   });
 });
 
-describe("where a runner's replies come from", () => {
-  const scenario = { id: "plain", calls: [{ reply: reply("one") }], compactionSummary: "s" };
-
-  it("refuses an unpaired run with the scripted model", () => {
-    const options = { scenario, side: "pi", work: folder, pairing: "--unpaired" };
-    expect(() => replySources(options)).toThrow(/Only a run with --model can be unpaired/);
+describe("a runner's options", () => {
+  it("pairs the runs and uses version 1 of the profile when no option is given", () => {
+    for (const mode of [undefined, "--model"]) {
+      const { paired, profile } = runOptions(mode, []);
+      expect(paired).toBe(true);
+      expect(profile.version).toBe(1);
+    }
   });
 
-  it("refuses an option it does not know", () => {
-    const options = { scenario, side: "cwa", work: folder, mode: "--model", pairing: "--unpared" };
-    expect(() => replySources(options)).toThrow(/Unknown option --unpared/);
+  it("reads both options of a run with a model, in either order", () => {
+    for (const options of [
+      ["--unpaired", "--profile-version", "2"],
+      ["--profile-version", "2", "--unpaired"],
+    ]) {
+      const { paired, profile } = runOptions("--model", options);
+      expect(paired).toBe(false);
+      expect(profile.version).toBe(2);
+    }
+  });
+
+  it("refuses an unpaired run with the scripted model", () => {
+    expect(() => runOptions(undefined, ["--unpaired"])).toThrow(
+      /Only a run with --model can be unpaired/,
+    );
+  });
+
+  it("refuses another profile version with the scripted model", () => {
+    expect(() => runOptions(undefined, ["--profile-version", "2"])).toThrow(
+      /Only a run with --model can use another profile version/,
+    );
+    expect(runOptions(undefined, ["--profile-version", "1"]).profile.version).toBe(1);
+  });
+
+  it("refuses an option or a profile version it does not know", () => {
+    expect(() => runOptions("--model", ["--unpared"])).toThrow(/Unknown option --unpared/);
+    expect(() => runOptions("--model", ["--profile-version", "3"])).toThrow(
+      /Unknown profile version 3\. The versions are 1 and 2\./,
+    );
+    expect(() => runOptions("--model", ["--profile-version"])).toThrow(/Unknown profile version/);
   });
 });

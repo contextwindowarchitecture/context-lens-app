@@ -13,9 +13,12 @@ import {
 
 /**
  * `limits` is the model's `{ contextWindow, maxTokens }`. The input budget is what is left of the
- * window after the output reservation.
+ * window after the output reservation. `profile` is version 1 unless a trial names another.
  */
-export function freezeSnapshot(body, { limits, scope, assemblyTime, firstSeen }) {
+export function freezeSnapshot(
+  body,
+  { limits, scope, assemblyTime, firstSeen, profile = PROFILE },
+) {
   const { batches, toolIds } = itemsFromRequest(body, firstSeen);
   return {
     assembly_time: assemblyTime,
@@ -25,7 +28,7 @@ export function freezeSnapshot(body, { limits, scope, assemblyTime, firstSeen })
       reserved_output: limits.maxTokens,
       margin_percent: MARGIN_PERCENT,
     },
-    profile: PROFILE,
+    profile,
     route_policy: ROUTE_POLICY,
     tokenizer: TOKENIZER,
     renderer: RENDERER,

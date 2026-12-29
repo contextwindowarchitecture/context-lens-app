@@ -78,9 +78,10 @@ const ENDINGS = {
  * `steps` are the capture's prompts; when one has no `firstCall` number the list is empty,
  * because its requests cannot be told from the next prompt's. `facts(request)` returns the
  * request that holds the endpoint's answer: the request itself, or the other run's for a reply
- * from the ledger.
+ * from the ledger. `commands` are the capture's commands; each prompt gets the number that ran
+ * after one of its requests.
  */
-function promptEndings(steps, requests, facts) {
+function promptEndings(steps, requests, facts, commands) {
   const starts = steps.map((step) => step.firstCall);
   if (!starts.every(Number.isInteger)) return [];
   return starts.map((first, index) => {
@@ -113,7 +114,16 @@ function promptEndings(steps, requests, facts) {
                   : last.textLength > 0
                     ? "text"
                     : "no answer";
-    return { prompt: index + 1, mainCalls: main.length, lastCall: last?.call ?? null, ended };
+    const ran = commands.filter(
+      (command) => command.afterCall >= first && command.afterCall < next,
+    ).length;
+    return {
+      prompt: index + 1,
+      mainCalls: main.length,
+      lastCall: last?.call ?? null,
+      ended,
+      commands: ran,
+    };
   });
 }
 
@@ -183,7 +193,12 @@ export function trialReport({
     ["pi", pi],
   ]) {
     if (runs[side]) {
-      runs[side].prompts = promptEndings(capture.steps ?? [], runs[side].requests, facts);
+      runs[side].prompts = promptEndings(
+        capture.steps ?? [],
+        runs[side].requests,
+        facts,
+        runs[side].commands,
+      );
     }
   }
   const every = [...(runs.cwa?.requests ?? []), ...(runs.pi?.requests ?? [])];
@@ -245,7 +260,15 @@ export function trialReport({
     equal: ledger !== null && piMainCalls !== null && ledger.length === piMainCalls,
   };
 
+  // The profile the extension placed its parts by. Recordings use version 1.
+  const profile = cwa?.profile ?? null;
+
   const findings = [];
+  if (profile && profile.version !== 1) {
+    findings.push(
+      `The extension used version ${profile.version} of the profile ${profile.id}. Recordings use version 1.`,
+    );
+  }
   for (const [side, name] of [
     ["cwa", "The run with the extension"],
     ["pi", "The run without the extension"],
@@ -387,6 +410,7 @@ export function trialReport({
     maxTokens: settings.maxTokens ?? null,
     sandbox,
     paired,
+    profile,
     runs,
     fork,
     pairing,

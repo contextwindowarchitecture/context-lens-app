@@ -1,9 +1,40 @@
 // Helpers shared by the two Pi runners.
 import { chmodSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { PROFILE, profileOf } from "../cwa/registry.mjs";
 import { createReplySource } from "../ledger.mjs";
 import { createForwarder, forwarderFromEnv } from "../model-forwarder.mjs";
 import { assertNothingPrivate } from "../private.mjs";
+
+/**
+ * Reads the options a runner is given after its reply mode. Each is for a trial only, so each
+ * needs `mode` `--model`.
+ *
+ * - `--unpaired`: the run without the extension asks the endpoint on every main call.
+ * - `--profile-version <n>`: the run with the extension places its parts by that version of the
+ *   profile (see cwa/registry.mjs).
+ *
+ * Returns `{ paired, profile }`.
+ */
+export function runOptions(mode, options) {
+  let paired = true;
+  let profile = PROFILE;
+  for (let at = 0; at < options.length; at += 1) {
+    if (options[at] === "--unpaired") paired = false;
+    else if (options[at] === "--profile-version") {
+      at += 1;
+      profile = profileOf(options[at]);
+    } else throw new Error(`Unknown option ${options[at]}.`);
+  }
+  if (mode !== "--model") {
+    // A recording's turns pair by call number, and its snapshots are the published ones.
+    if (!paired) throw new Error("Only a run with --model can be unpaired.");
+    if (profile !== PROFILE) {
+      throw new Error("Only a run with --model can use another profile version.");
+    }
+  }
+  return { paired, profile };
+}
 
 /**
  * Where a run's replies come from.
@@ -15,16 +46,12 @@ import { assertNothingPrivate } from "../private.mjs";
  * name or a secret from the environment is not sent. Otherwise the scenario's scripted replies
  * are used.
  *
- * `pairing` `--unpaired` is for a trial only: the run without the extension then asks the endpoint
- * on every main call and reads no ledger.
+ * With `paired` false (see `runOptions`) the run without the extension asks the endpoint on every
+ * main call and reads no ledger.
  */
-export function replySources({ scenario, side, work, mode, pairing }) {
+export function replySources({ scenario, side, work, mode, paired = true }) {
   const path = join(work, "replies.json");
-  const paired = pairing !== "--unpaired";
-  if (pairing !== undefined && paired) throw new Error(`Unknown option ${pairing}.`);
   if (mode !== "--model") {
-    // A recording's turns pair by call number, so its runs get the same replies.
-    if (!paired) throw new Error("Only a run with --model can be unpaired.");
     return {
       replies: createReplySource({ scenario, side, path }),
       summary: () => ({ text: scenario.compactionSummary }),

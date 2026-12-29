@@ -13,13 +13,14 @@ const now = () => new Date().toISOString();
 
 /**
  * `stateDir` holds the stored snapshots and a journal. `models` maps a model id to
- * `{ contextWindow, maxTokens }`. `scope` is the snapshot's scope.
+ * `{ contextWindow, maxTokens }`. `scope` is the snapshot's scope. `profile` is the placement
+ * profile of every snapshot frozen here; left out, it is version 1.
  *
  * The journal survives the process. A call whose entry is still `pending` when a new process
  * starts was interrupted after its snapshot was stored: the next call assembles that stored
  * snapshot again and freezes nothing new.
  */
-export function createCwaExtension({ stateDir, models, scope, onStored }) {
+export function createCwaExtension({ stateDir, models, scope, onStored, profile }) {
   mkdirSync(stateDir, { recursive: true });
   const journalPath = join(stateDir, "journal.json");
   const journal = existsSync(journalPath)
@@ -56,7 +57,7 @@ export function createCwaExtension({ stateDir, models, scope, onStored }) {
           journal.firstSeen[key] ??= assemblyTime;
           return journal.firstSeen[key];
         };
-        snapshot = freezeSnapshot(body, { limits, scope, assemblyTime, firstSeen });
+        snapshot = freezeSnapshot(body, { limits, scope, assemblyTime, firstSeen, profile });
         const call = journal.calls.length + 1;
         entry = {
           call,

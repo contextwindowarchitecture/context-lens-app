@@ -528,7 +528,7 @@ describe("trial report", () => {
     ]);
   });
 
-  it("names the profile the extension used, and says so when it is not version 1", () => {
+  it("names the profile the extension used, and says so when it is not the recordings' version", () => {
     const calls = [main(1, 0, "model", { upstream: upstream("end_turn") })];
     const ledger = [{ reply: {} }];
     const pi = capture([main(1, 0, "ledger")]);
@@ -541,13 +541,13 @@ describe("trial report", () => {
         ledger,
         finishedAt: "now",
       });
-    const one = report({ id: "pi-system-first", version: 1 });
-    expect(one.profile).toEqual({ id: "pi-system-first", version: 1 });
-    expect(one.findings.join(" ")).not.toMatch(/profile/);
     const two = report({ id: "pi-system-first", version: 2 });
     expect(two.profile).toEqual({ id: "pi-system-first", version: 2 });
-    expect(two.findings[0]).toBe(
-      "The extension used version 2 of the profile pi-system-first. Recordings use version 1.",
+    expect(two.findings.join(" ")).not.toMatch(/profile/);
+    const one = report({ id: "pi-system-first", version: 1 });
+    expect(one.profile).toEqual({ id: "pi-system-first", version: 1 });
+    expect(one.findings[0]).toBe(
+      "The extension used version 1 of the profile pi-system-first. Recordings use version 2.",
     );
   });
 });

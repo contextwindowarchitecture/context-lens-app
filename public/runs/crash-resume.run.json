@@ -27,7 +27,7 @@
   "summary": "Stop the process after a snapshot is stored. On restart the stored snapshot is assembled again. Pi Durable also sent the same request as before.",
   "payoff": "Same snapshot. Same bytes.",
   "estimatedSeconds": 45,
-  "recordedAt": "2026-12-27T21:43:50Z",
+  "recordedAt": "2026-12-29T02:14:42Z",
   "staged": true
  },
  "assemblers": [
@@ -250,7 +250,7 @@
    "cwa": {
     "outcome": "assembled",
     "snapshot": {
-     "assembly_time": "2026-12-27T21:43:53.007Z",
+     "assembly_time": "2026-12-29T02:14:42.869Z",
      "scope": {
       "tenant": "context-lens",
       "session": "crash-resume"
@@ -263,7 +263,7 @@
      "profile": {
       "spec": "cwa/draft",
       "id": "pi-system-first",
-      "version": 1,
+      "version": 2,
       "route": "coding-agent",
       "model_family": null,
       "route_policy_version": "context-lens-pi/v1",
@@ -281,12 +281,12 @@
         "wrap": "xml:history"
        },
        {
-        "slot": "evidence.tool_results",
-        "wrap": "xml:observation"
-       },
-       {
         "slot": "interaction.query",
         "wrap": "xml:query"
+       },
+       {
+        "slot": "evidence.tool_results",
+        "wrap": "xml:observation"
        }
       ],
       "evaluation": {
@@ -350,7 +350,7 @@
          "source_version": "sha256:072d8d1e8a684c1e4e71787a8c14fd7399430fe17bb4921dd3c70cc067e229c7",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "You are a coding agent. Use the tools to inspect the project.",
          "injection_risk": "none"
         },
@@ -361,7 +361,7 @@
          "source_version": "sha256:31552cc2787f8d704a97977da841b0ce4b52a663010a481ef76675e7056497f5",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "<cwd>\n/tmp/context-lens-recorder/work/crash-resume/repo\n</cwd>",
          "injection_risk": "none"
         }
@@ -381,7 +381,7 @@
          "source_version": "sha256:ad070920fec8b0432e3501bf60908ae1b888bf5dc3e3c94882c49fb7ed90af21",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "{\"name\":\"read\",\"description\":\"Read the contents of a file. Supports text files and images (jpg, png, gif, webp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to read (relative or absolute)\"},\"offset\":{\"type\":\"number\",\"description\":\"Line number to start reading from (1-indexed)\"},\"limit\":{\"type\":\"number\",\"description\":\"Maximum number of lines to read\"}},\"required\":[\"path\"]}}",
          "injection_risk": "none"
         },
@@ -392,7 +392,7 @@
          "source_version": "sha256:13efa96f3a19ab496612355a4fcbc326a4028e05b4f05e507ab5b8592d2d1648",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "{\"name\":\"write\",\"description\":\"Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to write (relative or absolute)\"},\"content\":{\"type\":\"string\",\"description\":\"Content to write to the file\"}},\"required\":[\"path\",\"content\"]}}",
          "injection_risk": "none"
         },
@@ -403,7 +403,7 @@
          "source_version": "sha256:60ccdc4aa428ad43eed0603b4147de2ef3336d70ac377963ff3397e7fc1709f9",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "{\"name\":\"edit\",\"description\":\"Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file. If two changes affect the same block or nearby lines, merge them into one edit instead of emitting overlapping edits. Do not include large unchanged regions just to connect distant changes.\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to edit (relative or absolute)\"},\"edits\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"oldText\":{\"type\":\"string\",\"description\":\"Exact text for one targeted replacement. It must be unique in the original file and must not overlap with any other edits[].oldText in the same call.\"},\"newText\":{\"type\":\"string\",\"description\":\"Replacement text for this targeted edit.\"}},\"required\":[\"oldText\",\"newText\"]},\"description\":\"One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits. If two changes touch the same block or nearby lines, merge them into one edit instead.\"}},\"required\":[\"path\",\"edits\"]}}",
          "injection_risk": "none"
         },
@@ -414,7 +414,7 @@
          "source_version": "sha256:5c5f56dec6d65c4fbdbd23450410281ac9547974e2f881485ff6a5242d017566",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "{\"name\":\"bash\",\"description\":\"Execute a bash command in the current working directory. Returns combined stdout and stderr. The output you see is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"command\":{\"type\":\"string\",\"description\":\"Bash command to execute\"},\"timeout\":{\"type\":\"number\",\"description\":\"Timeout in seconds (optional, no default timeout)\"}},\"required\":[\"command\"]}}",
          "injection_risk": "none"
         }
@@ -434,7 +434,7 @@
          "source_version": "1",
          "authority": "user",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "One parser test fails. Find out why.",
          "lineage": "verbatim",
          "injection_risk": "untrusted_content"
@@ -464,10 +464,10 @@
      }
     },
     "trace": {
-     "trace_id": "2ca9b99a-97ea-4286-9c27-ca163cf9bde2",
+     "trace_id": "edca196a-ef83-4663-99a7-b96d26839a44",
      "profile": {
       "id": "pi-system-first",
-      "version": 1
+      "version": 2
      },
      "budget": {
       "input": 15360,
@@ -538,11 +538,11 @@
      },
      "context": {
       "spec": "cwa/draft",
-      "assembly_time": "2026-12-27T21:43:53.007Z",
+      "assembly_time": "2026-12-29T02:14:42.869Z",
       "route_policy_version": "context-lens-pi/v1",
       "tokenizer": "estimate-utf8/v1",
       "renderer": "cwa-messages/v1",
-      "snapshot_digest": "529a7f10fd46fa1b368b15521efe77f47d26d0f6a3aa2c31cf274dadafc957d3"
+      "snapshot_digest": "594eb5882b02fde6ab673c234bf55c5d8920fed845c31dc9e1b249857b102e47"
      },
      "defaults_filled": [
       {
@@ -695,7 +695,7 @@
       "hash": "69f1ef8cf152103c1d3425e8d221203afad5f891f4b83dfeb239d68eef536585",
       "inputTokens": 735,
       "refusedReason": null,
-      "snapshotDigest": "529a7f10fd46fa1b368b15521efe77f47d26d0f6a3aa2c31cf274dadafc957d3",
+      "snapshotDigest": "594eb5882b02fde6ab673c234bf55c5d8920fed845c31dc9e1b249857b102e47",
       "traceEqualsReference": true
      },
      "typescript": {
@@ -703,7 +703,7 @@
       "hash": "69f1ef8cf152103c1d3425e8d221203afad5f891f4b83dfeb239d68eef536585",
       "inputTokens": 735,
       "refusedReason": null,
-      "snapshotDigest": "529a7f10fd46fa1b368b15521efe77f47d26d0f6a3aa2c31cf274dadafc957d3",
+      "snapshotDigest": "594eb5882b02fde6ab673c234bf55c5d8920fed845c31dc9e1b249857b102e47",
       "traceEqualsReference": true
      },
      "rust": {
@@ -711,7 +711,7 @@
       "hash": "69f1ef8cf152103c1d3425e8d221203afad5f891f4b83dfeb239d68eef536585",
       "inputTokens": 735,
       "refusedReason": null,
-      "snapshotDigest": "529a7f10fd46fa1b368b15521efe77f47d26d0f6a3aa2c31cf274dadafc957d3",
+      "snapshotDigest": "594eb5882b02fde6ab673c234bf55c5d8920fed845c31dc9e1b249857b102e47",
       "traceEqualsReference": true
      },
      "go": {
@@ -719,7 +719,7 @@
       "hash": "69f1ef8cf152103c1d3425e8d221203afad5f891f4b83dfeb239d68eef536585",
       "inputTokens": 735,
       "refusedReason": null,
-      "snapshotDigest": "529a7f10fd46fa1b368b15521efe77f47d26d0f6a3aa2c31cf274dadafc957d3",
+      "snapshotDigest": "594eb5882b02fde6ab673c234bf55c5d8920fed845c31dc9e1b249857b102e47",
       "traceEqualsReference": true
      }
     },
@@ -1066,7 +1066,7 @@
    "cwa": {
     "outcome": "assembled",
     "snapshot": {
-     "assembly_time": "2026-12-27T21:43:53.110Z",
+     "assembly_time": "2026-12-29T02:14:42.961Z",
      "scope": {
       "tenant": "context-lens",
       "session": "crash-resume"
@@ -1079,7 +1079,7 @@
      "profile": {
       "spec": "cwa/draft",
       "id": "pi-system-first",
-      "version": 1,
+      "version": 2,
       "route": "coding-agent",
       "model_family": null,
       "route_policy_version": "context-lens-pi/v1",
@@ -1097,12 +1097,12 @@
         "wrap": "xml:history"
        },
        {
-        "slot": "evidence.tool_results",
-        "wrap": "xml:observation"
-       },
-       {
         "slot": "interaction.query",
         "wrap": "xml:query"
+       },
+       {
+        "slot": "evidence.tool_results",
+        "wrap": "xml:observation"
        }
       ],
       "evaluation": {
@@ -1166,7 +1166,7 @@
          "source_version": "sha256:072d8d1e8a684c1e4e71787a8c14fd7399430fe17bb4921dd3c70cc067e229c7",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "You are a coding agent. Use the tools to inspect the project.",
          "injection_risk": "none"
         },
@@ -1177,7 +1177,7 @@
          "source_version": "sha256:31552cc2787f8d704a97977da841b0ce4b52a663010a481ef76675e7056497f5",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "<cwd>\n/tmp/context-lens-recorder/work/crash-resume/repo\n</cwd>",
          "injection_risk": "none"
         }
@@ -1197,7 +1197,7 @@
          "source_version": "sha256:ad070920fec8b0432e3501bf60908ae1b888bf5dc3e3c94882c49fb7ed90af21",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "{\"name\":\"read\",\"description\":\"Read the contents of a file. Supports text files and images (jpg, png, gif, webp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to read (relative or absolute)\"},\"offset\":{\"type\":\"number\",\"description\":\"Line number to start reading from (1-indexed)\"},\"limit\":{\"type\":\"number\",\"description\":\"Maximum number of lines to read\"}},\"required\":[\"path\"]}}",
          "injection_risk": "none"
         },
@@ -1208,7 +1208,7 @@
          "source_version": "sha256:13efa96f3a19ab496612355a4fcbc326a4028e05b4f05e507ab5b8592d2d1648",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "{\"name\":\"write\",\"description\":\"Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to write (relative or absolute)\"},\"content\":{\"type\":\"string\",\"description\":\"Content to write to the file\"}},\"required\":[\"path\",\"content\"]}}",
          "injection_risk": "none"
         },
@@ -1219,7 +1219,7 @@
          "source_version": "sha256:60ccdc4aa428ad43eed0603b4147de2ef3336d70ac377963ff3397e7fc1709f9",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "{\"name\":\"edit\",\"description\":\"Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file. If two changes affect the same block or nearby lines, merge them into one edit instead of emitting overlapping edits. Do not include large unchanged regions just to connect distant changes.\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to edit (relative or absolute)\"},\"edits\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"oldText\":{\"type\":\"string\",\"description\":\"Exact text for one targeted replacement. It must be unique in the original file and must not overlap with any other edits[].oldText in the same call.\"},\"newText\":{\"type\":\"string\",\"description\":\"Replacement text for this targeted edit.\"}},\"required\":[\"oldText\",\"newText\"]},\"description\":\"One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits. If two changes touch the same block or nearby lines, merge them into one edit instead.\"}},\"required\":[\"path\",\"edits\"]}}",
          "injection_risk": "none"
         },
@@ -1230,7 +1230,7 @@
          "source_version": "sha256:5c5f56dec6d65c4fbdbd23450410281ac9547974e2f881485ff6a5242d017566",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "{\"name\":\"bash\",\"description\":\"Execute a bash command in the current working directory. Returns combined stdout and stderr. The output you see is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"command\":{\"type\":\"string\",\"description\":\"Bash command to execute\"},\"timeout\":{\"type\":\"number\",\"description\":\"Timeout in seconds (optional, no default timeout)\"}},\"required\":[\"command\"]}}",
          "injection_risk": "none"
         }
@@ -1250,7 +1250,7 @@
          "source_version": "1",
          "authority": "user",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "One parser test fails. Find out why.",
          "lineage": "verbatim",
          "injection_risk": "untrusted_content"
@@ -1262,7 +1262,7 @@
          "source_version": "1",
          "authority": "untrusted",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.110Z",
+         "freshness": "2026-12-29T02:14:42.961Z",
          "body": "I will run the tests.\nCalling bash({\"command\":\"python3 -m unittest\"}).",
          "lineage": "generated",
          "injection_risk": "untrusted_content"
@@ -1283,7 +1283,7 @@
          "source_version": "sha256:6517344c914b3bb1609a21e6011b27b5243530b5de00bf23307de13b48c7eb00",
          "authority": "observation",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.110Z",
+         "freshness": "2026-12-29T02:14:42.961Z",
          "body": ".F\n======================================================================\nFAIL: test_spaces (tests.test_parser.ParserTest.test_spaces)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/context-lens-recorder/work/crash-resume/repo/tests/test_parser.py\", line 11, in test_spaces\n    self.assertEqual(parse(\" a = 1 \"), {\"a\": \"1\"})\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {' a ': ' 1 '} != {'a': '1'}\n- {' a ': ' 1 '}\n?   - -    - -\n\n+ {'a': '1'}\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nFAILED (failures=1)\n\n<harness>\n[error] Command exited with code 1\n</harness>",
          "lineage": "verbatim",
          "injection_risk": "untrusted_content"
@@ -1305,10 +1305,10 @@
      }
     },
     "trace": {
-     "trace_id": "fcb4d67e-379c-4d73-823f-c4d131eb8606",
+     "trace_id": "a5041776-516c-47f4-93a9-3fbe8543dda3",
      "profile": {
       "id": "pi-system-first",
-      "version": 1
+      "version": 2
      },
      "budget": {
       "input": 15360,
@@ -1317,7 +1317,7 @@
      },
      "result": {
       "input_tokens": 962,
-      "hash": "1c864d5bc23accf22f4d513b3c64d3ec3db9d923e79bb2b08d93f2e282919a4c"
+      "hash": "c527356af2e934b70f3c6228f13d20ba66974490ee5864b340d4b9a0f98d2081"
      },
      "included": [
       {
@@ -1370,17 +1370,17 @@
        "eligibility": "route-policy"
       },
       {
-       "slot": "evidence.tool_results",
-       "item_id": "obs:toolu_0001",
-       "tokens": 183,
-       "source_version": "sha256:6517344c914b3bb1609a21e6011b27b5243530b5de00bf23307de13b48c7eb00",
-       "eligibility": "route-policy"
-      },
-      {
        "slot": "interaction.query",
        "item_id": "turn:001",
        "tokens": 9,
        "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
+       "slot": "evidence.tool_results",
+       "item_id": "obs:toolu_0001",
+       "tokens": 183,
+       "source_version": "sha256:6517344c914b3bb1609a21e6011b27b5243530b5de00bf23307de13b48c7eb00",
        "eligibility": "route-policy"
       }
      ],
@@ -1393,11 +1393,11 @@
      },
      "context": {
       "spec": "cwa/draft",
-      "assembly_time": "2026-12-27T21:43:53.110Z",
+      "assembly_time": "2026-12-29T02:14:42.961Z",
       "route_policy_version": "context-lens-pi/v1",
       "tokenizer": "estimate-utf8/v1",
       "renderer": "cwa-messages/v1",
-      "snapshot_digest": "969ef6b95ca7fa8974127649ea332a87c7a81fc8a37fd8b471300537c39acda3"
+      "snapshot_digest": "cc58dfae5f5d4bd1f5bca17fafdd33ea1ca22fe39d63b7f708a2a9f2e24ac4ae"
      },
      "defaults_filled": [
       {
@@ -1573,40 +1573,40 @@
     "payload": {
      "encoding": "utf-8",
      "bytes": 4345,
-     "sha256": "1c864d5bc23accf22f4d513b3c64d3ec3db9d923e79bb2b08d93f2e282919a4c",
-     "text": "{\"messages\":[{\"content\":\"<history id=\\\"turn:002\\\" speaker=\\\"assistant\\\">\\nI will run the tests.\\nCalling bash({\\\"command\\\":\\\"python3 -m unittest\\\"}).\\n</history>\\n<observation id=\\\"obs:toolu_0001\\\">\\n.F\\n======================================================================\\nFAIL: test_spaces (tests.test_parser.ParserTest.test_spaces)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/private/tmp/context-lens-recorder/work/crash-resume/repo/tests/test_parser.py\\\", line 11, in test_spaces\\n    self.assertEqual(parse(\\\" a = 1 \\\"), {\\\"a\\\": \\\"1\\\"})\\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\nAssertionError: {' a ': ' 1 '} != {'a': '1'}\\n- {' a ': ' 1 '}\\n?   - -    - -\\n\\n+ {'a': '1'}\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nFAILED (failures=1)\\n\\n&lt;harness&gt;\\n[error] Command exited with code 1\\n&lt;/harness&gt;\\n</observation>\\n<query id=\\\"turn:001\\\">\\nOne parser test fails. Find out why.\\n</query>\\n\",\"role\":\"user\"}],\"system\":[{\"id\":\"policy:01-preamble\",\"text\":\"You are a coding agent. Use the tools to inspect the project.\"},{\"id\":\"policy:02-cwd\",\"text\":\"<cwd>\\n/tmp/context-lens-recorder/work/crash-resume/repo\\n</cwd>\"}],\"tools\":[{\"id\":\"tool:bash\",\"text\":\"{\\\"name\\\":\\\"bash\\\",\\\"description\\\":\\\"Execute a bash command in the current working directory. Returns combined stdout and stderr. The output you see is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"command\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Bash command to execute\\\"},\\\"timeout\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Timeout in seconds (optional, no default timeout)\\\"}},\\\"required\\\":[\\\"command\\\"]}}\"},{\"id\":\"tool:edit\",\"text\":\"{\\\"name\\\":\\\"edit\\\",\\\"description\\\":\\\"Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file. If two changes affect the same block or nearby lines, merge them into one edit instead of emitting overlapping edits. Do not include large unchanged regions just to connect distant changes.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to edit (relative or absolute)\\\"},\\\"edits\\\":{\\\"type\\\":\\\"array\\\",\\\"items\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"oldText\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Exact text for one targeted replacement. It must be unique in the original file and must not overlap with any other edits[].oldText in the same call.\\\"},\\\"newText\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Replacement text for this targeted edit.\\\"}},\\\"required\\\":[\\\"oldText\\\",\\\"newText\\\"]},\\\"description\\\":\\\"One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits. If two changes touch the same block or nearby lines, merge them into one edit instead.\\\"}},\\\"required\\\":[\\\"path\\\",\\\"edits\\\"]}}\"},{\"id\":\"tool:read\",\"text\":\"{\\\"name\\\":\\\"read\\\",\\\"description\\\":\\\"Read the contents of a file. Supports text files and images (jpg, png, gif, webp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to read (relative or absolute)\\\"},\\\"offset\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Line number to start reading from (1-indexed)\\\"},\\\"limit\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Maximum number of lines to read\\\"}},\\\"required\\\":[\\\"path\\\"]}}\"},{\"id\":\"tool:write\",\"text\":\"{\\\"name\\\":\\\"write\\\",\\\"description\\\":\\\"Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to write (relative or absolute)\\\"},\\\"content\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Content to write to the file\\\"}},\\\"required\\\":[\\\"path\\\",\\\"content\\\"]}}\"}]}"
+     "sha256": "c527356af2e934b70f3c6228f13d20ba66974490ee5864b340d4b9a0f98d2081",
+     "text": "{\"messages\":[{\"content\":\"<history id=\\\"turn:002\\\" speaker=\\\"assistant\\\">\\nI will run the tests.\\nCalling bash({\\\"command\\\":\\\"python3 -m unittest\\\"}).\\n</history>\\n<query id=\\\"turn:001\\\">\\nOne parser test fails. Find out why.\\n</query>\\n<observation id=\\\"obs:toolu_0001\\\">\\n.F\\n======================================================================\\nFAIL: test_spaces (tests.test_parser.ParserTest.test_spaces)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/private/tmp/context-lens-recorder/work/crash-resume/repo/tests/test_parser.py\\\", line 11, in test_spaces\\n    self.assertEqual(parse(\\\" a = 1 \\\"), {\\\"a\\\": \\\"1\\\"})\\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\nAssertionError: {' a ': ' 1 '} != {'a': '1'}\\n- {' a ': ' 1 '}\\n?   - -    - -\\n\\n+ {'a': '1'}\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nFAILED (failures=1)\\n\\n&lt;harness&gt;\\n[error] Command exited with code 1\\n&lt;/harness&gt;\\n</observation>\\n\",\"role\":\"user\"}],\"system\":[{\"id\":\"policy:01-preamble\",\"text\":\"You are a coding agent. Use the tools to inspect the project.\"},{\"id\":\"policy:02-cwd\",\"text\":\"<cwd>\\n/tmp/context-lens-recorder/work/crash-resume/repo\\n</cwd>\"}],\"tools\":[{\"id\":\"tool:bash\",\"text\":\"{\\\"name\\\":\\\"bash\\\",\\\"description\\\":\\\"Execute a bash command in the current working directory. Returns combined stdout and stderr. The output you see is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"command\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Bash command to execute\\\"},\\\"timeout\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Timeout in seconds (optional, no default timeout)\\\"}},\\\"required\\\":[\\\"command\\\"]}}\"},{\"id\":\"tool:edit\",\"text\":\"{\\\"name\\\":\\\"edit\\\",\\\"description\\\":\\\"Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file. If two changes affect the same block or nearby lines, merge them into one edit instead of emitting overlapping edits. Do not include large unchanged regions just to connect distant changes.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to edit (relative or absolute)\\\"},\\\"edits\\\":{\\\"type\\\":\\\"array\\\",\\\"items\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"oldText\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Exact text for one targeted replacement. It must be unique in the original file and must not overlap with any other edits[].oldText in the same call.\\\"},\\\"newText\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Replacement text for this targeted edit.\\\"}},\\\"required\\\":[\\\"oldText\\\",\\\"newText\\\"]},\\\"description\\\":\\\"One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits. If two changes touch the same block or nearby lines, merge them into one edit instead.\\\"}},\\\"required\\\":[\\\"path\\\",\\\"edits\\\"]}}\"},{\"id\":\"tool:read\",\"text\":\"{\\\"name\\\":\\\"read\\\",\\\"description\\\":\\\"Read the contents of a file. Supports text files and images (jpg, png, gif, webp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to read (relative or absolute)\\\"},\\\"offset\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Line number to start reading from (1-indexed)\\\"},\\\"limit\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Maximum number of lines to read\\\"}},\\\"required\\\":[\\\"path\\\"]}}\"},{\"id\":\"tool:write\",\"text\":\"{\\\"name\\\":\\\"write\\\",\\\"description\\\":\\\"Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to write (relative or absolute)\\\"},\\\"content\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Content to write to the file\\\"}},\\\"required\\\":[\\\"path\\\",\\\"content\\\"]}}\"}]}"
     },
     "assemblerResults": {
      "python": {
       "outcome": "assembled",
-      "hash": "1c864d5bc23accf22f4d513b3c64d3ec3db9d923e79bb2b08d93f2e282919a4c",
+      "hash": "c527356af2e934b70f3c6228f13d20ba66974490ee5864b340d4b9a0f98d2081",
       "inputTokens": 962,
       "refusedReason": null,
-      "snapshotDigest": "969ef6b95ca7fa8974127649ea332a87c7a81fc8a37fd8b471300537c39acda3",
+      "snapshotDigest": "cc58dfae5f5d4bd1f5bca17fafdd33ea1ca22fe39d63b7f708a2a9f2e24ac4ae",
       "traceEqualsReference": true
      },
      "typescript": {
       "outcome": "assembled",
-      "hash": "1c864d5bc23accf22f4d513b3c64d3ec3db9d923e79bb2b08d93f2e282919a4c",
+      "hash": "c527356af2e934b70f3c6228f13d20ba66974490ee5864b340d4b9a0f98d2081",
       "inputTokens": 962,
       "refusedReason": null,
-      "snapshotDigest": "969ef6b95ca7fa8974127649ea332a87c7a81fc8a37fd8b471300537c39acda3",
+      "snapshotDigest": "cc58dfae5f5d4bd1f5bca17fafdd33ea1ca22fe39d63b7f708a2a9f2e24ac4ae",
       "traceEqualsReference": true
      },
      "rust": {
       "outcome": "assembled",
-      "hash": "1c864d5bc23accf22f4d513b3c64d3ec3db9d923e79bb2b08d93f2e282919a4c",
+      "hash": "c527356af2e934b70f3c6228f13d20ba66974490ee5864b340d4b9a0f98d2081",
       "inputTokens": 962,
       "refusedReason": null,
-      "snapshotDigest": "969ef6b95ca7fa8974127649ea332a87c7a81fc8a37fd8b471300537c39acda3",
+      "snapshotDigest": "cc58dfae5f5d4bd1f5bca17fafdd33ea1ca22fe39d63b7f708a2a9f2e24ac4ae",
       "traceEqualsReference": true
      },
      "go": {
       "outcome": "assembled",
-      "hash": "1c864d5bc23accf22f4d513b3c64d3ec3db9d923e79bb2b08d93f2e282919a4c",
+      "hash": "c527356af2e934b70f3c6228f13d20ba66974490ee5864b340d4b9a0f98d2081",
       "inputTokens": 962,
       "refusedReason": null,
-      "snapshotDigest": "969ef6b95ca7fa8974127649ea332a87c7a81fc8a37fd8b471300537c39acda3",
+      "snapshotDigest": "cc58dfae5f5d4bd1f5bca17fafdd33ea1ca22fe39d63b7f708a2a9f2e24ac4ae",
       "traceEqualsReference": true
      }
     },
@@ -1736,7 +1736,7 @@
        "content": [
         {
          "type": "text",
-         "text": "<history id=\"turn:002\" speaker=\"assistant\">\nI will run the tests.\nCalling bash({\"command\":\"python3 -m unittest\"}).\n</history>\n<observation id=\"obs:toolu_0001\">\n.F\n======================================================================\nFAIL: test_spaces (tests.test_parser.ParserTest.test_spaces)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/context-lens-recorder/work/crash-resume/repo/tests/test_parser.py\", line 11, in test_spaces\n    self.assertEqual(parse(\" a = 1 \"), {\"a\": \"1\"})\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {' a ': ' 1 '} != {'a': '1'}\n- {' a ': ' 1 '}\n?   - -    - -\n\n+ {'a': '1'}\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nFAILED (failures=1)\n\n&lt;harness&gt;\n[error] Command exited with code 1\n&lt;/harness&gt;\n</observation>\n<query id=\"turn:001\">\nOne parser test fails. Find out why.\n</query>\n"
+         "text": "<history id=\"turn:002\" speaker=\"assistant\">\nI will run the tests.\nCalling bash({\"command\":\"python3 -m unittest\"}).\n</history>\n<query id=\"turn:001\">\nOne parser test fails. Find out why.\n</query>\n<observation id=\"obs:toolu_0001\">\n.F\n======================================================================\nFAIL: test_spaces (tests.test_parser.ParserTest.test_spaces)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/context-lens-recorder/work/crash-resume/repo/tests/test_parser.py\", line 11, in test_spaces\n    self.assertEqual(parse(\" a = 1 \"), {\"a\": \"1\"})\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {' a ': ' 1 '} != {'a': '1'}\n- {' a ': ' 1 '}\n?   - -    - -\n\n+ {'a': '1'}\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nFAILED (failures=1)\n\n&lt;harness&gt;\n[error] Command exited with code 1\n&lt;/harness&gt;\n</observation>\n"
         }
        ]
       }
@@ -1993,7 +1993,7 @@
    "cwa": {
     "outcome": "assembled",
     "snapshot": {
-     "assembly_time": "2026-12-27T21:43:53.117Z",
+     "assembly_time": "2026-12-29T02:14:42.969Z",
      "scope": {
       "tenant": "context-lens",
       "session": "crash-resume"
@@ -2006,7 +2006,7 @@
      "profile": {
       "spec": "cwa/draft",
       "id": "pi-system-first",
-      "version": 1,
+      "version": 2,
       "route": "coding-agent",
       "model_family": null,
       "route_policy_version": "context-lens-pi/v1",
@@ -2024,12 +2024,12 @@
         "wrap": "xml:history"
        },
        {
-        "slot": "evidence.tool_results",
-        "wrap": "xml:observation"
-       },
-       {
         "slot": "interaction.query",
         "wrap": "xml:query"
+       },
+       {
+        "slot": "evidence.tool_results",
+        "wrap": "xml:observation"
        }
       ],
       "evaluation": {
@@ -2093,7 +2093,7 @@
          "source_version": "sha256:072d8d1e8a684c1e4e71787a8c14fd7399430fe17bb4921dd3c70cc067e229c7",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "You are a coding agent. Use the tools to inspect the project.",
          "injection_risk": "none"
         },
@@ -2104,7 +2104,7 @@
          "source_version": "sha256:31552cc2787f8d704a97977da841b0ce4b52a663010a481ef76675e7056497f5",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "<cwd>\n/tmp/context-lens-recorder/work/crash-resume/repo\n</cwd>",
          "injection_risk": "none"
         }
@@ -2124,7 +2124,7 @@
          "source_version": "sha256:ad070920fec8b0432e3501bf60908ae1b888bf5dc3e3c94882c49fb7ed90af21",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "{\"name\":\"read\",\"description\":\"Read the contents of a file. Supports text files and images (jpg, png, gif, webp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to read (relative or absolute)\"},\"offset\":{\"type\":\"number\",\"description\":\"Line number to start reading from (1-indexed)\"},\"limit\":{\"type\":\"number\",\"description\":\"Maximum number of lines to read\"}},\"required\":[\"path\"]}}",
          "injection_risk": "none"
         },
@@ -2135,7 +2135,7 @@
          "source_version": "sha256:13efa96f3a19ab496612355a4fcbc326a4028e05b4f05e507ab5b8592d2d1648",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "{\"name\":\"write\",\"description\":\"Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to write (relative or absolute)\"},\"content\":{\"type\":\"string\",\"description\":\"Content to write to the file\"}},\"required\":[\"path\",\"content\"]}}",
          "injection_risk": "none"
         },
@@ -2146,7 +2146,7 @@
          "source_version": "sha256:60ccdc4aa428ad43eed0603b4147de2ef3336d70ac377963ff3397e7fc1709f9",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "{\"name\":\"edit\",\"description\":\"Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file. If two changes affect the same block or nearby lines, merge them into one edit instead of emitting overlapping edits. Do not include large unchanged regions just to connect distant changes.\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to edit (relative or absolute)\"},\"edits\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"oldText\":{\"type\":\"string\",\"description\":\"Exact text for one targeted replacement. It must be unique in the original file and must not overlap with any other edits[].oldText in the same call.\"},\"newText\":{\"type\":\"string\",\"description\":\"Replacement text for this targeted edit.\"}},\"required\":[\"oldText\",\"newText\"]},\"description\":\"One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits. If two changes touch the same block or nearby lines, merge them into one edit instead.\"}},\"required\":[\"path\",\"edits\"]}}",
          "injection_risk": "none"
         },
@@ -2157,7 +2157,7 @@
          "source_version": "sha256:5c5f56dec6d65c4fbdbd23450410281ac9547974e2f881485ff6a5242d017566",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "{\"name\":\"bash\",\"description\":\"Execute a bash command in the current working directory. Returns combined stdout and stderr. The output you see is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"command\":{\"type\":\"string\",\"description\":\"Bash command to execute\"},\"timeout\":{\"type\":\"number\",\"description\":\"Timeout in seconds (optional, no default timeout)\"}},\"required\":[\"command\"]}}",
          "injection_risk": "none"
         }
@@ -2177,7 +2177,7 @@
          "source_version": "1",
          "authority": "user",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "One parser test fails. Find out why.",
          "lineage": "verbatim",
          "injection_risk": "untrusted_content"
@@ -2189,7 +2189,7 @@
          "source_version": "1",
          "authority": "untrusted",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.110Z",
+         "freshness": "2026-12-29T02:14:42.961Z",
          "body": "I will run the tests.\nCalling bash({\"command\":\"python3 -m unittest\"}).",
          "lineage": "generated",
          "injection_risk": "untrusted_content"
@@ -2201,7 +2201,7 @@
          "source_version": "1",
          "authority": "untrusted",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.117Z",
+         "freshness": "2026-12-29T02:14:42.969Z",
          "body": "test_spaces fails. Reading the test.\nCalling read({\"path\":\"tests/test_parser.py\"}).",
          "lineage": "generated",
          "injection_risk": "untrusted_content"
@@ -2222,7 +2222,7 @@
          "source_version": "sha256:6517344c914b3bb1609a21e6011b27b5243530b5de00bf23307de13b48c7eb00",
          "authority": "observation",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.110Z",
+         "freshness": "2026-12-29T02:14:42.961Z",
          "body": ".F\n======================================================================\nFAIL: test_spaces (tests.test_parser.ParserTest.test_spaces)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/context-lens-recorder/work/crash-resume/repo/tests/test_parser.py\", line 11, in test_spaces\n    self.assertEqual(parse(\" a = 1 \"), {\"a\": \"1\"})\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {' a ': ' 1 '} != {'a': '1'}\n- {' a ': ' 1 '}\n?   - -    - -\n\n+ {'a': '1'}\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nFAILED (failures=1)\n\n<harness>\n[error] Command exited with code 1\n</harness>",
          "lineage": "verbatim",
          "injection_risk": "untrusted_content"
@@ -2234,7 +2234,7 @@
          "source_version": "sha256:caab2c5f7871f1217d4d4042d0a1086a06b447a0c2c7a32c0494266e39bf87ee",
          "authority": "observation",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.117Z",
+         "freshness": "2026-12-29T02:14:42.969Z",
          "body": "import unittest\n\nfrom src.parser import parse\n\n\nclass ParserTest(unittest.TestCase):\n    def test_pair(self):\n        self.assertEqual(parse(\"a=1\"), {\"a\": \"1\"})\n\n    def test_spaces(self):\n        self.assertEqual(parse(\" a = 1 \"), {\"a\": \"1\"})\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
          "lineage": "verbatim",
          "injection_risk": "untrusted_content"
@@ -2256,10 +2256,10 @@
      }
     },
     "trace": {
-     "trace_id": "fa45ee24-949d-45e4-8246-55fa0399300c",
+     "trace_id": "eb873ada-a8f1-4c96-81c5-3817136afbbf",
      "profile": {
       "id": "pi-system-first",
-      "version": 1
+      "version": 2
      },
      "budget": {
       "input": 15360,
@@ -2268,7 +2268,7 @@
      },
      "result": {
       "input_tokens": 1082,
-      "hash": "563036d9aebd3a02af36abe834db3882072872ea1fd1311111d82d7cd716c68e"
+      "hash": "dbe415e2da4047ac14951c2758e740cf031603f8d9aee8768e6f531dd73d8ec9"
      },
      "included": [
       {
@@ -2328,6 +2328,13 @@
        "eligibility": "route-policy"
       },
       {
+       "slot": "interaction.query",
+       "item_id": "turn:001",
+       "tokens": 9,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
        "slot": "evidence.tool_results",
        "item_id": "obs:toolu_0001",
        "tokens": 183,
@@ -2340,13 +2347,6 @@
        "tokens": 74,
        "source_version": "sha256:caab2c5f7871f1217d4d4042d0a1086a06b447a0c2c7a32c0494266e39bf87ee",
        "eligibility": "route-policy"
-      },
-      {
-       "slot": "interaction.query",
-       "item_id": "turn:001",
-       "tokens": 9,
-       "source_version": "1",
-       "eligibility": "route-policy"
       }
      ],
      "compressed": [],
@@ -2358,11 +2358,11 @@
      },
      "context": {
       "spec": "cwa/draft",
-      "assembly_time": "2026-12-27T21:43:53.117Z",
+      "assembly_time": "2026-12-29T02:14:42.969Z",
       "route_policy_version": "context-lens-pi/v1",
       "tokenizer": "estimate-utf8/v1",
       "renderer": "cwa-messages/v1",
-      "snapshot_digest": "b5b2661fc51156106ddc0ed076dc5e24a080bc02ed412a4d083ae447f1ad815a"
+      "snapshot_digest": "da68a7cd0b9d2ad89f6a242d7dbaa34aaf9d79ffe05f89275cfa6504b1c2d70e"
      },
      "defaults_filled": [
       {
@@ -2570,40 +2570,40 @@
     "payload": {
      "encoding": "utf-8",
      "bytes": 4873,
-     "sha256": "563036d9aebd3a02af36abe834db3882072872ea1fd1311111d82d7cd716c68e",
-     "text": "{\"messages\":[{\"content\":\"<history id=\\\"turn:002\\\" speaker=\\\"assistant\\\">\\nI will run the tests.\\nCalling bash({\\\"command\\\":\\\"python3 -m unittest\\\"}).\\n</history>\\n<history id=\\\"turn:003\\\" speaker=\\\"assistant\\\">\\ntest_spaces fails. Reading the test.\\nCalling read({\\\"path\\\":\\\"tests/test_parser.py\\\"}).\\n</history>\\n<observation id=\\\"obs:toolu_0001\\\">\\n.F\\n======================================================================\\nFAIL: test_spaces (tests.test_parser.ParserTest.test_spaces)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/private/tmp/context-lens-recorder/work/crash-resume/repo/tests/test_parser.py\\\", line 11, in test_spaces\\n    self.assertEqual(parse(\\\" a = 1 \\\"), {\\\"a\\\": \\\"1\\\"})\\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\nAssertionError: {' a ': ' 1 '} != {'a': '1'}\\n- {' a ': ' 1 '}\\n?   - -    - -\\n\\n+ {'a': '1'}\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nFAILED (failures=1)\\n\\n&lt;harness&gt;\\n[error] Command exited with code 1\\n&lt;/harness&gt;\\n</observation>\\n<observation id=\\\"obs:toolu_0002\\\">\\nimport unittest\\n\\nfrom src.parser import parse\\n\\n\\nclass ParserTest(unittest.TestCase):\\n    def test_pair(self):\\n        self.assertEqual(parse(\\\"a=1\\\"), {\\\"a\\\": \\\"1\\\"})\\n\\n    def test_spaces(self):\\n        self.assertEqual(parse(\\\" a = 1 \\\"), {\\\"a\\\": \\\"1\\\"})\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    unittest.main()\\n\\n</observation>\\n<query id=\\\"turn:001\\\">\\nOne parser test fails. Find out why.\\n</query>\\n\",\"role\":\"user\"}],\"system\":[{\"id\":\"policy:01-preamble\",\"text\":\"You are a coding agent. Use the tools to inspect the project.\"},{\"id\":\"policy:02-cwd\",\"text\":\"<cwd>\\n/tmp/context-lens-recorder/work/crash-resume/repo\\n</cwd>\"}],\"tools\":[{\"id\":\"tool:bash\",\"text\":\"{\\\"name\\\":\\\"bash\\\",\\\"description\\\":\\\"Execute a bash command in the current working directory. Returns combined stdout and stderr. The output you see is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"command\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Bash command to execute\\\"},\\\"timeout\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Timeout in seconds (optional, no default timeout)\\\"}},\\\"required\\\":[\\\"command\\\"]}}\"},{\"id\":\"tool:edit\",\"text\":\"{\\\"name\\\":\\\"edit\\\",\\\"description\\\":\\\"Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file. If two changes affect the same block or nearby lines, merge them into one edit instead of emitting overlapping edits. Do not include large unchanged regions just to connect distant changes.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to edit (relative or absolute)\\\"},\\\"edits\\\":{\\\"type\\\":\\\"array\\\",\\\"items\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"oldText\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Exact text for one targeted replacement. It must be unique in the original file and must not overlap with any other edits[].oldText in the same call.\\\"},\\\"newText\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Replacement text for this targeted edit.\\\"}},\\\"required\\\":[\\\"oldText\\\",\\\"newText\\\"]},\\\"description\\\":\\\"One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits. If two changes touch the same block or nearby lines, merge them into one edit instead.\\\"}},\\\"required\\\":[\\\"path\\\",\\\"edits\\\"]}}\"},{\"id\":\"tool:read\",\"text\":\"{\\\"name\\\":\\\"read\\\",\\\"description\\\":\\\"Read the contents of a file. Supports text files and images (jpg, png, gif, webp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to read (relative or absolute)\\\"},\\\"offset\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Line number to start reading from (1-indexed)\\\"},\\\"limit\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Maximum number of lines to read\\\"}},\\\"required\\\":[\\\"path\\\"]}}\"},{\"id\":\"tool:write\",\"text\":\"{\\\"name\\\":\\\"write\\\",\\\"description\\\":\\\"Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to write (relative or absolute)\\\"},\\\"content\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Content to write to the file\\\"}},\\\"required\\\":[\\\"path\\\",\\\"content\\\"]}}\"}]}"
+     "sha256": "dbe415e2da4047ac14951c2758e740cf031603f8d9aee8768e6f531dd73d8ec9",
+     "text": "{\"messages\":[{\"content\":\"<history id=\\\"turn:002\\\" speaker=\\\"assistant\\\">\\nI will run the tests.\\nCalling bash({\\\"command\\\":\\\"python3 -m unittest\\\"}).\\n</history>\\n<history id=\\\"turn:003\\\" speaker=\\\"assistant\\\">\\ntest_spaces fails. Reading the test.\\nCalling read({\\\"path\\\":\\\"tests/test_parser.py\\\"}).\\n</history>\\n<query id=\\\"turn:001\\\">\\nOne parser test fails. Find out why.\\n</query>\\n<observation id=\\\"obs:toolu_0001\\\">\\n.F\\n======================================================================\\nFAIL: test_spaces (tests.test_parser.ParserTest.test_spaces)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/private/tmp/context-lens-recorder/work/crash-resume/repo/tests/test_parser.py\\\", line 11, in test_spaces\\n    self.assertEqual(parse(\\\" a = 1 \\\"), {\\\"a\\\": \\\"1\\\"})\\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\nAssertionError: {' a ': ' 1 '} != {'a': '1'}\\n- {' a ': ' 1 '}\\n?   - -    - -\\n\\n+ {'a': '1'}\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nFAILED (failures=1)\\n\\n&lt;harness&gt;\\n[error] Command exited with code 1\\n&lt;/harness&gt;\\n</observation>\\n<observation id=\\\"obs:toolu_0002\\\">\\nimport unittest\\n\\nfrom src.parser import parse\\n\\n\\nclass ParserTest(unittest.TestCase):\\n    def test_pair(self):\\n        self.assertEqual(parse(\\\"a=1\\\"), {\\\"a\\\": \\\"1\\\"})\\n\\n    def test_spaces(self):\\n        self.assertEqual(parse(\\\" a = 1 \\\"), {\\\"a\\\": \\\"1\\\"})\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    unittest.main()\\n\\n</observation>\\n\",\"role\":\"user\"}],\"system\":[{\"id\":\"policy:01-preamble\",\"text\":\"You are a coding agent. Use the tools to inspect the project.\"},{\"id\":\"policy:02-cwd\",\"text\":\"<cwd>\\n/tmp/context-lens-recorder/work/crash-resume/repo\\n</cwd>\"}],\"tools\":[{\"id\":\"tool:bash\",\"text\":\"{\\\"name\\\":\\\"bash\\\",\\\"description\\\":\\\"Execute a bash command in the current working directory. Returns combined stdout and stderr. The output you see is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"command\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Bash command to execute\\\"},\\\"timeout\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Timeout in seconds (optional, no default timeout)\\\"}},\\\"required\\\":[\\\"command\\\"]}}\"},{\"id\":\"tool:edit\",\"text\":\"{\\\"name\\\":\\\"edit\\\",\\\"description\\\":\\\"Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file. If two changes affect the same block or nearby lines, merge them into one edit instead of emitting overlapping edits. Do not include large unchanged regions just to connect distant changes.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to edit (relative or absolute)\\\"},\\\"edits\\\":{\\\"type\\\":\\\"array\\\",\\\"items\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"oldText\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Exact text for one targeted replacement. It must be unique in the original file and must not overlap with any other edits[].oldText in the same call.\\\"},\\\"newText\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Replacement text for this targeted edit.\\\"}},\\\"required\\\":[\\\"oldText\\\",\\\"newText\\\"]},\\\"description\\\":\\\"One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits. If two changes touch the same block or nearby lines, merge them into one edit instead.\\\"}},\\\"required\\\":[\\\"path\\\",\\\"edits\\\"]}}\"},{\"id\":\"tool:read\",\"text\":\"{\\\"name\\\":\\\"read\\\",\\\"description\\\":\\\"Read the contents of a file. Supports text files and images (jpg, png, gif, webp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to read (relative or absolute)\\\"},\\\"offset\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Line number to start reading from (1-indexed)\\\"},\\\"limit\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Maximum number of lines to read\\\"}},\\\"required\\\":[\\\"path\\\"]}}\"},{\"id\":\"tool:write\",\"text\":\"{\\\"name\\\":\\\"write\\\",\\\"description\\\":\\\"Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to write (relative or absolute)\\\"},\\\"content\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Content to write to the file\\\"}},\\\"required\\\":[\\\"path\\\",\\\"content\\\"]}}\"}]}"
     },
     "assemblerResults": {
      "python": {
       "outcome": "assembled",
-      "hash": "563036d9aebd3a02af36abe834db3882072872ea1fd1311111d82d7cd716c68e",
+      "hash": "dbe415e2da4047ac14951c2758e740cf031603f8d9aee8768e6f531dd73d8ec9",
       "inputTokens": 1082,
       "refusedReason": null,
-      "snapshotDigest": "b5b2661fc51156106ddc0ed076dc5e24a080bc02ed412a4d083ae447f1ad815a",
+      "snapshotDigest": "da68a7cd0b9d2ad89f6a242d7dbaa34aaf9d79ffe05f89275cfa6504b1c2d70e",
       "traceEqualsReference": true
      },
      "typescript": {
       "outcome": "assembled",
-      "hash": "563036d9aebd3a02af36abe834db3882072872ea1fd1311111d82d7cd716c68e",
+      "hash": "dbe415e2da4047ac14951c2758e740cf031603f8d9aee8768e6f531dd73d8ec9",
       "inputTokens": 1082,
       "refusedReason": null,
-      "snapshotDigest": "b5b2661fc51156106ddc0ed076dc5e24a080bc02ed412a4d083ae447f1ad815a",
+      "snapshotDigest": "da68a7cd0b9d2ad89f6a242d7dbaa34aaf9d79ffe05f89275cfa6504b1c2d70e",
       "traceEqualsReference": true
      },
      "rust": {
       "outcome": "assembled",
-      "hash": "563036d9aebd3a02af36abe834db3882072872ea1fd1311111d82d7cd716c68e",
+      "hash": "dbe415e2da4047ac14951c2758e740cf031603f8d9aee8768e6f531dd73d8ec9",
       "inputTokens": 1082,
       "refusedReason": null,
-      "snapshotDigest": "b5b2661fc51156106ddc0ed076dc5e24a080bc02ed412a4d083ae447f1ad815a",
+      "snapshotDigest": "da68a7cd0b9d2ad89f6a242d7dbaa34aaf9d79ffe05f89275cfa6504b1c2d70e",
       "traceEqualsReference": true
      },
      "go": {
       "outcome": "assembled",
-      "hash": "563036d9aebd3a02af36abe834db3882072872ea1fd1311111d82d7cd716c68e",
+      "hash": "dbe415e2da4047ac14951c2758e740cf031603f8d9aee8768e6f531dd73d8ec9",
       "inputTokens": 1082,
       "refusedReason": null,
-      "snapshotDigest": "b5b2661fc51156106ddc0ed076dc5e24a080bc02ed412a4d083ae447f1ad815a",
+      "snapshotDigest": "da68a7cd0b9d2ad89f6a242d7dbaa34aaf9d79ffe05f89275cfa6504b1c2d70e",
       "traceEqualsReference": true
      }
     },
@@ -2733,7 +2733,7 @@
        "content": [
         {
          "type": "text",
-         "text": "<history id=\"turn:002\" speaker=\"assistant\">\nI will run the tests.\nCalling bash({\"command\":\"python3 -m unittest\"}).\n</history>\n<history id=\"turn:003\" speaker=\"assistant\">\ntest_spaces fails. Reading the test.\nCalling read({\"path\":\"tests/test_parser.py\"}).\n</history>\n<observation id=\"obs:toolu_0001\">\n.F\n======================================================================\nFAIL: test_spaces (tests.test_parser.ParserTest.test_spaces)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/context-lens-recorder/work/crash-resume/repo/tests/test_parser.py\", line 11, in test_spaces\n    self.assertEqual(parse(\" a = 1 \"), {\"a\": \"1\"})\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {' a ': ' 1 '} != {'a': '1'}\n- {' a ': ' 1 '}\n?   - -    - -\n\n+ {'a': '1'}\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nFAILED (failures=1)\n\n&lt;harness&gt;\n[error] Command exited with code 1\n&lt;/harness&gt;\n</observation>\n<observation id=\"obs:toolu_0002\">\nimport unittest\n\nfrom src.parser import parse\n\n\nclass ParserTest(unittest.TestCase):\n    def test_pair(self):\n        self.assertEqual(parse(\"a=1\"), {\"a\": \"1\"})\n\n    def test_spaces(self):\n        self.assertEqual(parse(\" a = 1 \"), {\"a\": \"1\"})\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n\n</observation>\n<query id=\"turn:001\">\nOne parser test fails. Find out why.\n</query>\n"
+         "text": "<history id=\"turn:002\" speaker=\"assistant\">\nI will run the tests.\nCalling bash({\"command\":\"python3 -m unittest\"}).\n</history>\n<history id=\"turn:003\" speaker=\"assistant\">\ntest_spaces fails. Reading the test.\nCalling read({\"path\":\"tests/test_parser.py\"}).\n</history>\n<query id=\"turn:001\">\nOne parser test fails. Find out why.\n</query>\n<observation id=\"obs:toolu_0001\">\n.F\n======================================================================\nFAIL: test_spaces (tests.test_parser.ParserTest.test_spaces)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/context-lens-recorder/work/crash-resume/repo/tests/test_parser.py\", line 11, in test_spaces\n    self.assertEqual(parse(\" a = 1 \"), {\"a\": \"1\"})\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {' a ': ' 1 '} != {'a': '1'}\n- {' a ': ' 1 '}\n?   - -    - -\n\n+ {'a': '1'}\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nFAILED (failures=1)\n\n&lt;harness&gt;\n[error] Command exited with code 1\n&lt;/harness&gt;\n</observation>\n<observation id=\"obs:toolu_0002\">\nimport unittest\n\nfrom src.parser import parse\n\n\nclass ParserTest(unittest.TestCase):\n    def test_pair(self):\n        self.assertEqual(parse(\"a=1\"), {\"a\": \"1\"})\n\n    def test_spaces(self):\n        self.assertEqual(parse(\" a = 1 \"), {\"a\": \"1\"})\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n\n</observation>\n"
         }
        ]
       }
@@ -3030,7 +3030,7 @@
    "cwa": {
     "outcome": "assembled",
     "snapshot": {
-     "assembly_time": "2026-12-27T21:43:53.123Z",
+     "assembly_time": "2026-12-29T02:14:42.974Z",
      "scope": {
       "tenant": "context-lens",
       "session": "crash-resume"
@@ -3043,7 +3043,7 @@
      "profile": {
       "spec": "cwa/draft",
       "id": "pi-system-first",
-      "version": 1,
+      "version": 2,
       "route": "coding-agent",
       "model_family": null,
       "route_policy_version": "context-lens-pi/v1",
@@ -3061,12 +3061,12 @@
         "wrap": "xml:history"
        },
        {
-        "slot": "evidence.tool_results",
-        "wrap": "xml:observation"
-       },
-       {
         "slot": "interaction.query",
         "wrap": "xml:query"
+       },
+       {
+        "slot": "evidence.tool_results",
+        "wrap": "xml:observation"
        }
       ],
       "evaluation": {
@@ -3130,7 +3130,7 @@
          "source_version": "sha256:072d8d1e8a684c1e4e71787a8c14fd7399430fe17bb4921dd3c70cc067e229c7",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "You are a coding agent. Use the tools to inspect the project.",
          "injection_risk": "none"
         },
@@ -3141,7 +3141,7 @@
          "source_version": "sha256:31552cc2787f8d704a97977da841b0ce4b52a663010a481ef76675e7056497f5",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "<cwd>\n/tmp/context-lens-recorder/work/crash-resume/repo\n</cwd>",
          "injection_risk": "none"
         }
@@ -3161,7 +3161,7 @@
          "source_version": "sha256:ad070920fec8b0432e3501bf60908ae1b888bf5dc3e3c94882c49fb7ed90af21",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "{\"name\":\"read\",\"description\":\"Read the contents of a file. Supports text files and images (jpg, png, gif, webp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to read (relative or absolute)\"},\"offset\":{\"type\":\"number\",\"description\":\"Line number to start reading from (1-indexed)\"},\"limit\":{\"type\":\"number\",\"description\":\"Maximum number of lines to read\"}},\"required\":[\"path\"]}}",
          "injection_risk": "none"
         },
@@ -3172,7 +3172,7 @@
          "source_version": "sha256:13efa96f3a19ab496612355a4fcbc326a4028e05b4f05e507ab5b8592d2d1648",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "{\"name\":\"write\",\"description\":\"Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to write (relative or absolute)\"},\"content\":{\"type\":\"string\",\"description\":\"Content to write to the file\"}},\"required\":[\"path\",\"content\"]}}",
          "injection_risk": "none"
         },
@@ -3183,7 +3183,7 @@
          "source_version": "sha256:60ccdc4aa428ad43eed0603b4147de2ef3336d70ac377963ff3397e7fc1709f9",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "{\"name\":\"edit\",\"description\":\"Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file. If two changes affect the same block or nearby lines, merge them into one edit instead of emitting overlapping edits. Do not include large unchanged regions just to connect distant changes.\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to edit (relative or absolute)\"},\"edits\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"oldText\":{\"type\":\"string\",\"description\":\"Exact text for one targeted replacement. It must be unique in the original file and must not overlap with any other edits[].oldText in the same call.\"},\"newText\":{\"type\":\"string\",\"description\":\"Replacement text for this targeted edit.\"}},\"required\":[\"oldText\",\"newText\"]},\"description\":\"One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits. If two changes touch the same block or nearby lines, merge them into one edit instead.\"}},\"required\":[\"path\",\"edits\"]}}",
          "injection_risk": "none"
         },
@@ -3194,7 +3194,7 @@
          "source_version": "sha256:5c5f56dec6d65c4fbdbd23450410281ac9547974e2f881485ff6a5242d017566",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "{\"name\":\"bash\",\"description\":\"Execute a bash command in the current working directory. Returns combined stdout and stderr. The output you see is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"command\":{\"type\":\"string\",\"description\":\"Bash command to execute\"},\"timeout\":{\"type\":\"number\",\"description\":\"Timeout in seconds (optional, no default timeout)\"}},\"required\":[\"command\"]}}",
          "injection_risk": "none"
         }
@@ -3214,7 +3214,7 @@
          "source_version": "1",
          "authority": "user",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "One parser test fails. Find out why.",
          "lineage": "verbatim",
          "injection_risk": "untrusted_content"
@@ -3226,7 +3226,7 @@
          "source_version": "1",
          "authority": "untrusted",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.110Z",
+         "freshness": "2026-12-29T02:14:42.961Z",
          "body": "I will run the tests.\nCalling bash({\"command\":\"python3 -m unittest\"}).",
          "lineage": "generated",
          "injection_risk": "untrusted_content"
@@ -3238,7 +3238,7 @@
          "source_version": "1",
          "authority": "untrusted",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.117Z",
+         "freshness": "2026-12-29T02:14:42.969Z",
          "body": "test_spaces fails. Reading the test.\nCalling read({\"path\":\"tests/test_parser.py\"}).",
          "lineage": "generated",
          "injection_risk": "untrusted_content"
@@ -3250,7 +3250,7 @@
          "source_version": "1",
          "authority": "untrusted",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.123Z",
+         "freshness": "2026-12-29T02:14:42.974Z",
          "body": "Reading the parser.\nCalling read({\"path\":\"src/parser.py\"}).",
          "lineage": "generated",
          "injection_risk": "untrusted_content"
@@ -3271,7 +3271,7 @@
          "source_version": "sha256:6517344c914b3bb1609a21e6011b27b5243530b5de00bf23307de13b48c7eb00",
          "authority": "observation",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.110Z",
+         "freshness": "2026-12-29T02:14:42.961Z",
          "body": ".F\n======================================================================\nFAIL: test_spaces (tests.test_parser.ParserTest.test_spaces)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/context-lens-recorder/work/crash-resume/repo/tests/test_parser.py\", line 11, in test_spaces\n    self.assertEqual(parse(\" a = 1 \"), {\"a\": \"1\"})\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {' a ': ' 1 '} != {'a': '1'}\n- {' a ': ' 1 '}\n?   - -    - -\n\n+ {'a': '1'}\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nFAILED (failures=1)\n\n<harness>\n[error] Command exited with code 1\n</harness>",
          "lineage": "verbatim",
          "injection_risk": "untrusted_content"
@@ -3283,7 +3283,7 @@
          "source_version": "sha256:caab2c5f7871f1217d4d4042d0a1086a06b447a0c2c7a32c0494266e39bf87ee",
          "authority": "observation",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.117Z",
+         "freshness": "2026-12-29T02:14:42.969Z",
          "body": "import unittest\n\nfrom src.parser import parse\n\n\nclass ParserTest(unittest.TestCase):\n    def test_pair(self):\n        self.assertEqual(parse(\"a=1\"), {\"a\": \"1\"})\n\n    def test_spaces(self):\n        self.assertEqual(parse(\" a = 1 \"), {\"a\": \"1\"})\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
          "lineage": "verbatim",
          "injection_risk": "untrusted_content"
@@ -3295,7 +3295,7 @@
          "source_version": "sha256:2f44a414c3c58d2dce7285cffe66c3b78b532e66e944bf5ae6c381c613472af2",
          "authority": "observation",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.123Z",
+         "freshness": "2026-12-29T02:14:42.974Z",
          "body": "def parse(text):\n    pairs = {}\n    for line in text.splitlines():\n        if \"=\" in line:\n            key, value = line.split(\"=\", 1)\n            pairs[key] = value\n    return pairs\n",
          "lineage": "verbatim",
          "injection_risk": "untrusted_content"
@@ -3317,10 +3317,10 @@
      }
     },
     "trace": {
-     "trace_id": "1895c594-b80a-43df-8f74-2e3a2018ce32",
+     "trace_id": "79264c6c-a3b4-4f7c-975f-b8638d60366c",
      "profile": {
       "id": "pi-system-first",
-      "version": 1
+      "version": 2
      },
      "budget": {
       "input": 15360,
@@ -3329,7 +3329,7 @@
      },
      "result": {
       "input_tokens": 1169,
-      "hash": "f42dc98b98d87507f401c9cbe7d661cbf9191fcc1d63bde2482aeb8c5ab6abec"
+      "hash": "0c181f6021a51b2d1c1d6776197feb1cb1f8c6cf441ea58b4cb38582d067dbd5"
      },
      "included": [
       {
@@ -3396,6 +3396,13 @@
        "eligibility": "route-policy"
       },
       {
+       "slot": "interaction.query",
+       "item_id": "turn:001",
+       "tokens": 9,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
        "slot": "evidence.tool_results",
        "item_id": "obs:toolu_0001",
        "tokens": 183,
@@ -3415,13 +3422,6 @@
        "tokens": 46,
        "source_version": "sha256:2f44a414c3c58d2dce7285cffe66c3b78b532e66e944bf5ae6c381c613472af2",
        "eligibility": "route-policy"
-      },
-      {
-       "slot": "interaction.query",
-       "item_id": "turn:001",
-       "tokens": 9,
-       "source_version": "1",
-       "eligibility": "route-policy"
       }
      ],
      "compressed": [],
@@ -3433,11 +3433,11 @@
      },
      "context": {
       "spec": "cwa/draft",
-      "assembly_time": "2026-12-27T21:43:53.123Z",
+      "assembly_time": "2026-12-29T02:14:42.974Z",
       "route_policy_version": "context-lens-pi/v1",
       "tokenizer": "estimate-utf8/v1",
       "renderer": "cwa-messages/v1",
-      "snapshot_digest": "bf2aa01c2f1500f01b99125c68df0b6187e35e4778b08449aafd29973ed0c187"
+      "snapshot_digest": "94498300574deb918ce4a13a9e6cb02583c5a38e925f9584979cbe0183928f5b"
      },
      "defaults_filled": [
       {
@@ -3677,40 +3677,40 @@
     "payload": {
      "encoding": "utf-8",
      "bytes": 5249,
-     "sha256": "f42dc98b98d87507f401c9cbe7d661cbf9191fcc1d63bde2482aeb8c5ab6abec",
-     "text": "{\"messages\":[{\"content\":\"<history id=\\\"turn:002\\\" speaker=\\\"assistant\\\">\\nI will run the tests.\\nCalling bash({\\\"command\\\":\\\"python3 -m unittest\\\"}).\\n</history>\\n<history id=\\\"turn:003\\\" speaker=\\\"assistant\\\">\\ntest_spaces fails. Reading the test.\\nCalling read({\\\"path\\\":\\\"tests/test_parser.py\\\"}).\\n</history>\\n<history id=\\\"turn:004\\\" speaker=\\\"assistant\\\">\\nReading the parser.\\nCalling read({\\\"path\\\":\\\"src/parser.py\\\"}).\\n</history>\\n<observation id=\\\"obs:toolu_0001\\\">\\n.F\\n======================================================================\\nFAIL: test_spaces (tests.test_parser.ParserTest.test_spaces)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/private/tmp/context-lens-recorder/work/crash-resume/repo/tests/test_parser.py\\\", line 11, in test_spaces\\n    self.assertEqual(parse(\\\" a = 1 \\\"), {\\\"a\\\": \\\"1\\\"})\\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\nAssertionError: {' a ': ' 1 '} != {'a': '1'}\\n- {' a ': ' 1 '}\\n?   - -    - -\\n\\n+ {'a': '1'}\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nFAILED (failures=1)\\n\\n&lt;harness&gt;\\n[error] Command exited with code 1\\n&lt;/harness&gt;\\n</observation>\\n<observation id=\\\"obs:toolu_0002\\\">\\nimport unittest\\n\\nfrom src.parser import parse\\n\\n\\nclass ParserTest(unittest.TestCase):\\n    def test_pair(self):\\n        self.assertEqual(parse(\\\"a=1\\\"), {\\\"a\\\": \\\"1\\\"})\\n\\n    def test_spaces(self):\\n        self.assertEqual(parse(\\\" a = 1 \\\"), {\\\"a\\\": \\\"1\\\"})\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    unittest.main()\\n\\n</observation>\\n<observation id=\\\"obs:toolu_0003\\\">\\ndef parse(text):\\n    pairs = {}\\n    for line in text.splitlines():\\n        if \\\"=\\\" in line:\\n            key, value = line.split(\\\"=\\\", 1)\\n            pairs[key] = value\\n    return pairs\\n\\n</observation>\\n<query id=\\\"turn:001\\\">\\nOne parser test fails. Find out why.\\n</query>\\n\",\"role\":\"user\"}],\"system\":[{\"id\":\"policy:01-preamble\",\"text\":\"You are a coding agent. Use the tools to inspect the project.\"},{\"id\":\"policy:02-cwd\",\"text\":\"<cwd>\\n/tmp/context-lens-recorder/work/crash-resume/repo\\n</cwd>\"}],\"tools\":[{\"id\":\"tool:bash\",\"text\":\"{\\\"name\\\":\\\"bash\\\",\\\"description\\\":\\\"Execute a bash command in the current working directory. Returns combined stdout and stderr. The output you see is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"command\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Bash command to execute\\\"},\\\"timeout\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Timeout in seconds (optional, no default timeout)\\\"}},\\\"required\\\":[\\\"command\\\"]}}\"},{\"id\":\"tool:edit\",\"text\":\"{\\\"name\\\":\\\"edit\\\",\\\"description\\\":\\\"Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file. If two changes affect the same block or nearby lines, merge them into one edit instead of emitting overlapping edits. Do not include large unchanged regions just to connect distant changes.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to edit (relative or absolute)\\\"},\\\"edits\\\":{\\\"type\\\":\\\"array\\\",\\\"items\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"oldText\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Exact text for one targeted replacement. It must be unique in the original file and must not overlap with any other edits[].oldText in the same call.\\\"},\\\"newText\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Replacement text for this targeted edit.\\\"}},\\\"required\\\":[\\\"oldText\\\",\\\"newText\\\"]},\\\"description\\\":\\\"One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits. If two changes touch the same block or nearby lines, merge them into one edit instead.\\\"}},\\\"required\\\":[\\\"path\\\",\\\"edits\\\"]}}\"},{\"id\":\"tool:read\",\"text\":\"{\\\"name\\\":\\\"read\\\",\\\"description\\\":\\\"Read the contents of a file. Supports text files and images (jpg, png, gif, webp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to read (relative or absolute)\\\"},\\\"offset\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Line number to start reading from (1-indexed)\\\"},\\\"limit\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Maximum number of lines to read\\\"}},\\\"required\\\":[\\\"path\\\"]}}\"},{\"id\":\"tool:write\",\"text\":\"{\\\"name\\\":\\\"write\\\",\\\"description\\\":\\\"Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to write (relative or absolute)\\\"},\\\"content\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Content to write to the file\\\"}},\\\"required\\\":[\\\"path\\\",\\\"content\\\"]}}\"}]}"
+     "sha256": "0c181f6021a51b2d1c1d6776197feb1cb1f8c6cf441ea58b4cb38582d067dbd5",
+     "text": "{\"messages\":[{\"content\":\"<history id=\\\"turn:002\\\" speaker=\\\"assistant\\\">\\nI will run the tests.\\nCalling bash({\\\"command\\\":\\\"python3 -m unittest\\\"}).\\n</history>\\n<history id=\\\"turn:003\\\" speaker=\\\"assistant\\\">\\ntest_spaces fails. Reading the test.\\nCalling read({\\\"path\\\":\\\"tests/test_parser.py\\\"}).\\n</history>\\n<history id=\\\"turn:004\\\" speaker=\\\"assistant\\\">\\nReading the parser.\\nCalling read({\\\"path\\\":\\\"src/parser.py\\\"}).\\n</history>\\n<query id=\\\"turn:001\\\">\\nOne parser test fails. Find out why.\\n</query>\\n<observation id=\\\"obs:toolu_0001\\\">\\n.F\\n======================================================================\\nFAIL: test_spaces (tests.test_parser.ParserTest.test_spaces)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/private/tmp/context-lens-recorder/work/crash-resume/repo/tests/test_parser.py\\\", line 11, in test_spaces\\n    self.assertEqual(parse(\\\" a = 1 \\\"), {\\\"a\\\": \\\"1\\\"})\\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\nAssertionError: {' a ': ' 1 '} != {'a': '1'}\\n- {' a ': ' 1 '}\\n?   - -    - -\\n\\n+ {'a': '1'}\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nFAILED (failures=1)\\n\\n&lt;harness&gt;\\n[error] Command exited with code 1\\n&lt;/harness&gt;\\n</observation>\\n<observation id=\\\"obs:toolu_0002\\\">\\nimport unittest\\n\\nfrom src.parser import parse\\n\\n\\nclass ParserTest(unittest.TestCase):\\n    def test_pair(self):\\n        self.assertEqual(parse(\\\"a=1\\\"), {\\\"a\\\": \\\"1\\\"})\\n\\n    def test_spaces(self):\\n        self.assertEqual(parse(\\\" a = 1 \\\"), {\\\"a\\\": \\\"1\\\"})\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    unittest.main()\\n\\n</observation>\\n<observation id=\\\"obs:toolu_0003\\\">\\ndef parse(text):\\n    pairs = {}\\n    for line in text.splitlines():\\n        if \\\"=\\\" in line:\\n            key, value = line.split(\\\"=\\\", 1)\\n            pairs[key] = value\\n    return pairs\\n\\n</observation>\\n\",\"role\":\"user\"}],\"system\":[{\"id\":\"policy:01-preamble\",\"text\":\"You are a coding agent. Use the tools to inspect the project.\"},{\"id\":\"policy:02-cwd\",\"text\":\"<cwd>\\n/tmp/context-lens-recorder/work/crash-resume/repo\\n</cwd>\"}],\"tools\":[{\"id\":\"tool:bash\",\"text\":\"{\\\"name\\\":\\\"bash\\\",\\\"description\\\":\\\"Execute a bash command in the current working directory. Returns combined stdout and stderr. The output you see is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"command\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Bash command to execute\\\"},\\\"timeout\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Timeout in seconds (optional, no default timeout)\\\"}},\\\"required\\\":[\\\"command\\\"]}}\"},{\"id\":\"tool:edit\",\"text\":\"{\\\"name\\\":\\\"edit\\\",\\\"description\\\":\\\"Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file. If two changes affect the same block or nearby lines, merge them into one edit instead of emitting overlapping edits. Do not include large unchanged regions just to connect distant changes.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to edit (relative or absolute)\\\"},\\\"edits\\\":{\\\"type\\\":\\\"array\\\",\\\"items\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"oldText\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Exact text for one targeted replacement. It must be unique in the original file and must not overlap with any other edits[].oldText in the same call.\\\"},\\\"newText\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Replacement text for this targeted edit.\\\"}},\\\"required\\\":[\\\"oldText\\\",\\\"newText\\\"]},\\\"description\\\":\\\"One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits. If two changes touch the same block or nearby lines, merge them into one edit instead.\\\"}},\\\"required\\\":[\\\"path\\\",\\\"edits\\\"]}}\"},{\"id\":\"tool:read\",\"text\":\"{\\\"name\\\":\\\"read\\\",\\\"description\\\":\\\"Read the contents of a file. Supports text files and images (jpg, png, gif, webp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to read (relative or absolute)\\\"},\\\"offset\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Line number to start reading from (1-indexed)\\\"},\\\"limit\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Maximum number of lines to read\\\"}},\\\"required\\\":[\\\"path\\\"]}}\"},{\"id\":\"tool:write\",\"text\":\"{\\\"name\\\":\\\"write\\\",\\\"description\\\":\\\"Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to write (relative or absolute)\\\"},\\\"content\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Content to write to the file\\\"}},\\\"required\\\":[\\\"path\\\",\\\"content\\\"]}}\"}]}"
     },
     "assemblerResults": {
      "python": {
       "outcome": "assembled",
-      "hash": "f42dc98b98d87507f401c9cbe7d661cbf9191fcc1d63bde2482aeb8c5ab6abec",
+      "hash": "0c181f6021a51b2d1c1d6776197feb1cb1f8c6cf441ea58b4cb38582d067dbd5",
       "inputTokens": 1169,
       "refusedReason": null,
-      "snapshotDigest": "bf2aa01c2f1500f01b99125c68df0b6187e35e4778b08449aafd29973ed0c187",
+      "snapshotDigest": "94498300574deb918ce4a13a9e6cb02583c5a38e925f9584979cbe0183928f5b",
       "traceEqualsReference": true
      },
      "typescript": {
       "outcome": "assembled",
-      "hash": "f42dc98b98d87507f401c9cbe7d661cbf9191fcc1d63bde2482aeb8c5ab6abec",
+      "hash": "0c181f6021a51b2d1c1d6776197feb1cb1f8c6cf441ea58b4cb38582d067dbd5",
       "inputTokens": 1169,
       "refusedReason": null,
-      "snapshotDigest": "bf2aa01c2f1500f01b99125c68df0b6187e35e4778b08449aafd29973ed0c187",
+      "snapshotDigest": "94498300574deb918ce4a13a9e6cb02583c5a38e925f9584979cbe0183928f5b",
       "traceEqualsReference": true
      },
      "rust": {
       "outcome": "assembled",
-      "hash": "f42dc98b98d87507f401c9cbe7d661cbf9191fcc1d63bde2482aeb8c5ab6abec",
+      "hash": "0c181f6021a51b2d1c1d6776197feb1cb1f8c6cf441ea58b4cb38582d067dbd5",
       "inputTokens": 1169,
       "refusedReason": null,
-      "snapshotDigest": "bf2aa01c2f1500f01b99125c68df0b6187e35e4778b08449aafd29973ed0c187",
+      "snapshotDigest": "94498300574deb918ce4a13a9e6cb02583c5a38e925f9584979cbe0183928f5b",
       "traceEqualsReference": true
      },
      "go": {
       "outcome": "assembled",
-      "hash": "f42dc98b98d87507f401c9cbe7d661cbf9191fcc1d63bde2482aeb8c5ab6abec",
+      "hash": "0c181f6021a51b2d1c1d6776197feb1cb1f8c6cf441ea58b4cb38582d067dbd5",
       "inputTokens": 1169,
       "refusedReason": null,
-      "snapshotDigest": "bf2aa01c2f1500f01b99125c68df0b6187e35e4778b08449aafd29973ed0c187",
+      "snapshotDigest": "94498300574deb918ce4a13a9e6cb02583c5a38e925f9584979cbe0183928f5b",
       "traceEqualsReference": true
      }
     },
@@ -3840,7 +3840,7 @@
        "content": [
         {
          "type": "text",
-         "text": "<history id=\"turn:002\" speaker=\"assistant\">\nI will run the tests.\nCalling bash({\"command\":\"python3 -m unittest\"}).\n</history>\n<history id=\"turn:003\" speaker=\"assistant\">\ntest_spaces fails. Reading the test.\nCalling read({\"path\":\"tests/test_parser.py\"}).\n</history>\n<history id=\"turn:004\" speaker=\"assistant\">\nReading the parser.\nCalling read({\"path\":\"src/parser.py\"}).\n</history>\n<observation id=\"obs:toolu_0001\">\n.F\n======================================================================\nFAIL: test_spaces (tests.test_parser.ParserTest.test_spaces)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/context-lens-recorder/work/crash-resume/repo/tests/test_parser.py\", line 11, in test_spaces\n    self.assertEqual(parse(\" a = 1 \"), {\"a\": \"1\"})\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {' a ': ' 1 '} != {'a': '1'}\n- {' a ': ' 1 '}\n?   - -    - -\n\n+ {'a': '1'}\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nFAILED (failures=1)\n\n&lt;harness&gt;\n[error] Command exited with code 1\n&lt;/harness&gt;\n</observation>\n<observation id=\"obs:toolu_0002\">\nimport unittest\n\nfrom src.parser import parse\n\n\nclass ParserTest(unittest.TestCase):\n    def test_pair(self):\n        self.assertEqual(parse(\"a=1\"), {\"a\": \"1\"})\n\n    def test_spaces(self):\n        self.assertEqual(parse(\" a = 1 \"), {\"a\": \"1\"})\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n\n</observation>\n<observation id=\"obs:toolu_0003\">\ndef parse(text):\n    pairs = {}\n    for line in text.splitlines():\n        if \"=\" in line:\n            key, value = line.split(\"=\", 1)\n            pairs[key] = value\n    return pairs\n\n</observation>\n<query id=\"turn:001\">\nOne parser test fails. Find out why.\n</query>\n"
+         "text": "<history id=\"turn:002\" speaker=\"assistant\">\nI will run the tests.\nCalling bash({\"command\":\"python3 -m unittest\"}).\n</history>\n<history id=\"turn:003\" speaker=\"assistant\">\ntest_spaces fails. Reading the test.\nCalling read({\"path\":\"tests/test_parser.py\"}).\n</history>\n<history id=\"turn:004\" speaker=\"assistant\">\nReading the parser.\nCalling read({\"path\":\"src/parser.py\"}).\n</history>\n<query id=\"turn:001\">\nOne parser test fails. Find out why.\n</query>\n<observation id=\"obs:toolu_0001\">\n.F\n======================================================================\nFAIL: test_spaces (tests.test_parser.ParserTest.test_spaces)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/context-lens-recorder/work/crash-resume/repo/tests/test_parser.py\", line 11, in test_spaces\n    self.assertEqual(parse(\" a = 1 \"), {\"a\": \"1\"})\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {' a ': ' 1 '} != {'a': '1'}\n- {' a ': ' 1 '}\n?   - -    - -\n\n+ {'a': '1'}\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nFAILED (failures=1)\n\n&lt;harness&gt;\n[error] Command exited with code 1\n&lt;/harness&gt;\n</observation>\n<observation id=\"obs:toolu_0002\">\nimport unittest\n\nfrom src.parser import parse\n\n\nclass ParserTest(unittest.TestCase):\n    def test_pair(self):\n        self.assertEqual(parse(\"a=1\"), {\"a\": \"1\"})\n\n    def test_spaces(self):\n        self.assertEqual(parse(\" a = 1 \"), {\"a\": \"1\"})\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n\n</observation>\n<observation id=\"obs:toolu_0003\">\ndef parse(text):\n    pairs = {}\n    for line in text.splitlines():\n        if \"=\" in line:\n            key, value = line.split(\"=\", 1)\n            pairs[key] = value\n    return pairs\n\n</observation>\n"
         }
        ]
       }
@@ -4143,7 +4143,7 @@
    "cwa": {
     "outcome": "assembled",
     "snapshot": {
-     "assembly_time": "2026-12-27T21:43:53.123Z",
+     "assembly_time": "2026-12-29T02:14:42.974Z",
      "scope": {
       "tenant": "context-lens",
       "session": "crash-resume"
@@ -4156,7 +4156,7 @@
      "profile": {
       "spec": "cwa/draft",
       "id": "pi-system-first",
-      "version": 1,
+      "version": 2,
       "route": "coding-agent",
       "model_family": null,
       "route_policy_version": "context-lens-pi/v1",
@@ -4174,12 +4174,12 @@
         "wrap": "xml:history"
        },
        {
-        "slot": "evidence.tool_results",
-        "wrap": "xml:observation"
-       },
-       {
         "slot": "interaction.query",
         "wrap": "xml:query"
+       },
+       {
+        "slot": "evidence.tool_results",
+        "wrap": "xml:observation"
        }
       ],
       "evaluation": {
@@ -4243,7 +4243,7 @@
          "source_version": "sha256:072d8d1e8a684c1e4e71787a8c14fd7399430fe17bb4921dd3c70cc067e229c7",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "You are a coding agent. Use the tools to inspect the project.",
          "injection_risk": "none"
         },
@@ -4254,7 +4254,7 @@
          "source_version": "sha256:31552cc2787f8d704a97977da841b0ce4b52a663010a481ef76675e7056497f5",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "<cwd>\n/tmp/context-lens-recorder/work/crash-resume/repo\n</cwd>",
          "injection_risk": "none"
         }
@@ -4274,7 +4274,7 @@
          "source_version": "sha256:ad070920fec8b0432e3501bf60908ae1b888bf5dc3e3c94882c49fb7ed90af21",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "{\"name\":\"read\",\"description\":\"Read the contents of a file. Supports text files and images (jpg, png, gif, webp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to read (relative or absolute)\"},\"offset\":{\"type\":\"number\",\"description\":\"Line number to start reading from (1-indexed)\"},\"limit\":{\"type\":\"number\",\"description\":\"Maximum number of lines to read\"}},\"required\":[\"path\"]}}",
          "injection_risk": "none"
         },
@@ -4285,7 +4285,7 @@
          "source_version": "sha256:13efa96f3a19ab496612355a4fcbc326a4028e05b4f05e507ab5b8592d2d1648",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "{\"name\":\"write\",\"description\":\"Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to write (relative or absolute)\"},\"content\":{\"type\":\"string\",\"description\":\"Content to write to the file\"}},\"required\":[\"path\",\"content\"]}}",
          "injection_risk": "none"
         },
@@ -4296,7 +4296,7 @@
          "source_version": "sha256:60ccdc4aa428ad43eed0603b4147de2ef3336d70ac377963ff3397e7fc1709f9",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "{\"name\":\"edit\",\"description\":\"Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file. If two changes affect the same block or nearby lines, merge them into one edit instead of emitting overlapping edits. Do not include large unchanged regions just to connect distant changes.\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to edit (relative or absolute)\"},\"edits\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"oldText\":{\"type\":\"string\",\"description\":\"Exact text for one targeted replacement. It must be unique in the original file and must not overlap with any other edits[].oldText in the same call.\"},\"newText\":{\"type\":\"string\",\"description\":\"Replacement text for this targeted edit.\"}},\"required\":[\"oldText\",\"newText\"]},\"description\":\"One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits. If two changes touch the same block or nearby lines, merge them into one edit instead.\"}},\"required\":[\"path\",\"edits\"]}}",
          "injection_risk": "none"
         },
@@ -4307,7 +4307,7 @@
          "source_version": "sha256:5c5f56dec6d65c4fbdbd23450410281ac9547974e2f881485ff6a5242d017566",
          "authority": "governing",
          "trust": "verified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "{\"name\":\"bash\",\"description\":\"Execute a bash command in the current working directory. Returns combined stdout and stderr. The output you see is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"command\":{\"type\":\"string\",\"description\":\"Bash command to execute\"},\"timeout\":{\"type\":\"number\",\"description\":\"Timeout in seconds (optional, no default timeout)\"}},\"required\":[\"command\"]}}",
          "injection_risk": "none"
         }
@@ -4327,7 +4327,7 @@
          "source_version": "1",
          "authority": "user",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.007Z",
+         "freshness": "2026-12-29T02:14:42.869Z",
          "body": "One parser test fails. Find out why.",
          "lineage": "verbatim",
          "injection_risk": "untrusted_content"
@@ -4339,7 +4339,7 @@
          "source_version": "1",
          "authority": "untrusted",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.110Z",
+         "freshness": "2026-12-29T02:14:42.961Z",
          "body": "I will run the tests.\nCalling bash({\"command\":\"python3 -m unittest\"}).",
          "lineage": "generated",
          "injection_risk": "untrusted_content"
@@ -4351,7 +4351,7 @@
          "source_version": "1",
          "authority": "untrusted",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.117Z",
+         "freshness": "2026-12-29T02:14:42.969Z",
          "body": "test_spaces fails. Reading the test.\nCalling read({\"path\":\"tests/test_parser.py\"}).",
          "lineage": "generated",
          "injection_risk": "untrusted_content"
@@ -4363,7 +4363,7 @@
          "source_version": "1",
          "authority": "untrusted",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.123Z",
+         "freshness": "2026-12-29T02:14:42.974Z",
          "body": "Reading the parser.\nCalling read({\"path\":\"src/parser.py\"}).",
          "lineage": "generated",
          "injection_risk": "untrusted_content"
@@ -4384,7 +4384,7 @@
          "source_version": "sha256:6517344c914b3bb1609a21e6011b27b5243530b5de00bf23307de13b48c7eb00",
          "authority": "observation",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.110Z",
+         "freshness": "2026-12-29T02:14:42.961Z",
          "body": ".F\n======================================================================\nFAIL: test_spaces (tests.test_parser.ParserTest.test_spaces)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/context-lens-recorder/work/crash-resume/repo/tests/test_parser.py\", line 11, in test_spaces\n    self.assertEqual(parse(\" a = 1 \"), {\"a\": \"1\"})\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {' a ': ' 1 '} != {'a': '1'}\n- {' a ': ' 1 '}\n?   - -    - -\n\n+ {'a': '1'}\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nFAILED (failures=1)\n\n<harness>\n[error] Command exited with code 1\n</harness>",
          "lineage": "verbatim",
          "injection_risk": "untrusted_content"
@@ -4396,7 +4396,7 @@
          "source_version": "sha256:caab2c5f7871f1217d4d4042d0a1086a06b447a0c2c7a32c0494266e39bf87ee",
          "authority": "observation",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.117Z",
+         "freshness": "2026-12-29T02:14:42.969Z",
          "body": "import unittest\n\nfrom src.parser import parse\n\n\nclass ParserTest(unittest.TestCase):\n    def test_pair(self):\n        self.assertEqual(parse(\"a=1\"), {\"a\": \"1\"})\n\n    def test_spaces(self):\n        self.assertEqual(parse(\" a = 1 \"), {\"a\": \"1\"})\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
          "lineage": "verbatim",
          "injection_risk": "untrusted_content"
@@ -4408,7 +4408,7 @@
          "source_version": "sha256:2f44a414c3c58d2dce7285cffe66c3b78b532e66e944bf5ae6c381c613472af2",
          "authority": "observation",
          "trust": "unverified",
-         "freshness": "2026-12-27T21:43:53.123Z",
+         "freshness": "2026-12-29T02:14:42.974Z",
          "body": "def parse(text):\n    pairs = {}\n    for line in text.splitlines():\n        if \"=\" in line:\n            key, value = line.split(\"=\", 1)\n            pairs[key] = value\n    return pairs\n",
          "lineage": "verbatim",
          "injection_risk": "untrusted_content"
@@ -4430,10 +4430,10 @@
      }
     },
     "trace": {
-     "trace_id": "a90153c9-693d-4258-b63f-fcfeeff36de7",
+     "trace_id": "2b58403c-64cb-4267-8d9f-c40c45ae4b62",
      "profile": {
       "id": "pi-system-first",
-      "version": 1
+      "version": 2
      },
      "budget": {
       "input": 15360,
@@ -4442,7 +4442,7 @@
      },
      "result": {
       "input_tokens": 1169,
-      "hash": "f42dc98b98d87507f401c9cbe7d661cbf9191fcc1d63bde2482aeb8c5ab6abec"
+      "hash": "0c181f6021a51b2d1c1d6776197feb1cb1f8c6cf441ea58b4cb38582d067dbd5"
      },
      "included": [
       {
@@ -4509,6 +4509,13 @@
        "eligibility": "route-policy"
       },
       {
+       "slot": "interaction.query",
+       "item_id": "turn:001",
+       "tokens": 9,
+       "source_version": "1",
+       "eligibility": "route-policy"
+      },
+      {
        "slot": "evidence.tool_results",
        "item_id": "obs:toolu_0001",
        "tokens": 183,
@@ -4528,13 +4535,6 @@
        "tokens": 46,
        "source_version": "sha256:2f44a414c3c58d2dce7285cffe66c3b78b532e66e944bf5ae6c381c613472af2",
        "eligibility": "route-policy"
-      },
-      {
-       "slot": "interaction.query",
-       "item_id": "turn:001",
-       "tokens": 9,
-       "source_version": "1",
-       "eligibility": "route-policy"
       }
      ],
      "compressed": [],
@@ -4546,11 +4546,11 @@
      },
      "context": {
       "spec": "cwa/draft",
-      "assembly_time": "2026-12-27T21:43:53.123Z",
+      "assembly_time": "2026-12-29T02:14:42.974Z",
       "route_policy_version": "context-lens-pi/v1",
       "tokenizer": "estimate-utf8/v1",
       "renderer": "cwa-messages/v1",
-      "snapshot_digest": "bf2aa01c2f1500f01b99125c68df0b6187e35e4778b08449aafd29973ed0c187"
+      "snapshot_digest": "94498300574deb918ce4a13a9e6cb02583c5a38e925f9584979cbe0183928f5b"
      },
      "defaults_filled": [
       {
@@ -4790,40 +4790,40 @@
     "payload": {
      "encoding": "utf-8",
      "bytes": 5249,
-     "sha256": "f42dc98b98d87507f401c9cbe7d661cbf9191fcc1d63bde2482aeb8c5ab6abec",
-     "text": "{\"messages\":[{\"content\":\"<history id=\\\"turn:002\\\" speaker=\\\"assistant\\\">\\nI will run the tests.\\nCalling bash({\\\"command\\\":\\\"python3 -m unittest\\\"}).\\n</history>\\n<history id=\\\"turn:003\\\" speaker=\\\"assistant\\\">\\ntest_spaces fails. Reading the test.\\nCalling read({\\\"path\\\":\\\"tests/test_parser.py\\\"}).\\n</history>\\n<history id=\\\"turn:004\\\" speaker=\\\"assistant\\\">\\nReading the parser.\\nCalling read({\\\"path\\\":\\\"src/parser.py\\\"}).\\n</history>\\n<observation id=\\\"obs:toolu_0001\\\">\\n.F\\n======================================================================\\nFAIL: test_spaces (tests.test_parser.ParserTest.test_spaces)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/private/tmp/context-lens-recorder/work/crash-resume/repo/tests/test_parser.py\\\", line 11, in test_spaces\\n    self.assertEqual(parse(\\\" a = 1 \\\"), {\\\"a\\\": \\\"1\\\"})\\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\nAssertionError: {' a ': ' 1 '} != {'a': '1'}\\n- {' a ': ' 1 '}\\n?   - -    - -\\n\\n+ {'a': '1'}\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nFAILED (failures=1)\\n\\n&lt;harness&gt;\\n[error] Command exited with code 1\\n&lt;/harness&gt;\\n</observation>\\n<observation id=\\\"obs:toolu_0002\\\">\\nimport unittest\\n\\nfrom src.parser import parse\\n\\n\\nclass ParserTest(unittest.TestCase):\\n    def test_pair(self):\\n        self.assertEqual(parse(\\\"a=1\\\"), {\\\"a\\\": \\\"1\\\"})\\n\\n    def test_spaces(self):\\n        self.assertEqual(parse(\\\" a = 1 \\\"), {\\\"a\\\": \\\"1\\\"})\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    unittest.main()\\n\\n</observation>\\n<observation id=\\\"obs:toolu_0003\\\">\\ndef parse(text):\\n    pairs = {}\\n    for line in text.splitlines():\\n        if \\\"=\\\" in line:\\n            key, value = line.split(\\\"=\\\", 1)\\n            pairs[key] = value\\n    return pairs\\n\\n</observation>\\n<query id=\\\"turn:001\\\">\\nOne parser test fails. Find out why.\\n</query>\\n\",\"role\":\"user\"}],\"system\":[{\"id\":\"policy:01-preamble\",\"text\":\"You are a coding agent. Use the tools to inspect the project.\"},{\"id\":\"policy:02-cwd\",\"text\":\"<cwd>\\n/tmp/context-lens-recorder/work/crash-resume/repo\\n</cwd>\"}],\"tools\":[{\"id\":\"tool:bash\",\"text\":\"{\\\"name\\\":\\\"bash\\\",\\\"description\\\":\\\"Execute a bash command in the current working directory. Returns combined stdout and stderr. The output you see is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"command\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Bash command to execute\\\"},\\\"timeout\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Timeout in seconds (optional, no default timeout)\\\"}},\\\"required\\\":[\\\"command\\\"]}}\"},{\"id\":\"tool:edit\",\"text\":\"{\\\"name\\\":\\\"edit\\\",\\\"description\\\":\\\"Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file. If two changes affect the same block or nearby lines, merge them into one edit instead of emitting overlapping edits. Do not include large unchanged regions just to connect distant changes.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to edit (relative or absolute)\\\"},\\\"edits\\\":{\\\"type\\\":\\\"array\\\",\\\"items\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"oldText\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Exact text for one targeted replacement. It must be unique in the original file and must not overlap with any other edits[].oldText in the same call.\\\"},\\\"newText\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Replacement text for this targeted edit.\\\"}},\\\"required\\\":[\\\"oldText\\\",\\\"newText\\\"]},\\\"description\\\":\\\"One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits. If two changes touch the same block or nearby lines, merge them into one edit instead.\\\"}},\\\"required\\\":[\\\"path\\\",\\\"edits\\\"]}}\"},{\"id\":\"tool:read\",\"text\":\"{\\\"name\\\":\\\"read\\\",\\\"description\\\":\\\"Read the contents of a file. Supports text files and images (jpg, png, gif, webp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to read (relative or absolute)\\\"},\\\"offset\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Line number to start reading from (1-indexed)\\\"},\\\"limit\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Maximum number of lines to read\\\"}},\\\"required\\\":[\\\"path\\\"]}}\"},{\"id\":\"tool:write\",\"text\":\"{\\\"name\\\":\\\"write\\\",\\\"description\\\":\\\"Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to write (relative or absolute)\\\"},\\\"content\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Content to write to the file\\\"}},\\\"required\\\":[\\\"path\\\",\\\"content\\\"]}}\"}]}"
+     "sha256": "0c181f6021a51b2d1c1d6776197feb1cb1f8c6cf441ea58b4cb38582d067dbd5",
+     "text": "{\"messages\":[{\"content\":\"<history id=\\\"turn:002\\\" speaker=\\\"assistant\\\">\\nI will run the tests.\\nCalling bash({\\\"command\\\":\\\"python3 -m unittest\\\"}).\\n</history>\\n<history id=\\\"turn:003\\\" speaker=\\\"assistant\\\">\\ntest_spaces fails. Reading the test.\\nCalling read({\\\"path\\\":\\\"tests/test_parser.py\\\"}).\\n</history>\\n<history id=\\\"turn:004\\\" speaker=\\\"assistant\\\">\\nReading the parser.\\nCalling read({\\\"path\\\":\\\"src/parser.py\\\"}).\\n</history>\\n<query id=\\\"turn:001\\\">\\nOne parser test fails. Find out why.\\n</query>\\n<observation id=\\\"obs:toolu_0001\\\">\\n.F\\n======================================================================\\nFAIL: test_spaces (tests.test_parser.ParserTest.test_spaces)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/private/tmp/context-lens-recorder/work/crash-resume/repo/tests/test_parser.py\\\", line 11, in test_spaces\\n    self.assertEqual(parse(\\\" a = 1 \\\"), {\\\"a\\\": \\\"1\\\"})\\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\nAssertionError: {' a ': ' 1 '} != {'a': '1'}\\n- {' a ': ' 1 '}\\n?   - -    - -\\n\\n+ {'a': '1'}\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nFAILED (failures=1)\\n\\n&lt;harness&gt;\\n[error] Command exited with code 1\\n&lt;/harness&gt;\\n</observation>\\n<observation id=\\\"obs:toolu_0002\\\">\\nimport unittest\\n\\nfrom src.parser import parse\\n\\n\\nclass ParserTest(unittest.TestCase):\\n    def test_pair(self):\\n        self.assertEqual(parse(\\\"a=1\\\"), {\\\"a\\\": \\\"1\\\"})\\n\\n    def test_spaces(self):\\n        self.assertEqual(parse(\\\" a = 1 \\\"), {\\\"a\\\": \\\"1\\\"})\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    unittest.main()\\n\\n</observation>\\n<observation id=\\\"obs:toolu_0003\\\">\\ndef parse(text):\\n    pairs = {}\\n    for line in text.splitlines():\\n        if \\\"=\\\" in line:\\n            key, value = line.split(\\\"=\\\", 1)\\n            pairs[key] = value\\n    return pairs\\n\\n</observation>\\n\",\"role\":\"user\"}],\"system\":[{\"id\":\"policy:01-preamble\",\"text\":\"You are a coding agent. Use the tools to inspect the project.\"},{\"id\":\"policy:02-cwd\",\"text\":\"<cwd>\\n/tmp/context-lens-recorder/work/crash-resume/repo\\n</cwd>\"}],\"tools\":[{\"id\":\"tool:bash\",\"text\":\"{\\\"name\\\":\\\"bash\\\",\\\"description\\\":\\\"Execute a bash command in the current working directory. Returns combined stdout and stderr. The output you see is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"command\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Bash command to execute\\\"},\\\"timeout\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Timeout in seconds (optional, no default timeout)\\\"}},\\\"required\\\":[\\\"command\\\"]}}\"},{\"id\":\"tool:edit\",\"text\":\"{\\\"name\\\":\\\"edit\\\",\\\"description\\\":\\\"Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file. If two changes affect the same block or nearby lines, merge them into one edit instead of emitting overlapping edits. Do not include large unchanged regions just to connect distant changes.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to edit (relative or absolute)\\\"},\\\"edits\\\":{\\\"type\\\":\\\"array\\\",\\\"items\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"oldText\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Exact text for one targeted replacement. It must be unique in the original file and must not overlap with any other edits[].oldText in the same call.\\\"},\\\"newText\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Replacement text for this targeted edit.\\\"}},\\\"required\\\":[\\\"oldText\\\",\\\"newText\\\"]},\\\"description\\\":\\\"One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits. If two changes touch the same block or nearby lines, merge them into one edit instead.\\\"}},\\\"required\\\":[\\\"path\\\",\\\"edits\\\"]}}\"},{\"id\":\"tool:read\",\"text\":\"{\\\"name\\\":\\\"read\\\",\\\"description\\\":\\\"Read the contents of a file. Supports text files and images (jpg, png, gif, webp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to read (relative or absolute)\\\"},\\\"offset\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Line number to start reading from (1-indexed)\\\"},\\\"limit\\\":{\\\"type\\\":\\\"number\\\",\\\"description\\\":\\\"Maximum number of lines to read\\\"}},\\\"required\\\":[\\\"path\\\"]}}\"},{\"id\":\"tool:write\",\"text\":\"{\\\"name\\\":\\\"write\\\",\\\"description\\\":\\\"Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.\\\",\\\"input_schema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"path\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Path to the file to write (relative or absolute)\\\"},\\\"content\\\":{\\\"type\\\":\\\"string\\\",\\\"description\\\":\\\"Content to write to the file\\\"}},\\\"required\\\":[\\\"path\\\",\\\"content\\\"]}}\"}]}"
     },
     "assemblerResults": {
      "python": {
       "outcome": "assembled",
-      "hash": "f42dc98b98d87507f401c9cbe7d661cbf9191fcc1d63bde2482aeb8c5ab6abec",
+      "hash": "0c181f6021a51b2d1c1d6776197feb1cb1f8c6cf441ea58b4cb38582d067dbd5",
       "inputTokens": 1169,
       "refusedReason": null,
-      "snapshotDigest": "bf2aa01c2f1500f01b99125c68df0b6187e35e4778b08449aafd29973ed0c187",
+      "snapshotDigest": "94498300574deb918ce4a13a9e6cb02583c5a38e925f9584979cbe0183928f5b",
       "traceEqualsReference": true
      },
      "typescript": {
       "outcome": "assembled",
-      "hash": "f42dc98b98d87507f401c9cbe7d661cbf9191fcc1d63bde2482aeb8c5ab6abec",
+      "hash": "0c181f6021a51b2d1c1d6776197feb1cb1f8c6cf441ea58b4cb38582d067dbd5",
       "inputTokens": 1169,
       "refusedReason": null,
-      "snapshotDigest": "bf2aa01c2f1500f01b99125c68df0b6187e35e4778b08449aafd29973ed0c187",
+      "snapshotDigest": "94498300574deb918ce4a13a9e6cb02583c5a38e925f9584979cbe0183928f5b",
       "traceEqualsReference": true
      },
      "rust": {
       "outcome": "assembled",
-      "hash": "f42dc98b98d87507f401c9cbe7d661cbf9191fcc1d63bde2482aeb8c5ab6abec",
+      "hash": "0c181f6021a51b2d1c1d6776197feb1cb1f8c6cf441ea58b4cb38582d067dbd5",
       "inputTokens": 1169,
       "refusedReason": null,
-      "snapshotDigest": "bf2aa01c2f1500f01b99125c68df0b6187e35e4778b08449aafd29973ed0c187",
+      "snapshotDigest": "94498300574deb918ce4a13a9e6cb02583c5a38e925f9584979cbe0183928f5b",
       "traceEqualsReference": true
      },
      "go": {
       "outcome": "assembled",
-      "hash": "f42dc98b98d87507f401c9cbe7d661cbf9191fcc1d63bde2482aeb8c5ab6abec",
+      "hash": "0c181f6021a51b2d1c1d6776197feb1cb1f8c6cf441ea58b4cb38582d067dbd5",
       "inputTokens": 1169,
       "refusedReason": null,
-      "snapshotDigest": "bf2aa01c2f1500f01b99125c68df0b6187e35e4778b08449aafd29973ed0c187",
+      "snapshotDigest": "94498300574deb918ce4a13a9e6cb02583c5a38e925f9584979cbe0183928f5b",
       "traceEqualsReference": true
      }
     },
@@ -4953,7 +4953,7 @@
        "content": [
         {
          "type": "text",
-         "text": "<history id=\"turn:002\" speaker=\"assistant\">\nI will run the tests.\nCalling bash({\"command\":\"python3 -m unittest\"}).\n</history>\n<history id=\"turn:003\" speaker=\"assistant\">\ntest_spaces fails. Reading the test.\nCalling read({\"path\":\"tests/test_parser.py\"}).\n</history>\n<history id=\"turn:004\" speaker=\"assistant\">\nReading the parser.\nCalling read({\"path\":\"src/parser.py\"}).\n</history>\n<observation id=\"obs:toolu_0001\">\n.F\n======================================================================\nFAIL: test_spaces (tests.test_parser.ParserTest.test_spaces)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/context-lens-recorder/work/crash-resume/repo/tests/test_parser.py\", line 11, in test_spaces\n    self.assertEqual(parse(\" a = 1 \"), {\"a\": \"1\"})\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {' a ': ' 1 '} != {'a': '1'}\n- {' a ': ' 1 '}\n?   - -    - -\n\n+ {'a': '1'}\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nFAILED (failures=1)\n\n&lt;harness&gt;\n[error] Command exited with code 1\n&lt;/harness&gt;\n</observation>\n<observation id=\"obs:toolu_0002\">\nimport unittest\n\nfrom src.parser import parse\n\n\nclass ParserTest(unittest.TestCase):\n    def test_pair(self):\n        self.assertEqual(parse(\"a=1\"), {\"a\": \"1\"})\n\n    def test_spaces(self):\n        self.assertEqual(parse(\" a = 1 \"), {\"a\": \"1\"})\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n\n</observation>\n<observation id=\"obs:toolu_0003\">\ndef parse(text):\n    pairs = {}\n    for line in text.splitlines():\n        if \"=\" in line:\n            key, value = line.split(\"=\", 1)\n            pairs[key] = value\n    return pairs\n\n</observation>\n<query id=\"turn:001\">\nOne parser test fails. Find out why.\n</query>\n"
+         "text": "<history id=\"turn:002\" speaker=\"assistant\">\nI will run the tests.\nCalling bash({\"command\":\"python3 -m unittest\"}).\n</history>\n<history id=\"turn:003\" speaker=\"assistant\">\ntest_spaces fails. Reading the test.\nCalling read({\"path\":\"tests/test_parser.py\"}).\n</history>\n<history id=\"turn:004\" speaker=\"assistant\">\nReading the parser.\nCalling read({\"path\":\"src/parser.py\"}).\n</history>\n<query id=\"turn:001\">\nOne parser test fails. Find out why.\n</query>\n<observation id=\"obs:toolu_0001\">\n.F\n======================================================================\nFAIL: test_spaces (tests.test_parser.ParserTest.test_spaces)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/context-lens-recorder/work/crash-resume/repo/tests/test_parser.py\", line 11, in test_spaces\n    self.assertEqual(parse(\" a = 1 \"), {\"a\": \"1\"})\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {' a ': ' 1 '} != {'a': '1'}\n- {' a ': ' 1 '}\n?   - -    - -\n\n+ {'a': '1'}\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nFAILED (failures=1)\n\n&lt;harness&gt;\n[error] Command exited with code 1\n&lt;/harness&gt;\n</observation>\n<observation id=\"obs:toolu_0002\">\nimport unittest\n\nfrom src.parser import parse\n\n\nclass ParserTest(unittest.TestCase):\n    def test_pair(self):\n        self.assertEqual(parse(\"a=1\"), {\"a\": \"1\"})\n\n    def test_spaces(self):\n        self.assertEqual(parse(\" a = 1 \"), {\"a\": \"1\"})\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n\n</observation>\n<observation id=\"obs:toolu_0003\">\ndef parse(text):\n    pairs = {}\n    for line in text.splitlines():\n        if \"=\" in line:\n            key, value = line.split(\"=\", 1)\n            pairs[key] = value\n    return pairs\n\n</observation>\n"
         }
        ]
       }

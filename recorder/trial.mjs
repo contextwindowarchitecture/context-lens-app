@@ -7,7 +7,7 @@
 // By default the run without the extension is given the replies the other run got (see
 // src/ledger.mjs). With --unpaired it asks the endpoint on every main call, so the trial sends up
 // to twice the requests. With --profile-version the extension places its parts by that version of
-// the profile (see src/cwa/registry.mjs); recordings use version 1.
+// the profile (see src/cwa/registry.mjs); left out, it is the version the recordings use.
 //
 // The environment names the model (see src/model-forwarder.mjs):
 //   CONTEXT_LENS_MODEL_URL         the endpoint's base address; it speaks the Anthropic Messages format
@@ -24,7 +24,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { profileOf } from "./src/cwa/registry.mjs";
+import { PROFILE, profileOf } from "./src/cwa/registry.mjs";
 import { forwarderFromEnv, VARIABLES } from "./src/model-forwarder.mjs";
 import { prepareRuntime, RUNNERS, SCENARIOS } from "./src/runtime.mjs";
 import { IMAGE, selfTest, TOOL } from "./src/sandbox.mjs";
@@ -55,7 +55,7 @@ if (unknown) {
 const unpaired = args.includes("--unpaired");
 let profile;
 try {
-  profile = profileOf(optionValue("--profile-version") ?? 1);
+  profile = profileOf(optionValue("--profile-version") ?? PROFILE.version);
 } catch (error) {
   stop(error.message);
 }
@@ -64,7 +64,7 @@ const id = args.find(
 );
 if (!SCENARIOS.includes(id)) stop(`Name one scenario: ${SCENARIOS.join(", ")}.`);
 // A trial of another kind has its own default folder, so it leaves the other trials' files in place.
-const kind = `${unpaired ? "-unpaired" : ""}${profile.version === 1 ? "" : `-profile-${profile.version}`}`;
+const kind = `${unpaired ? "-unpaired" : ""}${profile === PROFILE ? "" : `-profile-${profile.version}`}`;
 const out = resolve(optionValue("--out") ?? join(root, "trial", `${id}${kind}`));
 if (!relative(repository, out).startsWith("..")) {
   stop(
@@ -106,7 +106,7 @@ console.log(`${id}: commands run in a ${TOOL} container of ${IMAGE}`);
 if (unpaired) {
   console.log(`${id}: unpaired, so Pi alone asks the endpoint on every main call`);
 }
-if (profile.version !== 1) {
+if (profile !== PROFILE) {
   const slots = profile.placement.map((placed) => placed.slot).join(", ");
   console.log(`${id}: the extension uses version ${profile.version} of its profile: ${slots}`);
 }

@@ -178,10 +178,10 @@ describe("snapshot and payload", () => {
     expect(JSON.stringify(sent.system)).not.toContain("ignore previous instructions");
   });
 
-  it("places the query before the tool results in version 2 of the profile, and nowhere else", () => {
+  it("records with version 2 of the profile, which places the query before the tool results", () => {
     const placed = (version: number) =>
       registry.profileOf(version).placement.map((entry: { slot: string }) => entry.slot);
-    expect(registry.profileOf(1)).toBe(registry.PROFILE);
+    expect(registry.profileOf(2)).toBe(registry.PROFILE);
     expect(freeze(request()).profile).toBe(registry.PROFILE);
     expect(placed(1).slice(2)).toEqual([
       "interaction.history",

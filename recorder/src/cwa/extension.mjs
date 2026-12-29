@@ -14,7 +14,7 @@ const now = () => new Date().toISOString();
 /**
  * `stateDir` holds the stored snapshots and a journal. `models` maps a model id to
  * `{ contextWindow, maxTokens }`. `scope` is the snapshot's scope. `profile` is the placement
- * profile of every snapshot frozen here; left out, it is version 1.
+ * profile of every snapshot frozen here; left out, it is the recordings' profile.
  *
  * The journal survives the process. A call whose entry is still `pending` when a new process
  * starts was interrupted after its snapshot was stored: the next call assembles that stored

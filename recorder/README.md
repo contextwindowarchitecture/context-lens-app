@@ -131,18 +131,18 @@ An unpaired trial, in which Pi alone asks the endpoint on every main call:
 CONTEXT_LENS_MODEL_URL=https://endpoint.example CONTEXT_LENS_MODEL=model-id CONTEXT_LENS_MODEL_KEY=key pnpm record:trial prompt-injection --unpaired
 ```
 
-An unpaired trial in which the extension uses version 2 of its profile:
+An unpaired trial in which the extension uses version 1 of its profile, the order the recordings had before version 2:
 
 ```bash
-CONTEXT_LENS_MODEL_URL=https://endpoint.example CONTEXT_LENS_MODEL=model-id CONTEXT_LENS_MODEL_KEY=key pnpm record:trial prompt-injection --unpaired --profile-version 2
+CONTEXT_LENS_MODEL_URL=https://endpoint.example CONTEXT_LENS_MODEL=model-id CONTEXT_LENS_MODEL_KEY=key pnpm record:trial prompt-injection --unpaired --profile-version 1
 ```
 
 | Option or variable              | Meaning                                                                                                                                                                                                                                                                                                            | Default                                                                                                                                |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `<scenario id>`                 | `crash-resume`, `overflow` or `prompt-injection`                                                                                                                                                                                                                                                                   | Required                                                                                                                               |
 | `--unpaired`                    | Pi alone asks the endpoint on every main call and reads no ledger. The trial sends up to twice the requests of a paired one.                                                                                                                                                                                       | Off: Pi alone gets the stored replies                                                                                                  |
-| `--profile-version <n>`         | The version of the placement profile the extension uses: `1` or `2` (see [The extension](#the-extension)). Left out, it is `1`, the version every recording uses.                                                                                                                                                  | `1`                                                                                                                                    |
-| `--out <folder>`                | Where the report and the capture files are written. A folder inside the repository is refused.                                                                                                                                                                                                                     | `<record root>/trial/<scenario id>`, with `-unpaired` added to the name for an unpaired trial, then `-profile-2` for profile version 2 |
+| `--profile-version <n>`         | The version of the placement profile the extension uses: `1` or `2` (see [The extension](#the-extension)). Left out, it is `2`, the version every recording uses.                                                                                                                                                  | `1`                                                                                                                                    |
+| `--out <folder>`                | Where the report and the capture files are written. A folder inside the repository is refused.                                                                                                                                                                                                                     | `<record root>/trial/<scenario id>`, with `-unpaired` added to the name for an unpaired trial, then `-profile-1` for profile version 1 |
 | `CONTEXT_LENS_MODEL_URL`        | The endpoint's base address: the part before `/v1/messages`. A trailing `/v1` is dropped, and an address that ends in an operation such as `/chat/completions` is refused. The endpoint speaks the Anthropic Messages format; one that offers only another format answers 404. `https`, or `http` on this machine. | Required                                                                                                                               |
 | `CONTEXT_LENS_MODEL`            | The endpoint's id for the model                                                                                                                                                                                                                                                                                    | Required                                                                                                                               |
 | `CONTEXT_LENS_MODEL_KEY`        | A key, sent as `x-api-key`                                                                                                                                                                                                                                                                                         | One of the two                                                                                                                         |
@@ -205,7 +205,7 @@ For each run, `repeats` lists each command that was asked for in two or more ans
 
 `paired` is false in the report of an unpaired trial. That report names no fork call, and it gives each run's count of main calls without comparing them.
 
-`profile` holds the id and the version of the profile the extension used. The first finding names the version when it is not 1.
+`profile` holds the id and the version of the profile the extension used. The first finding names the version when it is not the recordings' version.
 
 An answer's input token count is the sum of `input_tokens`, `cache_creation_input_tokens` and `cache_read_input_tokens`, because an endpoint that caches counts the three apart. A sum of 0 is no count. The comparison with the recorder's estimate leaves out a request whose answer gave no count, and the findings say how many were left out.
 
@@ -301,17 +301,17 @@ The recorded runs fill no `state.task` and no memory slot. Pi keeps neither, and
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Budget              | `input` is the model's context window less its output limit; `reserved_output` is the output limit; `margin_percent` is 10          |
 | Tool results        | `max_tokens` 2,048 for `evidence.tool_results`                                                                                      |
-| Placement           | Instructions in `system`, tool definitions in `tools`, then history, tool results and the query as XML-wrapped parts of one message |
+| Placement           | Instructions in `system`, tool definitions in `tools`, then history, the query and tool results as XML-wrapped parts of one message |
 | Tokenizer, renderer | `estimate-utf8/v1`, `cwa-messages/v1`                                                                                               |
 
 The profile has two versions. They place the same slots with the same wrappers, and differ in the order of two parts of the message.
 
 | Version | Order of the message's parts | Used by                                                  |
 | ------- | ---------------------------- | -------------------------------------------------------- |
-| 1       | History, tool results, query | Every recording, and a trial unless it names another     |
-| 2       | History, query, tool results | A trial started with `--profile-version 2`, nothing else |
+| 1       | History, tool results, query | A trial started with `--profile-version 1`, nothing else |
+| 2       | History, query, tool results | Every recording, and a trial unless it names another     |
 
-A runner refuses version 2 without `--model`, so no run file is written from it. With version 2 a request ends with the newest tool result. Version 2 has not been evaluated.
+A runner refuses version 1 without `--model`, so no run file is written from it. With version 2 a request ends with the newest tool result; with version 1 it ends with the query. In trials on `prompt-injection`, a model asked for one test run in several answers in a row with version 1 and once with version 2 (`docs/decisions.md`). Neither version has been evaluated on a suite: `evaluation.status` is `unevaluated`.
 
 The assembler returns payload bytes and a trace. It sends nothing. The payload of `cwa-messages/v1` is a JSON document with `system`, `tools` and `messages` entries, which is not a provider request. `providerRequest` in `src/cwa/snapshot.mjs` builds the request Pi sends: each `system` entry's text becomes a system block, each `tools` entry's text is parsed back into a tool definition, and the message keeps its text. The run file stores that request as `cwa.request`, and `tools/check-run-files.mjs` fails when it holds anything but the payload's entries.
 

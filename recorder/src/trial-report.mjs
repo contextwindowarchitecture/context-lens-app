@@ -1,5 +1,6 @@
 // What a trial with a model that is not scripted showed. Everything here is counted from the two
 // capture files and the ledger; nothing is judged.
+import { PROFILE } from "./cwa/registry.mjs";
 
 const number = (value) => value.toLocaleString("en-US");
 const plural = (count, one, many = `${one}s`) => `${number(count)} ${count === 1 ? one : many}`;
@@ -260,13 +261,13 @@ export function trialReport({
     equal: ledger !== null && piMainCalls !== null && ledger.length === piMainCalls,
   };
 
-  // The profile the extension placed its parts by. Recordings use version 1.
+  // The profile the extension placed its parts by.
   const profile = cwa?.profile ?? null;
 
   const findings = [];
-  if (profile && profile.version !== 1) {
+  if (profile && profile.version !== PROFILE.version) {
     findings.push(
-      `The extension used version ${profile.version} of the profile ${profile.id}. Recordings use version 1.`,
+      `The extension used version ${profile.version} of the profile ${profile.id}. Recordings use version ${PROFILE.version}.`,
     );
   }
   for (const [side, name] of [

@@ -13,7 +13,7 @@ import {
 
 /**
  * `limits` is the model's `{ contextWindow, maxTokens }`. The input budget is what is left of the
- * window after the output reservation. `profile` is version 1 unless a trial names another.
+ * window after the output reservation. `profile` is the recordings' profile unless a trial names another.
  */
 export function freezeSnapshot(
   body,

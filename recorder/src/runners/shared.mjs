@@ -12,7 +12,7 @@ import { assertNothingPrivate } from "../private.mjs";
  *
  * - `--unpaired`: the run without the extension asks the endpoint on every main call.
  * - `--profile-version <n>`: the run with the extension places its parts by that version of the
- *   profile (see cwa/registry.mjs).
+ *   profile (see cwa/registry.mjs). Left out, it is the recordings' version.
  *
  * Returns `{ paired, profile }`.
  */

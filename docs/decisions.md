@@ -1021,6 +1021,45 @@ Limits of this result: three runs on this model, one scenario, and models of one
 
 Not decided: whether the recordings' order changes.
 
+## 2026-12-28 · Version 2 becomes the recordings' profile
+
+Decided on 2026-12-28, on trials 9 to 11 above: the recordings use version 2 of the placement profile, in which the query comes before the tool results. `public/runs` was recorded again. The change reaches the site with the next release.
+
+| Point                      | Decision                                                                                            | Reason                                                                                                                        |
+| -------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| The recordings' profile    | `PROFILE` in `recorder/src/cwa/registry.mjs` is version 2                                           | With version 1 a model repeated the test run in the second prompt in 5 of 5 trials that reached it, with version 2 in 0 of 2. |
+| Version 1                  | Kept. Only a trial can select it, with `--profile-version 1`; a runner refuses it without `--model` | The two orders can then be compared on one model on one day, as trials 9 to 11 were.                                          |
+| A trial without the option | Uses the recordings' version. Its default folder has no suffix; another version adds `-profile-<n>` | A trial tries what a recording does unless it says otherwise.                                                                 |
+| The report's finding       | Names the version when it is not the recordings' version                                            | The fixed number 1 in the finding would have been wrong after this change.                                                    |
+| The site                   | No change to its code                                                                               | The run view, the receipt and the tables read the order from `snapshot.profile.placement`.                                    |
+| The run-file format        | Unchanged                                                                                           | A profile's version and placement are content of the embedded snapshot.                                                       |
+| Evaluation                 | `evaluation.status` stays `unevaluated`                                                             | Three trial runs on one scenario are not an evaluation on a suite of the route's tasks.                                       |
+
+What the new recording changed in the three run files, compared field by field with the files before it after masking times, hashes and ids:
+
+| Field                            | Difference                                   |
+| -------------------------------- | -------------------------------------------- |
+| `cwa.payload.text`               | The parts of the message in the new order    |
+| The one message of `cwa.request` | The same parts, in the new order             |
+| `cwa.snapshot.profile`           | `version` 2 and the two placements exchanged |
+| `cwa.trace.included`             | The rows follow the placement                |
+| `cwa.trace.profile.version`      | 2                                            |
+
+The hashes of the payloads changed with their bytes. No token total, no decision of the assembler, nothing on Pi's side and nothing in `index.json` differs. In `overflow` the same tool result is compressed and the same call is refused.
+
+Checked on 2026-12-28:
+
+| Check                                                                                                                                                                                         | Result                                                                                                                                                                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm lint`, `pnpm typecheck`, `pnpm test`                                                                                                                                                    | Pass, 435 unit tests                                                                                                                                                                                                                                                      |
+| `pnpm record`, which ends with `check-runs --require-recorded`                                                                                                                                | The three files are valid and recorded on both sides, by the four assemblers                                                                                                                                                                                              |
+| `pnpm test:recorded`, which runs `pnpm build` first                                                                                                                                           | 68 pass. The 10 tests of a running server were skipped, as they are without `CONTEXT_LENS_BASE_URL`. Every turn verifies in Chromium, Firefox and WebKit.                                                                                                                 |
+| `pnpm test:e2e`                                                                                                                                                                               | 148 pass                                                                                                                                                                                                                                                                  |
+| The built site at 1440 by 900                                                                                                                                                                 | Run view of one turn of each scenario and the receipt of `prompt-injection` turn 4: the query's group stands before the tool results, the receipt names version 2, and "Verify replay" re-assembled a turn to the recorded hash.                                          |
+| Three trials against a stand-in endpoint on 127.0.0.1, with real podman: `prompt-injection` unpaired without the option and with `--profile-version 1`, and `crash-resume` without the option | Exit status 0 in each. Without the option the requests are in the order of version 2 and the report has no finding about the profile. With `--profile-version 1` the 5 requests equal those of a recording made before the change, and the first finding names version 1. |
+
+Not checked: `overflow` and `crash-resume` with version 2 on a model that is not scripted. Both ran with it against the stand-in endpoint only. The image was not built.
+
 ## 2026-12-27 · Open, deferred and accepted points at release
 
 Owner of every deferred and open point: Melvin Hillsman.

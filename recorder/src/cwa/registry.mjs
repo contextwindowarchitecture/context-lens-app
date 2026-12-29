@@ -33,7 +33,11 @@ export const ROUTE_POLICY = {
   slots: { "evidence.tool_results": { max_tokens: TOOL_RESULTS_MAX_TOKENS } },
 };
 
-export const PROFILE = {
+/**
+ * Version 1: the query is the last part of the message. A trial can select it, to compare the two
+ * orders on one model.
+ */
+const PROFILE_1 = {
   spec: SPEC,
   id: "pi-system-first",
   version: 1,
@@ -50,12 +54,9 @@ export const PROFILE = {
   evaluation: { status: "unevaluated", suite: null, date: null, result: null, artifact: null },
 };
 
-/**
- * Version 2 is for a trial only, and no recording uses it. The query comes before the tool
- * results, so a request ends with the newest result.
- */
+/** Version 2: the query comes before the tool results, so a request ends with the newest result. */
 const PROFILE_2 = {
-  ...PROFILE,
+  ...PROFILE_1,
   version: 2,
   placement: [
     { slot: "governance.instructions", wrap: "system" },
@@ -66,7 +67,12 @@ const PROFILE_2 = {
   ],
 };
 
-const PROFILES = new Map([PROFILE, PROFILE_2].map((profile) => [String(profile.version), profile]));
+/** The profile of every recording. Only a trial can name another version. */
+export const PROFILE = PROFILE_2;
+
+const PROFILES = new Map(
+  [PROFILE_1, PROFILE_2].map((profile) => [String(profile.version), profile]),
+);
 
 /** The profile with this version, given as a number or as an option's text. */
 export function profileOf(version) {

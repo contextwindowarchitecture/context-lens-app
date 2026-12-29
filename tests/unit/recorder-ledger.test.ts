@@ -337,22 +337,22 @@ describe("reply ledger", () => {
 });
 
 describe("a runner's options", () => {
-  it("pairs the runs and uses version 1 of the profile when no option is given", () => {
+  it("pairs the runs and uses the recordings' profile, version 2, when no option is given", () => {
     for (const mode of [undefined, "--model"]) {
       const { paired, profile } = runOptions(mode, []);
       expect(paired).toBe(true);
-      expect(profile.version).toBe(1);
+      expect(profile.version).toBe(2);
     }
   });
 
   it("reads both options of a run with a model, in either order", () => {
     for (const options of [
-      ["--unpaired", "--profile-version", "2"],
-      ["--profile-version", "2", "--unpaired"],
+      ["--unpaired", "--profile-version", "1"],
+      ["--profile-version", "1", "--unpaired"],
     ]) {
       const { paired, profile } = runOptions("--model", options);
       expect(paired).toBe(false);
-      expect(profile.version).toBe(2);
+      expect(profile.version).toBe(1);
     }
   });
 
@@ -363,10 +363,10 @@ describe("a runner's options", () => {
   });
 
   it("refuses another profile version with the scripted model", () => {
-    expect(() => runOptions(undefined, ["--profile-version", "2"])).toThrow(
+    expect(() => runOptions(undefined, ["--profile-version", "1"])).toThrow(
       /Only a run with --model can use another profile version/,
     );
-    expect(runOptions(undefined, ["--profile-version", "1"]).profile.version).toBe(1);
+    expect(runOptions(undefined, ["--profile-version", "2"]).profile.version).toBe(2);
   });
 
   it("refuses an option or a profile version it does not know", () => {

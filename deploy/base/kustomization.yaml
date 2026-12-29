@@ -20,4 +20,4 @@ images:
   # names the same tag. `pnpm release v1.2.3` changes it in the commit it tags.
   - name: context-lens-app
     newName: quay.io/contextwindowarchitecture/context-lens-app
-    newTag: v1.0.1
+    newTag: v1.0.2
